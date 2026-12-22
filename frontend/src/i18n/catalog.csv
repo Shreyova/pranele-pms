@@ -3905,6 +3905,13 @@ Mark no-show,Mark no-show,تسجيل عدم حضور,Marcar como no presentado,M
 Mark no-shows,Mark no-shows,تسجيل عدم الحضور,Marcar huéspedes no presentados,Marcar não comparecimentos,标记未到店,,,translated
 Mark open,Mark open,تعليم كمفتوح,Marcar como pendiente,Marcar como aberto,标记为未结,screens/BanquetFunction.tsx,,translated
 Mark ready,Mark ready,تعليم كجاهز,Marcar listo,Marcar como pronto,标记就绪,screens/HkLaundry.tsx; screens/Kitchen.tsx; screens/Laundry.tsx,,translated
+Mark clean,Mark clean,تعليم كنظيفة,Marcar limpia,Marcar limpo,标记为已清洁,,,translated
+Mark inspected,Mark inspected,تعليم كمفحوصة,Marcar inspeccionada,Marcar inspecionado,标记为已检查,,,translated
+Leaves today,Leaves today,يغادر اليوم,Sale hoy,Sai hoje,今天离店,,,translated
+Leaves {date},Leaves {date},يغادر في {date},Sale el {date},Sai em {date},{date} 离店,,date,translated
+Due out {date},Due out {date},كان موعد مغادرته {date},Debía salir el {date},Devia sair em {date},应于 {date} 离店,,date,translated
+Next: {name},Next: {name},التالي: {name},Siguiente: {name},Próximo: {name},下一位：{name},,name,translated
+Expected {time},Expected {time},متوقع في {time},Se espera a las {time},Esperado às {time},预计 {time} 到达,,time,translated
 Mark solved,Mark solved,تعليم كمحلول,Marcar como resuelto,Marca resolvido,标记已解决,screens/Tickets.tsx,,translated
 Mark this lost,Mark this lost,تعليم كمفقود,Marcar como perdido,Marque isso como perdido,标记为遗失,screens/BanquetFunction.tsx,,translated
 Market segment,Market segment,شريحة السوق,Segmento de mercado,Segmento de mercado,市场细分,components/BookingDialog.tsx,,translated

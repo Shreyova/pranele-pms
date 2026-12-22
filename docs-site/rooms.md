@@ -16,16 +16,18 @@ list and the phone app instead.
 
 Each tile shows:
 
-- the **room number** (large) and the **room type**;
-- one colour for what the room is today, so the desk sees what it can sell
-  at a glance:
+- the **room number**, the **room type** and, at the top right, the
+  housekeeping state (**Clean**, **Dirty**, **Inspected**, **Ready**) or
+  **Out of service**;
+- one soft colour for what the room is today, so the desk sees what it can
+  sell at a glance:
 
   | Colour | Status | Meaning |
   | --- | --- | --- |
   | Green | **Vacant** | Clean (or inspected, or ready) and free: it can be sold now. |
-  | Red | **Occupied** | A guest is staying in it. |
-  | Yellow | **Dirty** | It needs cleaning before anyone can check in. |
-  | Brown | **Under maintenance** | Held out of service (a room block) or marked **Out of Order**. |
+  | Blue | **Occupied** | A guest is staying in it. |
+  | Red | **Vacant**, with a **Dirty** badge | It needs cleaning before anyone can check in. |
+  | Grey | **Under maintenance** | Held out of service (a room block) or marked **Out of Order**. |
   | Purple | **Guest arrival** | Kept for a guest arriving today: do not sell it to a walk-in. |
 
   With **Inspect after every checkout clean** on (**Settings →
@@ -36,12 +38,17 @@ Each tile shows:
 
   A room is one of these, in this order: a guest in it, then out of
   service, then held for an arrival, then dirty, then awaiting
-  inspection, else vacant. Under the
-  status the tile shows the housekeeping state where it adds something,
-  for example **Dirty** on a room held for an arrival;
-- the guest's **surname** when it is occupied, or the arriving guest's;
-- **Dep** when the guest in it leaves today, and **Arr** when a guest
-  arrives today in a room that is still occupied.
+  inspection, else vacant;
+- the guest in it and the day they leave (in red once that day has passed),
+  or the guest arriving today and the time they are expected, or why the
+  room is out of service and when it is back;
+- who has the open cleaning task and how far it is, or the next guest when
+  one arrives today in a room that is still occupied;
+- a button for the next thing to do: **Check out** for a guest leaving
+  today, **Mark clean** for a dirty room, **Check in** for an arrival into a
+  clean room, **Mark inspected** (or **Mark ready**, where every clean is
+  inspected) for a clean one, else **Open**. The button only offers what
+  your role can do. To undo a status, open the room and tap another one.
 
 "Today" is the hotel's business date, the same as on **In House**: until
 the night audit runs, the board still shows that day's arrivals and blocks.
