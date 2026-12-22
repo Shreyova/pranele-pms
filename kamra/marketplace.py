@@ -21,6 +21,9 @@ from kamra.authz import require_perm
 from kamra.fork_flags import kamra_extras_on
 
 DOCS_COUNTRY_PACK = "https://kamrapms.com/docs/write-a-country-pack"
+DOCS_SUBMIT_APP = "https://kamrapms.com/docs/submit-an-app"
+APP_SUBMISSIONS = ("https://github.com/Kamra-PMS/kamra-pms/issues"
+                   "?q=label%3Aapp-submission")
 COUNTRY_PACK_ISSUES = ("https://github.com/Kamra-PMS/kamra-pms/issues"
                        "?q=is%3Aopen+label%3Acountry-pack")
 
@@ -193,12 +196,28 @@ def registry(property: str):
 				        "USt-IdNr., Euro. City tax as a folio line. "
 				        "Community-requested.",
 				        detail="Included"),
+				_module("China",
+				        "Alipay and WeChat Pay at the desk and POS, Yuan.",
+				        detail="Included"),
 				_link("Your country",
 				      "Not listed yet? A country pack is one Python file. "
 				      "Follow the guide, or pick up an open country pack "
 				      "issue.",
 				      [("Country pack guide", DOCS_COUNTRY_PACK),
 				       ("Open country pack issues", COUNTRY_PACK_ISSUES)]),
+			],
+		},
+		{
+			"category": "Build for Kamra",
+			"blurb": "Apps and integrations from other makers, reviewed "
+			         "before they are listed.",
+			"cards": [
+				_link("Your app",
+				      "Built an app that connects to Kamra? Submit it: we "
+				      "review its scopes and how it handles hotel data, "
+				      "then list it here.",
+				      [("Submit an app", DOCS_SUBMIT_APP),
+				       ("App submissions", APP_SUBMISSIONS)]),
 			],
 		},
 		{

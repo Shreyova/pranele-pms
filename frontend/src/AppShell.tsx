@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { PAGE_ACTION_SLOT } from "./components/ui/row-selection"
 import {
+  Building2,
   Check,
   ChevronDown,
   ChevronsUpDown,
@@ -130,6 +131,10 @@ export interface BookingInitial {
   adults?: number
   children?: number
   walkIn?: boolean
+  /** nights asked for (an enquiry being booked) */
+  nights?: number
+  /** booking this Room Enquiry: linked to the booking once it is saved */
+  enquiry?: string
 }
 
 export interface ShellContext {
@@ -178,11 +183,17 @@ function PropertySwitcher({
   current,
   onSwitch,
   canAdd,
+  canSeeAll,
+  allActive,
 }: {
   properties: PropertyRow[]
   current: string
   onSwitch: (name: string) => void
   canAdd: boolean
+  /** offer "All properties": the combined Today and Reservations page */
+  canSeeAll: boolean
+  /** that page is open now */
+  allActive: boolean
 }) {
   const { t } = useT()
   const navigate = useNavigate()
@@ -217,7 +228,7 @@ function PropertySwitcher({
     : properties
   const pick = (name: string) => {
     setOpen(false)
-    if (name !== current) onSwitch(name)
+    if (allActive ? name !== "__all__" : name !== current) onSwitch(name)
   }
 
   return (
@@ -234,15 +245,15 @@ function PropertySwitcher({
         className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-zinc-200 bg-white px-1.5 py-1 text-start sm:gap-2.5 sm:px-2 sm:py-1.5 shadow-xs hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-brand-600 sm:max-w-[16rem]"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-xs font-semibold text-white">
-          {initials(here.property_name)}
+          {allActive ? <Building2 className="size-4" aria-hidden /> : initials(here.property_name)}
         </span>
         {/* phones: the name truncates (and goes below 360px, leaving the
             initials); the city and the chevron come back from sm */}
         <span className="hidden min-w-0 flex-1 min-[360px]:block">
           <span className="block truncate text-sm font-semibold leading-tight text-zinc-900">
-            {here.property_name}
+            {allActive ? t("All properties") : here.property_name}
           </span>
-          {here.city ? (
+          {here.city && !allActive ? (
             <span className="hidden truncate text-xs leading-tight text-zinc-500 sm:block">{here.city}</span>
           ) : null}
         </span>
@@ -266,8 +277,28 @@ function PropertySwitcher({
             </div>
           ) : null}
           <ul role="listbox" aria-label={t("Properties")} className="max-h-72 overflow-y-auto">
+            {canSeeAll && !q ? (
+              <li>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={allActive}
+                  onClick={() => pick("__all__")}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm",
+                    allActive ? "bg-brand-50 text-brand-800" : "text-zinc-700 hover:bg-zinc-50",
+                  )}
+                >
+                  <span className="grid size-7 shrink-0 place-items-center rounded-md bg-zinc-100 text-zinc-600">
+                    <Building2 className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{t("All properties")}</span>
+                  {allActive ? <Check className="size-4 shrink-0 text-brand-600" aria-hidden /> : null}
+                </button>
+              </li>
+            ) : null}
             {shown.map((p) => {
-              const active = p.name === here.name
+              const active = !allActive && p.name === here.name
               return (
                 <li key={p.name}>
                   <button
@@ -715,6 +746,12 @@ export default function AppShell() {
   // Switching: remember it, tell every open screen and panel (the same
   // event the owner view sends), and the page below remounts on the new one.
   function switchProperty(name: string) {
+    // back from the all-properties page the hotel may be the one already held
+    if (name === "__all__") {
+      navigate("/all-properties")
+      return
+    }
+    if (location.pathname === "/all-properties") navigate("/")
     if (name === getCurrentProperty()) return
     setCurrentProperty(name)
     setProperty(name)
@@ -1057,7 +1094,7 @@ export default function AppShell() {
       {!kiosk && (
       <aside
         className={cn(
-          "hidden shrink-0 flex-col border-e border-zinc-200/80 bg-rail px-1.5 pb-[calc(0.75rem+var(--shell-top,0px))] pt-3 sm:sticky sm:top-0 sm:flex sm:h-screen",
+          "hidden shrink-0 flex-col border-e border-zinc-200/80 bg-rail px-1.5 pb-[calc(0.75rem+var(--shell-top,0px))] pt-3 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden",
           railCollapsed ? "w-14" : "w-[5.5rem]",
         )}
       >
@@ -1072,7 +1109,7 @@ export default function AppShell() {
       </aside>
       )}
       {!kiosk && !menuCollapsed && (
-      <aside className="hidden w-56 shrink-0 flex-col border-e border-zinc-200/80 bg-panel px-3 pb-[calc(1.25rem+var(--shell-top,0px))] pt-5 sm:sticky sm:top-0 sm:flex sm:h-screen sm:overflow-y-auto sm:overscroll-contain">
+      <aside className="hidden w-56 shrink-0 flex-col border-e border-zinc-200/80 bg-panel px-3 pb-[calc(1.25rem+var(--shell-top,0px))] pt-5 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden sm:overflow-y-auto sm:overscroll-contain">
         {navAppLabel}
         <nav className="space-y-0.5">{navGroups}</nav>
         {navFooter()}
@@ -1112,7 +1149,7 @@ export default function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!kiosk && (
-        <header className="@container sticky top-0 z-40 flex min-w-0 items-center gap-1.5 border-b border-zinc-200/80 bg-panel/90 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur sm:gap-2 sm:px-4">
+        <header className="@container sticky top-0 z-40 flex min-w-0 items-center gap-1.5 border-b border-zinc-200/80 bg-panel/90 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur print:hidden sm:gap-2 sm:px-4">
           <button
             type="button"
             className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"
@@ -1139,6 +1176,8 @@ export default function AppShell() {
             properties={properties}
             current={property}
             onSwitch={switchProperty}
+            allActive={location.pathname === "/all-properties"}
+            canSeeAll={properties.length > 1 && allowed("Unit Owner", "read", ["Hotel Admin", "System Manager", "Administrator"])}
             canAdd={roles.includes("System Manager") || roles.includes("Administrator")}
           />
           {/* the header answers to its own width, not the window's: with the

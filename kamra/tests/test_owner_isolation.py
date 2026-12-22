@@ -188,6 +188,33 @@ class OwnerIsolationTestCase(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			company_credit_terms(self.s_company, KUMBASHI)
 
+	def test_ota_account_is_the_hotels_own(self):
+		from kamra.checkin import _ota_account_for
+		self.assertEqual(_ota_account_for(self.company, SUBRAHMANYA)[0], self.s_company)
+		self.assertEqual(_ota_account_for(self.company, KUMBASHI), (None, None))
+
+	def test_membership_can_not_be_billed_to_other_owners_company(self):
+		from kamra.recreation import _assert_may_bill_company, corporate_accounts
+		self.as_user(K_USER)
+		self.assertNotIn(self.s_company, [c["name"] for c in corporate_accounts(KUMBASHI)])
+		with self.assertRaises(frappe.PermissionError):
+			_assert_may_bill_company(self.s_company)
+		self.as_user(S_USER)
+		self.assertIn(self.s_company, [c["name"] for c in corporate_accounts(SUBRAHMANYA)])
+
+	def test_guest_email_never_links_to_other_owners_guest(self):
+		from kamra.guest_email import match_sender
+		email = f"ravi.{frappe.generate_hash(length=6)}@test.local"
+		frappe.db.set_value("Guest", self.s_guest, "email", email)
+		self.assertEqual(match_sender(KUMBASHI, email), (None, None))
+		self.assertEqual(match_sender(SUBRAHMANYA, email)[0], self.s_guest)
+
+	def test_other_owners_company_can_not_be_made_tax_exempt(self):
+		from kamra.api import set_tax_exempt
+		self.as_user(K_USER)
+		with self.assertRaises(frappe.PermissionError):
+			set_tax_exempt("Corporate Account", self.s_company, 1, "test")
+
 	def test_two_owners_can_each_have_the_same_company_name(self):
 		self.as_user(K_USER)
 		mine = frappe.get_doc({"doctype": "Corporate Account",

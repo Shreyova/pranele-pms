@@ -1,4 +1,6 @@
-"""Guest emails: the booking confirmation and the self check-in link.
+"""Guest emails: how they look and who they come from, and the self check-in
+link the desk sends by hand. The automatic messages through the stay (the
+booking confirmation and the rest) are in kamra.guest_messages.
 
 Email is the cheapest way to reach a guest, so it is the first choice for
 anything that does not need an answer in the next minute. Sending goes
@@ -23,10 +25,6 @@ from frappe import _
 
 from kamra.pranele_brand import PRANELE_BLUE
 
-# OTA guests get their confirmation from the OTA; they still get the
-# check-in link (the reminder), which the OTA cannot send for us
-NO_CONFIRMATION_SOURCES = {"OTA"}
-
 
 def email_ready() -> bool:
 	"""True when the site can send mail: one outgoing account is the default."""
@@ -49,7 +47,16 @@ def _sender(prop) -> str | None:
 
 def _layout(prop, heading: str, paragraphs: list[str], button: tuple[str, str] | None = None,
             footer: list[str] | None = None) -> str:
-	"""A plain, mobile-friendly email body. Every value is escaped here."""
+	"""An email body of plain-text paragraphs. Every value is escaped."""
+	esc = frappe.utils.escape_html
+	return layout_html(prop, heading, "".join(f"<p>{esc(p)}</p>" for p in paragraphs),
+	                   button=button, footer=footer)
+
+
+def layout_html(prop, heading: str, body: str, button: tuple[str, str] | None = None,
+                footer: list[str] | None = None) -> str:
+	"""A plain, mobile-friendly email. `body` is HTML the caller has already
+	escaped; every other value is escaped here."""
 	esc = frappe.utils.escape_html
 	logo = prop.get("logo_url")
 	if logo and logo.startswith("/"):
@@ -60,15 +67,17 @@ def _layout(prop, heading: str, paragraphs: list[str], button: tuple[str, str] |
 		parts.append(f'<p><img src="{esc(logo)}" alt="{esc(prop.property_name or "")}" '
 		             'style="max-height:56px"></p>')
 	parts.append(f'<h2 style="font-size:20px;margin:16px 0">{esc(heading)}</h2>')
-	parts += [f"<p>{esc(p)}</p>" for p in paragraphs]
+	parts.append(body)
 	if button:
 		label, url = button
 		parts.append(
 			f'<p style="margin:24px 0"><a href="{esc(url)}" style="background:{PRANELE_BLUE};'
 			'color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;'
-			f'display:inline-block;font-weight:bold">{esc(label)}</a></p>'
-			f'<p style="font-size:13px;color:#52525b">{esc(_("Or open this link:"))} '
-			f'<a href="{esc(url)}">{esc(url)}</a></p>')
+			f'display:inline-block;font-weight:bold">{esc(label)}</a></p>')
+		if url not in body:
+			parts.append(
+				f'<p style="font-size:13px;color:#52525b">{esc(_("Or open this link:"))} '
+				f'<a href="{esc(url)}">{esc(url)}</a></p>')
 	contact = " · ".join(x for x in (
 		prop.property_name,
 		", ".join(x for x in (prop.get("address_line"), prop.get("city")) if x),
@@ -142,63 +151,3 @@ def send_precheckin_email(reservation: str) -> dict:
 		frappe.log_error(title=f"Check-in link email failed: {res.name}")
 		return {"sent": False, "reason": str(exc)[:200]}
 	return {"sent": True, "to": email}
-
-
-def send_booking_confirmation(reservation: str) -> dict:
-	"""The booking confirmation email, with the self check-in link in it.
-	Enqueued after a booking is confirmed (Reservation controller)."""
-	from kamra.settings import get_setting
-
-	if not email_ready():
-		return {"sent": False, "reason": "no_email_account"}
-	res, prop, email = _stay(reservation)
-	if res.status != "Confirmed":
-		return {"sent": False, "reason": "not_confirmed"}
-	if res.source in NO_CONFIRMATION_SOURCES:
-		return {"sent": False, "reason": "ota_confirms"}
-	if not int(get_setting(res.property, "email_booking_confirmation") or 0):
-		return {"sent": False, "reason": "switched_off"}
-	if not email:
-		return {"sent": False, "reason": "guest_has_no_email"}
-	name = res.guest_name or _("Guest")
-	nights = int(res.get("nights") or 0)
-	paragraphs = [
-		_("Hello {0},").format(name),
-		_("Thank you for booking with {0}. Your stay is confirmed.").format(
-			prop.property_name),
-		_("Arrival: {0}").format(frappe.utils.formatdate(res.check_in_date)),
-		_("Departure: {0}").format(frappe.utils.formatdate(res.check_out_date))
-		+ (" " + _("({0} nights)").format(nights) if nights > 1 else ""),
-	]
-	room_type = res.get("room_type") and frappe.db.get_value(
-		"Room Type", res.room_type, "room_type_name")
-	if room_type:
-		paragraphs.append(_("Room: {0}").format(room_type))
-	if _checkin_line(prop):
-		paragraphs.append(_checkin_line(prop))
-	button = None
-	if res.precheckin_token:
-		paragraphs.append(_("You can check in online now and skip the queue at "
-		                    "the front desk."))
-		button = (_("Check in online"), precheckin_url(res.precheckin_token))
-	html = _layout(
-		prop, _("Your booking is confirmed"), paragraphs, button=button,
-		footer=[_("Booking reference: {0}").format(res.name),
-		        _("Questions? Just reply to this email.")])
-	try:
-		send_to_guest(prop, email, _("Booking confirmed: {0}, {1}").format(
-			prop.property_name, frappe.utils.formatdate(res.check_in_date)), html,
-			reference_doctype="Reservation", reference_name=res.name)
-	except Exception as exc:
-		frappe.log_error(title=f"Booking confirmation email failed: {res.name}")
-		return {"sent": False, "reason": str(exc)[:200]}
-	return {"sent": True, "to": email}
-
-
-def queue_booking_confirmation(reservation: str) -> None:
-	"""Called from the Reservation controller: enqueue only when mail can
-	go, so a site without email pays nothing."""
-	if email_ready():
-		frappe.enqueue("kamra.guest_mail.send_booking_confirmation",
-		               reservation=reservation, queue="short",
-		               enqueue_after_commit=True)

@@ -1,4 +1,5 @@
-"""Guest emails: booking confirmation and the self check-in link, email first."""
+"""Guest emails: the self check-in link the desk sends, email first. The
+automatic messages are tested in test_guest_messages."""
 
 from __future__ import annotations
 
@@ -9,7 +10,6 @@ from frappe.utils import add_days, nowdate
 
 from kamra import guest_mail
 from kamra.api import send_precheckin_link
-from kamra.prearrival import run_prearrival_outreach
 from kamra.tests.audit_fixtures import (PROP_A, AuditTestCase, make_guest,
                                         make_property, make_reservation, make_room_type)
 
@@ -63,34 +63,3 @@ class TestGuestMail(AuditTestCase):
 	def test_an_unknown_channel_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
 			send_precheckin_link(self.res, "Pigeon")
-
-	def test_the_daily_run_emails_without_a_whatsapp_line(self):
-		with patch.object(guest_mail, "email_ready", return_value=True), \
-		     patch("frappe.sendmail") as sendmail:
-			run_prearrival_outreach(horizon_days=2)
-		self.assertIn(["guest@example.com"],
-		              [c.kwargs["recipients"] for c in sendmail.call_args_list])
-		self.assertIsNotNone(self._marked())
-
-	def test_booking_confirmation_carries_the_check_in_link(self):
-		with patch.object(guest_mail, "email_ready", return_value=True), \
-		     patch("frappe.sendmail") as sendmail:
-			out = guest_mail.send_booking_confirmation(self.res)
-		self.assertTrue(out["sent"])
-		token = frappe.db.get_value("Reservation", self.res, "precheckin_token")
-		self.assertIn(f"/pranele/checkin/{token}", sendmail.call_args.kwargs["message"])
-
-	def test_ota_bookings_get_no_confirmation(self):
-		frappe.db.set_value("Reservation", self.res, "source", "OTA")
-		with patch.object(guest_mail, "email_ready", return_value=True), \
-		     patch("frappe.sendmail") as sendmail:
-			out = guest_mail.send_booking_confirmation(self.res)
-		sendmail.assert_not_called()
-		self.assertEqual(out["reason"], "ota_confirms")
-
-	def test_names_in_the_email_are_escaped(self):
-		frappe.db.set_value("Reservation", self.res, "guest_name", "<b>Eve</b>")
-		with patch.object(guest_mail, "email_ready", return_value=True), \
-		     patch("frappe.sendmail") as sendmail:
-			guest_mail.send_booking_confirmation(self.res)
-		self.assertNotIn("<b>Eve</b>", sendmail.call_args.kwargs["message"])

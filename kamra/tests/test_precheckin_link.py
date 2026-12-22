@@ -49,10 +49,10 @@ class TestPrecheckinLink(AuditTestCase):
 		self.assertIsNotNone(self._marked())
 
 	def test_the_daily_run_skips_a_hotel_with_no_whatsapp_line_and_no_email(self):
-		with patch("kamra.guest_mail.email_ready", return_value=False), \
-		     patch("kamra.api.send_precheckin_link") as send:
+		with patch("kamra.guest_mail.email_ready", return_value=False):
 			run_prearrival_outreach(horizon_days=2)
-		self.assertNotIn(self.res, [c.args[0] for c in send.call_args_list])
+		self.assertFalse(frappe.db.exists("Stay Message", {"reservation": self.res}))
+		self.assertIsNone(self._marked())
 
 	def test_the_daily_run_sends_and_marks_once_a_line_is_connected(self):
 		frappe.get_doc({"doctype": "Channel Provider Connection", "property": PROP_A,

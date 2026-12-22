@@ -19,10 +19,10 @@ class TestCheckinLinkReason(AuditTestCase):
 		self.res = make_reservation(PROP_A, rt, tomorrow, add_days(tomorrow, 1),
 		                            guest=make_guest(phone="+919800000002"))
 		self.token = frappe.db.get_value("Reservation", self.res.name, "precheckin_token")
-		frappe.set_user("Guest")
+		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- acting as the guest opening the link
 
 	def tearDown(self):
-		frappe.set_user("Administrator")
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture teardown
 		super().tearDown()
 
 	def _error(self) -> str:
