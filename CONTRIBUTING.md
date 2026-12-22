@@ -14,7 +14,7 @@ Follow [Development](README.md#development) in the README: a Frappe 16 bench wit
 
 ## Workflow
 
-1. Fork [Shreyova/pranelle-pms](https://github.com/Shreyova/pranelle-pms) and clone your fork.
+1. Fork [Shreyova/pranele-pms](https://github.com/Shreyova/pranele-pms) and clone your fork.
 2. Branch from `inbenne/redesign` with a short prefix and a kebab-case name:
 
    | Prefix | Use for |
@@ -26,7 +26,7 @@ Follow [Development](README.md#development) in the README: a Frappe 16 bench wit
    | `sync/upstream-YYYY-MM-DD` | bringing in upstream changes (maintainers) |
 
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat: add homestay mode`, `fix: keep guest files private`. Add `!` for a breaking change.
-4. Open a pull request from your fork into `Shreyova/pranelle-pms:inbenne/redesign`. Fill in the template, link the issue with `Closes #N`, and add before and after screenshots for any screen you changed.
+4. Open a pull request from your fork into `Shreyova/pranele-pms:inbenne/redesign`. Fill in the template, link the issue with `Closes #N`, and add before and after screenshots for any screen you changed.
 5. A maintainer reviews and merges. Keep one concern per pull request and the diff small, with no reformatting of code you did not need to touch.
 
 ## Tests
