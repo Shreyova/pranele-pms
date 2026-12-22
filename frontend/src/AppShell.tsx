@@ -1033,6 +1033,7 @@ export default function AppShell() {
       </nav>
     ) : null
 
+  // a long name takes a second line, so the menu can stay narrow
   const renderItem = (item: AppNavItem) =>
     item.href ? (
       <a
@@ -1040,10 +1041,10 @@ export default function AppShell() {
         href={item.href}
         target="_blank"
         rel="noreferrer"
-        className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
+        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
       >
         <item.icon className="size-4 shrink-0" aria-hidden />
-        <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
+        <span className="min-w-0 leading-snug break-words">{t(item.label)}</span>
       </a>
     ) : (
       <Link
@@ -1053,12 +1054,12 @@ export default function AppShell() {
         // the one the address names, not every one on its path
         aria-current={item === pageItem ? "page" : undefined}
         className={cn(
-          "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium",
+          "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium",
           item === pageItem ? "bg-brand-50 text-brand-700" : "text-zinc-600 hover:bg-zinc-100",
         )}
       >
         <item.icon className="size-4 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate" title={t(item.label)}>{t(item.label)}</span>
+        <span className="min-w-0 flex-1 leading-snug break-words">{t(item.label)}</span>
         {deskCounts && deskTab(item) ? (
           <span className={cn("text-xs tabular-nums", item === pageItem ? "text-brand-700" : "text-zinc-500")}>
             {deskCounts[deskTab(item)!]}
@@ -1082,7 +1083,7 @@ export default function AppShell() {
       <div key={g.label ?? `ungrouped-${gi}`} className={gi > 0 ? "mt-3" : undefined}>
         {/* the module's name already heads the first group */}
         {g.label && (gi > 0 || currentApp?.id === SETTINGS_APP) ? (
-          <div className="mb-1 px-2.5 text-xs font-medium text-zinc-500">
+          <div className="mb-1 px-2 text-xs font-medium text-zinc-500">
             {t(g.label)}
           </div>
         ) : null}
@@ -1107,7 +1108,7 @@ export default function AppShell() {
   }, [])
 
   const navAppLabel = (drawer = false) => currentApp && menuReady ? (
-    <div className="mb-2 flex min-h-7 items-center gap-2 ps-2.5">
+    <div className="mb-2 flex min-h-7 items-center gap-2 ps-2">
       <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-zinc-900">
         {t(currentApp.name)}
       </span>
@@ -1282,8 +1283,8 @@ export default function AppShell() {
         !kiosk && "border-zinc-200 bg-panel max-sm:border-t sm:rounded-xl sm:border sm:shadow-sm print:border-0 print:shadow-none",
       )}>
         {!kiosk && !menuCollapsed && (
-          <div className="hidden w-[14.5rem] shrink-0 border-e border-zinc-200 min-[900px]:block print:hidden">
-            <aside className={cn("sticky overflow-y-auto overscroll-contain px-3 py-3", UNDER_HEADER, COLUMN_HEIGHT)}>
+          <div className="hidden w-50 shrink-0 border-e border-zinc-200 min-[900px]:block print:hidden">
+            <aside className={cn("sticky overflow-y-auto overscroll-contain px-2 py-3", UNDER_HEADER, COLUMN_HEIGHT)}>
               {navAppLabel()}
               <nav className="space-y-0.5">{navGroups}</nav>
             </aside>
