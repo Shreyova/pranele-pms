@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { PAGE_TITLE_SLOT } from "./components/ui/page-title"
 import { PAGE_ACTION_SLOT } from "./components/ui/row-selection"
 import {
   Building2,
@@ -1306,7 +1307,9 @@ export default function AppShell() {
                 <PanelLeftOpen className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
               </button>
             ) : null}
-            {breadcrumb}
+            {/* the page's own title lands here; without one, the breadcrumb */}
+            <div id={PAGE_TITLE_SLOT} className="peer min-w-0 empty:hidden" />
+            <div className="min-w-0 peer-[:not(:empty)]:hidden">{breadcrumb}</div>
             <div className="ms-auto flex shrink-0 items-center gap-2">
               {/* the open list's primary button (+ Add / Actions) lands here, beside New booking */}
               <div id={PAGE_ACTION_SLOT} className="flex shrink-0 items-center gap-2 empty:hidden" />
