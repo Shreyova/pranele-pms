@@ -15,3 +15,5 @@ class CorporateAccount(Document):
 
 	def validate(self):
 		shared_masters.keep_home(self)
+		from kamra import tax_exempt
+		tax_exempt.guard(self)

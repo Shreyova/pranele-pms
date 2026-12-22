@@ -13,7 +13,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "../components/ui/button"
 import RoomDrawer from "../components/RoomDrawer"
-import { HK_DOT, HK_TILE, HK_TONE } from "../lib/hkTone"
+import { HK_DOT, HK_TILE } from "../lib/hkTone"
 import RoomInsights from "../components/RoomInsights"
 import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
@@ -33,14 +33,46 @@ type StatusFilter =
   | "out"
   | "task"
 
-function matches(r: BoardRoom, f: StatusFilter) {
+/** One colour per room, in this order: a guest in it, out of service,
+    held for today's arrival, dirty, awaiting inspection, else vacant and
+    sellable. Where every checkout clean is inspected, a Clean room is still
+    waiting for the supervisor; Ready (or Inspected, passed before the
+    setting was on) is vacant. */
+type BoardStatus = "occupied" | "maintenance" | "arrival" | "dirty" | "inspection" | "vacant"
+
+function boardStatus(r: BoardRoom, inspect = false): BoardStatus {
+  if (r.occupancy_status === "Occupied" || r.stay) return "occupied"
+  if (r.block || r.housekeeping_status === "Out of Order") return "maintenance"
+  if (r.arrival) return "arrival"
+  if (r.housekeeping_status === "Dirty") return "dirty"
+  if (inspect && r.housekeeping_status === "Clean") return "inspection"
+  return "vacant"
+}
+
+/** The colours every other room view uses (lib/hkTone): dirty is red,
+    vacant green, out of service grey, a guest in the room solid blue. */
+const BOARD_TONE: Record<BoardStatus, string> = {
+  vacant: HK_TILE.Clean,
+  occupied: "border-brand-700 bg-brand-700 text-white dark:bg-blue-700",
+  dirty: HK_TILE.Dirty,
+  inspection: "border-amber-400 bg-amber-50 text-amber-900",
+  maintenance: HK_TILE["Out of Order"],
+  arrival: "border-violet-300 bg-violet-50 text-violet-900",
+}
+
+const BOARD_LABEL: Record<BoardStatus, string> = {
+  vacant: "Vacant",
+  occupied: "Occupied",
+  dirty: "Dirty",
+  inspection: "Awaiting inspection",
+  maintenance: "Under maintenance",
+  arrival: "Guest arrival",
+}
+
+function matches(r: BoardRoom, f: StatusFilter, inspect = false) {
   switch (f) {
     case "vacant_ready":
-      return (
-        r.occupancy_status !== "Occupied" &&
-        !r.block &&
-        ["Clean", "Inspected", "Ready"].includes(r.housekeeping_status)
-      )
+      return boardStatus(r, inspect) === "vacant"
     case "dirty":
       return r.housekeeping_status === "Dirty"
     case "occupied":
@@ -118,6 +150,7 @@ export default function Rooms() {
     )
 
   const rooms = board?.rooms ?? []
+  const inspect = !!board?.requires_inspection
   const floorOf = (r: BoardRoom) => (r.floor || "").trim() || NO_FLOOR
   const floors = useMemo(() => {
     const names = Array.from(new Set(rooms.map(floorOf)))
@@ -130,13 +163,13 @@ export default function Rooms() {
     (r) =>
       (floor === "all" || floorOf(r) === floor) &&
       (type === "all" || r.room_type === type) &&
-      matches(r, status) &&
+      matches(r, status, inspect) &&
       (!q.trim() ||
         r.room_number.toLowerCase().includes(q.trim().toLowerCase()) ||
         (r.stay?.guest_name ?? "").toLowerCase().includes(q.trim().toLowerCase()) ||
         (r.arrival?.guest_name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
   )
-  const count = (f: StatusFilter) => rooms.filter((r) => matches(r, f)).length
+  const count = (f: StatusFilter) => rooms.filter((r) => matches(r, f, inspect)).length
   const chips: { id: StatusFilter; label: string }[] = [
     { id: "all", label: t("All rooms") },
     { id: "vacant_ready", label: t("Ready to sell") },
@@ -267,14 +300,14 @@ export default function Rooms() {
                       {shown
                         .filter((r) => floorOf(r) === f)
                         .map((r) => (
-                          <RoomTile key={r.name} r={r} onOpen={() => setParam("room", r.name)} />
+                          <RoomTile key={r.name} r={r} inspect={inspect} onOpen={() => setParam("room", r.name)} />
                         ))}
                     </div>
                   </section>
                 ))}
             </div>
           )}
-          <Legend />
+          <Legend inspect={inspect} />
         </>
       )}
 
@@ -328,11 +361,17 @@ export default function Rooms() {
   )
 }
 
-function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
+function RoomTile({ r, inspect, onOpen }: { r: BoardRoom; inspect: boolean; onOpen: () => void }) {
   const { t } = useT()
-  const occupied = r.occupancy_status === "Occupied"
-  const out = !!r.block || r.housekeeping_status === "Out of Order"
+  const st = boardStatus(r, inspect)
   const who = r.stay?.surname ?? r.arrival?.surname
+  // the housekeeping state under the main one, where it adds something:
+  // a dirty room held for an arrival, a vacant room not yet inspected
+  const hk = r.housekeeping_status
+  const sub =
+    st === "maintenance"
+      ? r.block?.reason && r.block.reason !== "Maintenance" ? t(r.block.reason) : null
+      : st === "dirty" || st === "inspection" || hk === "Out of Order" ? null : t(hk)
   return (
     <button
       type="button"
@@ -341,49 +380,39 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
       className={cn(
         "flex min-h-[6.5rem] w-full min-w-0 flex-col rounded-xl border-2 p-2.5 text-start transition-transform",
         "hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-        occupied
-          ? "border-brand-700 bg-brand-700 dark:bg-blue-700 text-white"
-          : out
-            ? HK_TILE["Out of Order"]
-            : HK_TILE[r.housekeeping_status],
+        BOARD_TONE[st],
       )}
     >
       <div className="flex w-full items-start justify-between gap-1">
         <span className="text-xl font-bold leading-none tabular-nums">{r.room_number}</span>
         <span className="flex shrink-0 items-center gap-1">
-          {out && <Lock className="size-4" aria-label={t("Out of service")} />}
-          {occupied && <BedDouble className="size-4" aria-label={t("Occupied")} />}
+          {st === "maintenance" && <Lock className="size-4" aria-hidden />}
+          {st === "occupied" && <BedDouble className="size-4" aria-hidden />}
+          {st === "arrival" && <LogIn className="size-4" aria-hidden />}
         </span>
       </div>
       <div className="mt-1 w-full truncate text-xs opacity-80">{r.room_type_name}</div>
       <div className="mt-auto w-full pt-1">
         {who && <div className="truncate text-sm font-semibold">{who}</div>}
+        <div className="text-[11px] font-bold uppercase tracking-wide">{translate(BOARD_LABEL[st])}</div>
         <div className="flex flex-wrap items-center gap-1">
-          <span className="inline-flex min-w-0 items-center gap-1 truncate text-xs font-medium uppercase tracking-wide opacity-90">
-            {/* an occupied room that needs cleaning still shows red */}
-            {occupied && !r.block && r.housekeeping_status === "Dirty" && (
-              <span className={cn("size-2 shrink-0 rounded-full ring-1 ring-white", HK_DOT.Dirty)} aria-hidden />
-            )}
-            {r.block ? t("Out of service") : t(r.housekeeping_status)}
-          </span>
-          {r.stay?.departing_today && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-0.5 rounded px-1 text-xs font-semibold",
-                occupied ? "bg-white/20" : "bg-amber-200 text-amber-900",
+          {sub && (
+            <span className="inline-flex min-w-0 items-center gap-1 truncate text-xs font-medium opacity-85">
+              {/* an occupied room that needs cleaning still shows red */}
+              {st === "occupied" && hk === "Dirty" && (
+                <span className={cn("size-2 shrink-0 rounded-full ring-1 ring-white", HK_DOT.Dirty)} aria-hidden />
               )}
-            >
+              {sub}
+            </span>
+          )}
+          {r.stay?.departing_today && (
+            <span className="inline-flex items-center gap-0.5 rounded bg-black/15 px-1 text-xs font-semibold">
               <LogOut className="size-3" aria-hidden />
               {t("Dep")}
             </span>
           )}
-          {r.arrival && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-0.5 rounded px-1 text-xs font-semibold",
-                occupied ? "bg-white/20" : "bg-sky-200 text-sky-900",
-              )}
-            >
+          {r.arrival && st !== "arrival" && (
+            <span className="inline-flex items-center gap-0.5 rounded bg-black/15 px-1 text-xs font-semibold">
               <LogIn className="size-3" aria-hidden />
               {t("Arr")}
             </span>
@@ -394,21 +423,17 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
   )
 }
 
-function Legend() {
+function Legend({ inspect }: { inspect: boolean }) {
   const { t } = useT()
-  const items: [string, string][] = [
-    [t("Clean"), HK_TONE.Clean],
-    [t("Inspected"), HK_TONE.Inspected],
-    [t("Dirty"), HK_TILE.Dirty],
-    [t("Out of service"), HK_TILE["Out of Order"]],
-    [t("Occupied"), "bg-brand-700 dark:bg-blue-700 border-brand-700"],
-  ]
+  const order: BoardStatus[] = inspect
+    ? ["vacant", "occupied", "dirty", "inspection", "maintenance", "arrival"]
+    : ["vacant", "occupied", "dirty", "maintenance", "arrival"]
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-      {items.map(([label, cls]) => (
-        <span key={label} className="inline-flex items-center gap-1.5">
-          <span className={cn("size-3.5 rounded border", cls)} />
-          {translate(label)}
+    <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-zinc-600">
+      {order.map((st) => (
+        <span key={st} className="inline-flex items-center gap-1.5">
+          <span className={cn("size-3.5 rounded-full border-2", BOARD_TONE[st])} />
+          {translate(BOARD_LABEL[st])}
         </span>
       ))}
       <span className="inline-flex items-center gap-1">

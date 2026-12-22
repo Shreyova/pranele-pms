@@ -19,6 +19,7 @@ import {
   Webhook,
   Share2,
   Network,
+  Inbox,
   MessageCircle,
   PhoneCall,
   BedDouble,
@@ -28,6 +29,7 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
+  PhoneIncoming,
   Clock,
   Code2,
   ExternalLink,
@@ -55,6 +57,7 @@ import {
   Store,
   Tags,
   Ticket,
+  Tv,
   Compass,
   TrendingUp,
   UserCog,
@@ -301,6 +304,10 @@ export const APPS: AppDef[] = [
         keywords: ["Arrivals", "Departures", "In-house guests", "Who is in", "Due out"] },
       { to: "/tape", label: "Tape Chart", icon: LayoutGrid, group: "Desk", perm: ["Room", "view_tape"] },
       { to: "/calendar", label: "Calendar", icon: CalendarDays, group: "Desk", perm: ["Room", "view_tape"] },
+      // today's arrivals and one reservation list across the user's hotels
+      { to: "/all-properties", label: "All properties", icon: Building2, group: "Desk", advanced: true,
+        perm: ["Unit Owner", "read"], roles: ADMIN_ROLES,
+        keywords: ["Owner", "Portfolio", "Arrivals", "Reservations"] },
       // Night Audit - also in Finance (Billing). This entry is for whoever
       // opens Front Desk; Finance's is for whoever opens Finance, so
       // together they reach the same people as the old finance + also
@@ -321,6 +328,9 @@ export const APPS: AppDef[] = [
     gate: "front-desk",
     items: [
       { to: "/reservations", label: "Reservations", icon: ClipboardList, group: "Reservations" },
+      { to: "/enquiries", label: "Enquiries", icon: PhoneIncoming, group: "Reservations", app: "front-desk",
+        perm: ["Room Enquiry", "read"],
+        keywords: ["Enquiry", "Inquiry", "Leads", "Call back", "Not booked yet"] },
       { to: "/crs", label: "Central Reservations", icon: Search, group: "Reservations", advanced: true,
         perm: ["Itinerary", "view_trips"] },
       { to: "/room-blocks", label: "Room Blocks", icon: Lock, group: "Reservations", advanced: true,
@@ -350,6 +360,8 @@ export const APPS: AppDef[] = [
       { to: "/tickets", label: "Guest Requests (Tickets)", icon: Ticket, group: "Guest requests",
         keywords: ["tickets", "service ticket", "complaint", "sla", "request"] },
       { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, group: "Guest requests" },
+      { to: "/channel-inbox", label: "Channel inbox", icon: Inbox, group: "Guest requests", advanced: true,
+        keywords: ["reviews", "OTA messages", "Booking.com messages", "Airbnb messages", "guest reviews"] },
     ],
   },
   {
@@ -372,7 +384,19 @@ export const APPS: AppDef[] = [
         perm: ["Room", "view_board"],
         keywords: ["Room status", "Dirty rooms", "Assign rooms", "HK board"],
         roles: ["Housekeeping Supervisor", "Front Desk", ...ADMIN_ROLES] },
+      // the hotel at a glance on the desk's screen or a TV; opens full screen
+      { href: "/pranele/status-wall", label: "Status Wall", icon: Tv, group: "Room status", advanced: true,
+        app: "front-desk", perm: ["Room", "view_board"],
+        also: [{ app: "operations", perm: ["Room", "view_board"] },
+          { app: "housekeeping", perm: ["Room", "view_board"],
+            roles: ["Housekeeping Supervisor", "Front Desk", ...ADMIN_ROLES] }],
+        keywords: ["Hotel status", "TV", "Wall screen", "Live board"] },
       { to: "/housekeeping", label: "Tasks", icon: ListChecks, group: "Housekeeping" },
+      // the admin's list per room: housekeeping views it and ticks a room once
+      // a guest has checked in; only Settings > Room Assets changes it
+      { to: "/hk-room-assets", label: "Room Assets", icon: Boxes, group: "Housekeeping", advanced: true,
+        perm: ["Housekeeping Task", "do_housekeeping"],
+        keywords: ["Room items", "Check room items", "Missing items", "Asset check"] },
       { to: "/laundry", label: "Laundry", icon: Shirt, group: "Housekeeping" },
       { to: "/lost-found", label: "Lost & Found", icon: PackageSearch, group: "Housekeeping" },
       { href: "/pranele/hk", label: "Phone App", icon: Smartphone, group: "Housekeeping", advanced: true },
@@ -424,6 +448,8 @@ export const APPS: AppDef[] = [
       { to: "/rate-restrictions", label: "Stay restrictions", icon: CalendarDays, group: "Rates",
         keywords: ["min stay", "max stay", "closed to arrival", "CTA", "CTD", "stop sell", "restriction", "LOS"] },
       { to: "/vouchers", label: "Vouchers", icon: BadgePercent, group: "Offers" },
+      { to: "/booking-window", label: "Early-bird and last-minute", icon: BadgePercent, group: "Offers", advanced: true,
+        keywords: ["early bird", "last minute", "advance purchase", "promotion", "lead time"] },
       { to: "/channel-manager", label: "Channel Manager", icon: Share2, group: "Distribution" },
     ],
   },
@@ -587,6 +613,13 @@ export const APPS: AppDef[] = [
         also: [{ app: "revenue" }] },
       { to: "/rooms", label: "Rooms", icon: BedDouble, group: "Rooms and housekeeping",
         keywords: ["Add rooms", "Room setup", "Floors", "Room numbers"] },
+      { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and housekeeping",
+        perm: ["Property", "configure"],
+        keywords: ["Room inventory", "Room items", "Asset count", "Missing items", "Checklist"] },
+      { to: "/cleaning-checklists", label: "Cleaning Checklists", icon: ClipboardCheck,
+        group: "Rooms and housekeeping", app: "housekeeping",
+        roles: ["Housekeeping Supervisor", ...ADMIN_ROLES],
+        keywords: ["Checklist", "Cleaning steps", "Room type checklist", "Inspection"] },
       { to: "/settings/housekeeping", label: "Housekeeping settings", icon: SettingsIcon,
         group: "Rooms and housekeeping", app: "housekeeping",
         roles: ["Housekeeping Supervisor", ...ADMIN_ROLES] },
@@ -629,6 +662,8 @@ export const APPS: AppDef[] = [
       { to: "/booking-settings/faq", label: "FAQ", icon: HelpCircle, group: "Booking Engine", app: "booking-engine" },
       { to: "/booking-settings/seo", label: "SEO", icon: Search, group: "Booking Engine", app: "booking-engine" },
       { to: "/booking-settings/links", label: "Booking links", icon: Link2, group: "Booking Engine", app: "booking-engine" },
+      { to: "/ical-sync", label: "Calendar sync (iCal)", icon: CalendarDays, group: "Booking Engine", app: "booking-engine",
+        keywords: ["iCal", "Airbnb", "Vrbo", "Booking.com", "ics", "calendar link", "sync calendar", "vacation rental"] },
       { to: "/settings/booking-engine", label: "Booking engine settings", icon: SettingsIcon, group: "Booking Engine",
         app: "booking-engine", roles: ["Revenue Manager", ...ADMIN_ROLES] },
       // Finance
@@ -788,7 +823,9 @@ export function useConnectedApps(): ConnectedApp[] {
   useEffect(() => {
     let live = true
     call<ConnectedApp[]>("kamra.apps.my_apps")
-      .then((rows) => live && setApps(rows ?? []))
+      // the server only stores https addresses; never render another scheme
+      // (javascript:, data:) as a link even if one slipped into the row
+      .then((rows) => live && setApps((rows ?? []).filter((a) => /^https?:\/\//i.test(a.url))))
       .catch(() => undefined)
     return () => {
       live = false

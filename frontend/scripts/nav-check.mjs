@@ -120,7 +120,7 @@ for (const a of APPS)
     if (n !== 1) fail.push(`advanced ${key} is in ${n} modules, expected exactly one`)
   }
 // Laundry and Lost & Found always show; the Phone App link stays advanced
-for (const [key, want] of [["/laundry", false], ["/lost-found", false], ["/kamra/hk", true]]) {
+for (const [key, want] of [["/laundry", false], ["/lost-found", false], ["/pranele/hk", true]]) {
   const it = APPS.flatMap((a) => a.items).find((i) => (i.to ?? i.href) === key)
   if (!it) fail.push(`${key} is in no module`)
   else if (!!it.advanced !== want) fail.push(`${key} is ${it.advanced ? "" : "not "}advanced, expected ${want ? "advanced" : "always shown"}`)
