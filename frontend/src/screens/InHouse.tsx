@@ -68,7 +68,7 @@ const STAY_ROLES = ["Front Desk", "Night Auditor", "Hotel Admin", "System Manage
 export default function InHouse() {
   const { t, tn } = useT()
   const navigate = useNavigate()
-  const { refreshKey, openDetails, detailsFor } = useOutletContext<ShellContext>()
+  const { refreshKey, openDetails, detailsFor, showDeskCounts, menuCollapsed } = useOutletContext<ShellContext>()
   const [params, setParams] = useSearchParams()
   const tab = (TABS.some((x) => x.id === params.get("tab")) ? params.get("tab") : "arrivals") as Tab
   const today = iso(new Date())
@@ -124,6 +124,12 @@ export default function InHouse() {
     departures: snap?.departures ?? [],
   }
   const shown = rows[tab]
+  const counts = TABS.map((x) => rows[x.id].length).join()
+  useEffect(() => {
+    if (snap)
+      showDeskCounts({ arrivals: rows.arrivals.length, "in-house": rows["in-house"].length, departures: rows.departures.length })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snap, counts])
   const selection = useRowSelection<ReservationRow>(shown, resKey, [tab, date, until])
   const headState = selection.state(shown)
 
@@ -278,7 +284,9 @@ export default function InHouse() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:max-w-xl" role="tablist">
+      {/* the side menu has these three with their counts; the cards are for
+          when it is out of sight (a phone, or folded away) */}
+      <div className={cn("grid grid-cols-3 gap-2 sm:max-w-xl", !menuCollapsed && "min-[900px]:hidden")} role="tablist">
         {TABS.map((x) => (
           <button
             key={x.id}
