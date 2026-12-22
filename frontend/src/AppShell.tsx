@@ -18,7 +18,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
-  PanelRightOpen,
   Plus,
   Search,
   Settings as SettingsIcon,
@@ -887,13 +886,14 @@ export default function AppShell() {
   // "[" toggles it, as in the wireframe; a click on the active module, or
   // the button in the top bar, brings it back.
   const [menuCollapsed, setMenuCollapsed] = useRemembered("kamra:submenu", "collapsed")
-  // the panel on the right (remembered), with two tabs: Details of the
-  // booking picked on the page, and the Kamra Agent. "]" folds it and
-  // Ctrl/Cmd+J opens it on the Agent.
-  const [panelOpen, setPanelOpen] = useRemembered("kamra:agent", "open")
-  const [agentTab, setAgentTab] = useRemembered("kamra:panel-tab", "agent", true)
+  // the panel on the right stays closed until there is something to show:
+  // the booking picked on the page (Details, until you leave that list) or
+  // the Kamra Agent (remembered). Both at once are two tabs. "]" closes it
+  // and Ctrl/Cmd+J opens the Agent.
+  const [agentOpen, setAgentOpen] = useRemembered("kamra:agent", "open")
+  const [agentTab, setAgentTab] = useState(true)
   const [detailsFor, setDetailsFor] = useState<string | null>(null)
-  useEffect(() => setDetailsFor(null), [property])
+  useEffect(() => setDetailsFor(null), [property, location.pathname, location.search])
   const [agentChat, setAgentChat] = useState(0)
   const agentItem = apps
     .find((a) => a.id === "home")
@@ -901,17 +901,21 @@ export default function AppShell() {
   const onAgentPage = location.pathname.startsWith("/assistant") || location.pathname.startsWith("/agents")
   const canAgent = !!agentItem && itemVisible(agentItem, roles, can) && !onAgentPage
   const canPanel = !floor && !kiosk
-  const showPanel = canPanel && panelOpen
-  const onAgentTab = canAgent && agentTab
+  const showPanel = canPanel && (!!detailsFor || (canAgent && agentOpen))
+  const onAgentTab = canAgent && agentOpen && (agentTab || !detailsFor)
   const agentShown = showPanel && onAgentTab
-  const toggleAgent = () => {
+  const openAgent = () => {
     setAgentTab(true)
-    setPanelOpen(!agentShown)
+    setAgentOpen(true)
   }
+  const closePanel = () => {
+    setDetailsFor(null)
+    setAgentOpen(false)
+  }
+  const toggleAgent = () => (agentShown ? closePanel() : openAgent())
   const openDetails = (reservation: string) => {
     setDetailsFor(reservation)
     setAgentTab(false)
-    setPanelOpen(true)
   }
   // the chat stays where it was while you look at Details
   const [chatUsed, setChatUsed] = useState(false)
@@ -934,17 +938,18 @@ export default function AppShell() {
         setMenuCollapsed((c) => !c)
       } else if (e.key === "]" && canPanel) {
         e.preventDefault()
-        setPanelOpen((o) => !o)
+        if (showPanel) closePanel()
+        else if (canAgent) openAgent()
       }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [kiosk, canAgent, canPanel, agentShown])
+  }, [kiosk, canAgent, canPanel, agentShown, showPanel])
   // narrower screens get the panel as an overlay: Escape closes it
   useEffect(() => {
     if (!showPanel) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && window.matchMedia("(max-width: 1179px)").matches) setPanelOpen(false)
+      if (e.key === "Escape" && window.matchMedia("(max-width: 1179px)").matches) closePanel()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -1306,18 +1311,6 @@ export default function AppShell() {
               {/* the open list's primary button (+ Add / Actions) lands here, beside New booking */}
               <div id={PAGE_ACTION_SLOT} className="flex shrink-0 items-center gap-2 empty:hidden" />
               {newBooking}
-              {canPanel && !showPanel ? (
-                <button
-                  type="button"
-                  className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
-                  aria-label={t("Show the side panel")}
-                  title={t("Show the side panel (])")}
-                  aria-keyshortcuts="]"
-                  onClick={() => setPanelOpen(true)}
-                >
-                  <PanelRightOpen className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
-                </button>
-              ) : null}
             </div>
           </div>
         )}
@@ -1347,7 +1340,7 @@ export default function AppShell() {
         <>
           <div
             className="fixed inset-0 z-40 bg-black/30 animate-fade-in min-[1180px]:hidden"
-            onClick={() => setPanelOpen(false)}
+            onClick={closePanel}
             aria-hidden
           />
           <aside
@@ -1360,9 +1353,11 @@ export default function AppShell() {
           >
             <div className="flex h-12 shrink-0 items-center gap-1 border-b border-zinc-200 px-2">
               <div role="tablist" aria-label={t("Side panel")} className="flex h-full min-w-0 flex-1 gap-1">
-                <PanelTab on={!onAgentTab} onClick={() => setAgentTab(false)}>{t("Details")}</PanelTab>
+                {detailsFor ? (
+                  <PanelTab on={!onAgentTab} onClick={() => setAgentTab(false)}>{t("Details")}</PanelTab>
+                ) : null}
                 {canAgent ? (
-                  <PanelTab on={onAgentTab} onClick={() => setAgentTab(true)}><AgentOrb />{t("Agent")}</PanelTab>
+                  <PanelTab on={onAgentTab} onClick={openAgent}><AgentOrb />{t("Agent")}</PanelTab>
                 ) : null}
               </div>
               {onAgentTab ? (
@@ -1388,7 +1383,7 @@ export default function AppShell() {
               ) : null}
               <button
                 type="button"
-                onClick={() => setPanelOpen(false)}
+                onClick={closePanel}
                 title={t("Hide the side panel (])")}
                 aria-label={t("Hide the side panel")}
                 aria-keyshortcuts="]"
@@ -1399,7 +1394,7 @@ export default function AppShell() {
             </div>
             <ErrorBoundary>
               <Suspense fallback={null}>
-                {!onAgentTab ? (
+                {detailsFor && !onAgentTab ? (
                   <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
                     <StayDetails name={detailsFor} refreshKey={refreshKey} rental={rental} />
                   </div>

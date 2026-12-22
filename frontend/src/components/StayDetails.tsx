@@ -23,7 +23,7 @@ const money = (n: number) => `${cur()}${fmtAmount(n)}`
 /** The Details tab of the right-hand panel: the booking picked on the page,
  *  read only, with the way into its full screens. */
 export default function StayDetails({ name, refreshKey, rental }: {
-  name: string | null
+  name: string
   refreshKey: number
   /** a rental calls its rooms units */
   rental: boolean
@@ -33,7 +33,6 @@ export default function StayDetails({ name, refreshKey, rental }: {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!name) return
     let live = true
     setError(null)
     reservationDetail(name)
@@ -44,12 +43,6 @@ export default function StayDetails({ name, refreshKey, rental }: {
     }
   }, [name, refreshKey])
 
-  if (!name)
-    return (
-      <p className="px-6 py-16 text-center text-sm text-zinc-500">
-        {t("Pick a guest in a list to see their stay here.")}
-      </p>
-    )
   if (error)
     return <p className="m-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{t(error)}</p>
   if (d?.name !== name)
