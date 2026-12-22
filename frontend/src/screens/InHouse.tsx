@@ -32,7 +32,7 @@ import {
 type Tab = "arrivals" | "in-house" | "departures"
 const TABS: { id: Tab; label: string; icon: typeof LogIn }[] = [
   { id: "arrivals", label: "Arrivals", icon: LogIn },
-  { id: "in-house", label: "In house", icon: Users },
+  { id: "in-house", label: "Who's in", icon: Users },
   { id: "departures", label: "Departures", icon: LogOut },
 ]
 
@@ -68,7 +68,7 @@ const STAY_ROLES = ["Front Desk", "Night Auditor", "Hotel Admin", "System Manage
 export default function InHouse() {
   const { t, tn } = useT()
   const navigate = useNavigate()
-  const { refreshKey } = useOutletContext<ShellContext>()
+  const { refreshKey, openDetails, detailsFor } = useOutletContext<ShellContext>()
   const [params, setParams] = useSearchParams()
   const tab = (TABS.some((x) => x.id === params.get("tab")) ? params.get("tab") : "arrivals") as Tab
   const today = iso(new Date())
@@ -234,7 +234,7 @@ export default function InHouse() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-zinc-900">{t("In House")}</h1>
+          <h1 className="text-xl font-semibold text-zinc-900">{t(TABS.find((x) => x.id === tab)!.label)}</h1>
           <p className="text-xs text-zinc-500">{t("Arrivals, guests in house and departures, in one list.")}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -324,7 +324,7 @@ export default function InHouse() {
               <li
                 key={row.name}
                 className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-zinc-50"
-                onClick={() => navigate(`/grc/${encodeURIComponent(row.name)}`)}
+                onClick={() => openDetails(row.name)}
               >
                 <span className="-m-2 flex p-2" onClick={(e) => e.stopPropagation()}>
                   <SelectBox
@@ -377,8 +377,8 @@ export default function InHouse() {
                 {shown.map((row) => (
                   <tr
                     key={row.name}
-                    className="cursor-pointer hover:bg-zinc-50"
-                    onClick={() => navigate(`/grc/${encodeURIComponent(row.name)}`)}
+                    className={cn("cursor-pointer", detailsFor === row.name ? "bg-brand-50" : "hover:bg-zinc-50")}
+                    onClick={() => openDetails(row.name)}
                   >
                     <td className="py-2.5 ps-4" onClick={(e) => e.stopPropagation()}>
                       <SelectBox

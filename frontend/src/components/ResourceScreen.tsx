@@ -203,6 +203,8 @@ export interface ScreenConfig {
   searchFields?: string[]
   /** Dropdown filters shown in the toolbar (e.g. status). */
   filters?: FilterSpec[]
+  /** Always applied on top of them, with no control (e.g. only my tasks). */
+  fixedFilters?: [string, string, string][]
   /** Rows per page (adds pagination when set). */
   pageSize?: number
   /** Date-range filter on this date field (adds From/To pickers). */
@@ -704,7 +706,7 @@ export function ResourceScreen({
       if (dateFrom) filters.push([config.dateFilter.field, ">=", dateFrom])
       if (dateTo) filters.push([config.dateFilter.field, "<=", dateTo])
     }
-    filters.push(...onFilters())
+    filters.push(...onFilters(), ...(config.fixedFilters ?? []))
     const orFilters =
       debounced && config.searchFields?.length
         ? config.searchFields.map((f) => [f, "like", `%${debounced}%`])
@@ -759,7 +761,7 @@ export function ResourceScreen({
       if (dateFrom) filters.push([config.dateFilter.field, ">=", dateFrom])
       if (dateTo) filters.push([config.dateFilter.field, "<=", dateTo])
     }
-    filters.push(...onFilters())
+    filters.push(...onFilters(), ...(config.fixedFilters ?? []))
     const orFilters =
       debounced && config.searchFields?.length
         ? config.searchFields.map((f) => [f, "like", `%${debounced}%`])

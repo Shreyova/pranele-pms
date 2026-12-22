@@ -3,10 +3,10 @@ import { PAGE_ACTION_SLOT } from "./components/ui/row-selection"
 import {
   Building2,
   Check,
-  ChevronDown,
   ChevronsUpDown,
   ExternalLink,
   Globe,
+  HelpCircle,
   IndianRupee,
   KeyRound,
   LayoutGrid,
@@ -17,16 +17,17 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Plus,
   Search,
   Settings as SettingsIcon,
-  Sparkles,
   SquarePen,
   Sun,
   UserRound,
   X,
 } from "lucide-react"
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import UpdateNag from "./components/UpdateNag"
 import ErrorBoundary from "./components/ErrorBoundary"
 import SetupNag from "./components/SetupNag"
@@ -38,13 +39,15 @@ import {
   itemForPath,
   useConnectedApps,
   itemVisible,
-  menuItems,
+  pathOf,
   railTone,
   SETTINGS_APP,
   visibleApps,
   type AppDef,
   type AppNavItem,
+  type PropertyMode,
 } from "./lib/apps"
+import { firstPage, menuApps, menuItems, propertyMode, railApps } from "./lib/menu"
 import ConnectedAppIcon from "./components/ConnectedAppIcon"
 import {
   call,
@@ -79,7 +82,8 @@ const CommandPalette = lazy(() =>
   import("./components/CommandPalette").then((m) => ({ default: m.CommandPalette })),
 )
 const HelpPanel = lazy(() => import("./components/HelpPanel"))
-// Kamra Agent in the right-hand panel: loaded the first time it opens
+// The right-hand panel's two tabs: loaded the first time each opens
+const StayDetails = lazy(() => import("./components/StayDetails"))
 const AgentPanelChat = lazy(() => import("./screens/Assistant"))
 
 /** Read and write one remembered layout choice; a private window just
@@ -144,6 +148,12 @@ export interface ShellContext {
   /** The property's enabled_modules (empty = all; undefined while loading) -
    *  the same filter the sidebar and MCP apply. */
   modules?: string[]
+  /** Which menu this property gets - and so what it calls things. */
+  mode: PropertyMode
+  /** Show a booking in the right-hand Details panel. */
+  openDetails: (reservation: string) => void
+  /** The booking that panel shows now, to mark its row. */
+  detailsFor: string | null
 }
 
 // fallback for Reservation: Handle Stays (kamra.api.create_booking / walk_in)
@@ -155,22 +165,52 @@ const BOOKING_ROLES = [
   "Administrator",
 ]
 
-function SearchShortcut() {
+const isMac = /Mac|iP(hone|ad|od)/.test(navigator.platform)
+
+function SearchShortcut({ rental }: { rental: boolean }) {
   const { t } = useT()
-  const isMac = /Mac|iP(hone|ad|od)/.test(navigator.platform)
   const combo = isMac ? "⌘K" : "Ctrl+K"
   return (
     <button
       onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
       title={t("Search: find a guest or booking, or jump anywhere - press {combo}", { combo: isMac ? "⌘ Command" : "Ctrl" + " + K" })}
       aria-label={t("Open search")}
-      className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
+      className="flex h-8 w-full items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-zinc-500 hover:border-zinc-300 hover:text-zinc-700"
     >
       <Search className="size-4 shrink-0" aria-hidden />
-      <span className="truncate whitespace-nowrap">{t("Search guests, bookings, screens, settings…")}</span>
+      <span className="truncate whitespace-nowrap">
+        {rental ? t("Search guests, units, bookings or type a command") : t("Search guests, rooms, bookings or type a command")}
+      </span>
       <kbd className="ml-auto hidden rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-zinc-500 md:inline">
         {combo}
       </kbd>
+    </button>
+  )
+}
+
+/** The agent's mark, on its button and its tab. */
+function AgentOrb() {
+  return (
+    <span
+      className="size-3.5 shrink-0 rounded-full bg-[conic-gradient(from_210deg,#2563eb,#7c3aed,#db2777,#f59e0b,#2563eb)]"
+      aria-hidden
+    />
+  )
+}
+
+function PanelTab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={on}
+      onClick={onClick}
+      className={cn(
+        "-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium",
+        on ? "border-brand-600 text-zinc-900" : "border-transparent text-zinc-500 hover:text-zinc-800",
+      )}
+    >
+      {children}
     </button>
   )
 }
@@ -185,6 +225,7 @@ function PropertySwitcher({
   canAdd,
   canSeeAll,
   allActive,
+  mode,
 }: {
   properties: PropertyRow[]
   current: string
@@ -194,8 +235,10 @@ function PropertySwitcher({
   canSeeAll: boolean
   /** that page is open now */
   allActive: boolean
+  /** which menu the open property gets; undefined until it is known */
+  mode?: PropertyMode
 }) {
-  const { t } = useT()
+  const { t, tn } = useT()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -222,6 +265,12 @@ function PropertySwitcher({
   }, [open])
 
   if (!here) return null
+  // "Hotel · 14 rooms" under the name; the city where that is not known yet
+  const kind = mode && { rental: t("Rental"), hotel: t("Hotel"), resort: t("Resort") }[mode]
+  const size = here.rooms === undefined ? "" : mode === "rental"
+    ? tn(here.rooms, "{n} unit", "{n} units")
+    : tn(here.rooms, "{n} room", "{n} rooms")
+  const subtitle = kind ? [kind, size].filter(Boolean).join(" · ") : here.city
   const q = query.trim().toLowerCase()
   const shown = q
     ? properties.filter((p) => `${p.property_name} ${p.city ?? ""}`.toLowerCase().includes(q))
@@ -242,19 +291,19 @@ function PropertySwitcher({
         aria-expanded={open}
         aria-label={t("Property: {name}. Switch property", { name: here.property_name })}
         title={t("Switch property")}
-        className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-zinc-200 bg-white px-1.5 py-1 text-start sm:gap-2.5 sm:px-2 sm:py-1.5 shadow-xs hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-brand-600 sm:max-w-[16rem]"
+        className="flex min-w-0 max-w-full items-center gap-2 rounded-lg px-1.5 py-1 text-start hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-600 sm:max-w-[16rem]"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-xs font-semibold text-white">
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-600 text-xs font-semibold text-white">
           {allActive ? <Building2 className="size-4" aria-hidden /> : initials(here.property_name)}
         </span>
         {/* phones: the name truncates (and goes below 360px, leaving the
-            initials); the city and the chevron come back from sm */}
+            initials); the kind and the chevron come back from sm */}
         <span className="hidden min-w-0 flex-1 min-[360px]:block">
           <span className="block truncate text-sm font-semibold leading-tight text-zinc-900">
             {allActive ? t("All properties") : here.property_name}
           </span>
-          {here.city && !allActive ? (
-            <span className="hidden truncate text-xs leading-tight text-zinc-500 sm:block">{here.city}</span>
+          {subtitle && !allActive ? (
+            <span className="hidden truncate text-xs leading-tight text-zinc-500 sm:block">{subtitle}</span>
           ) : null}
         </span>
         <ChevronsUpDown className="hidden size-4 shrink-0 text-zinc-400 sm:block" aria-hidden />
@@ -354,10 +403,13 @@ function AccountMenu({
   user,
   onSignOut,
   build,
+  help,
 }: {
   user: string
   onSignOut: () => void
   build: string | null
+  /** how-to help is switched on here */
+  help: boolean
 }) {
   const { t, lang } = useT()
   const langs = useOfferedLanguages()
@@ -406,11 +458,7 @@ function AccountMenu({
         className="inline-flex max-w-[11rem] items-center gap-1.5 rounded-lg p-0.5 text-zinc-600 sm:px-1.5 sm:py-1 hover:bg-zinc-100 hover:text-zinc-900"
       >
         <Avatar name={user} className="size-7 text-xs" />
-        <span className="hidden min-w-0 truncate text-xs font-medium @4xl:inline">
-          {user}
-        </span>
-        <ChevronDown className="hidden size-3.5 shrink-0 text-zinc-400 sm:block" aria-hidden />
-      </button>
+              </button>
       {open && (
         <div
           role="menu"
@@ -483,6 +531,24 @@ function AccountMenu({
             <KeyRound className="size-4 shrink-0 text-zinc-500" aria-hidden />
             {t("Change password")}
           </button>
+          <button type="button" role="menuitem" className={itemCls} onClick={() => go("/apps")}>
+            <LayoutGrid className="size-4 shrink-0 text-zinc-500" aria-hidden />
+            {t("View all apps")}
+          </button>
+          {help ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={itemCls}
+              onClick={() => {
+                setOpen(false)
+                window.dispatchEvent(new Event("kamra:open-help"))
+              }}
+            >
+              <HelpCircle className="size-4 shrink-0 text-zinc-500" aria-hidden />
+              {t("How-to help")}
+            </button>
+          ) : null}
           <AlertSettings itemClassName={itemCls} />
           {pinStatus?.approves && (
             <button
@@ -529,17 +595,16 @@ function AccountMenu({
   )
 }
 
-/** The left rail (L1): every module this user can reach, each a coloured
- *  tile over a short label, as in the wireframe; the active module sits on
- *  a white card with a solid tile. Its own switch at the foot shrinks it to
- *  tiles only. Connected apps and the full launcher sit at its foot. */
+/** The left rail (L1): the modules this property and person have, each a
+ *  coloured icon over a short label; the active one glows in its colour.
+ *  Reports and Settings sit under a short divider, and the switch at the
+ *  foot shrinks the rail to icons. */
 function ModuleRail({
   apps,
   current,
   collapsed,
   onToggle,
   onReopenMenu,
-  brand,
   drawer = false,
 }: {
   apps: AppDef[]
@@ -548,8 +613,7 @@ function ModuleRail({
   onToggle?: () => void
   /** the sub-menu is hidden: a click on the active module brings it back */
   onReopenMenu?: () => void
-  brand?: React.ReactNode
-  /** inside the phone drawer: always tile + small label, no collapse */
+  /** inside the phone drawer: always icon + label, no collapse */
   drawer?: boolean
 }) {
   const { t } = useT()
@@ -557,11 +621,11 @@ function ModuleRail({
   const connected = useConnectedApps()
   const go = (app: AppDef) => {
     if (app.id === current?.id && onReopenMenu) return onReopenMenu()
-    const first = app.items.find((i) => i.to)
-    if (first?.to) navigate(first.to, { state: { app: app.id } })
+    const first = firstPage(app)
+    if (first) navigate(first, { state: { app: app.id } })
   }
-  // labelled: the tile with a short label under it (12px, up to two
-  // lines); collapsed: tiles only, the label kept for screen readers
+  // labelled: a short label under the icon (up to two lines); collapsed:
+  // icons only, the label kept for screen readers
   const stacked = drawer || !collapsed
   const label = (text: string, active = false) =>
     stacked ? (
@@ -576,16 +640,11 @@ function ModuleRail({
     ) : (
       <span className="sr-only">{text}</span>
     )
-  const rowCls = (active: boolean) =>
-    cn(
-      "group flex w-full flex-col items-center justify-center rounded-xl transition-colors",
-      stacked ? "gap-0.5 px-1 py-1 text-center" : "p-1",
-      active ? "bg-white shadow-sm ring-1 ring-black/5" : "hover:bg-white/60",
-    )
-  const tileCls = "flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors"
-  // the quiet grey tile for the launcher and the collapse switch
-  const plainTile = cn(tileCls, "text-zinc-500 group-hover:bg-white group-hover:text-zinc-800")
-  // one rail entry: a module's tile with its label
+  const rowCls = cn(
+    "group flex w-full flex-col items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
+    stacked ? "gap-1 px-0.5 py-1 text-center" : "py-1",
+  )
+  const tileCls = "flex size-8 shrink-0 items-center justify-center rounded-[10px] transition-colors"
   const moduleButton = (app: AppDef) => {
     const active = app.id === current?.id
     const tone = railTone(app.id)
@@ -600,72 +659,57 @@ function ModuleRail({
             : t(app.name)
         }
         aria-current={active ? "page" : undefined}
-        className={rowCls(active)}
+        className={rowCls}
       >
-        <span className={cn(tileCls, active ? tone.active : tone.tile)}>
-          <app.icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+        <span className={cn(tileCls, active ? tone.active : cn(tone.icon, "group-hover:bg-zinc-100"))}>
+          <app.icon className="size-[19px]" strokeWidth={1.75} aria-hidden />
         </span>
         {label(t(app.name), active)}
       </button>
     )
   }
-  // Settings is not a module of the day's work: it sits at the rail's foot
-  const settings = apps.find((a) => a.id === SETTINGS_APP)
+  // Reports and Settings are not the day's work: they sit under a divider
+  const isFoot = (a: AppDef) => a.id === "reports" || a.id === SETTINGS_APP
+  const foot = apps.filter(isFoot)
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {brand ? <div className="mb-2 shrink-0">{brand}</div> : null}
-      <nav aria-label={t("Modules")} className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain">
-        {apps.filter((a) => a.id !== SETTINGS_APP).map(moduleButton)}
-        {connected.length > 0 && <div className="my-2 border-t border-zinc-200/70" />}
-        {connected.map((app) => (
-          <a
-            key={app.app_id}
-            href={app.url}
-            target="_blank"
-            rel="noreferrer"
-            title={app.name}
-            className={rowCls(false)}
-          >
-            <span className={cn(tileCls, "bg-white/70 text-zinc-500")}>
-              <span className="flex size-4 items-center justify-center">
-                <ConnectedAppIcon src={app.icon} />
-              </span>
+    <nav aria-label={t("Modules")} className="flex min-h-0 flex-col items-center gap-1 overflow-y-auto overscroll-contain">
+      {apps.filter((a) => !isFoot(a)).map(moduleButton)}
+      {connected.map((app) => (
+        <a key={app.app_id} href={app.url} target="_blank" rel="noreferrer" title={app.name} className={rowCls}>
+          <span className={cn(tileCls, "text-zinc-500 group-hover:bg-zinc-100")}>
+            <span className="flex size-4 items-center justify-center">
+              <ConnectedAppIcon src={app.icon} />
             </span>
-            {label(app.name)}
-          </a>
-        ))}
-      </nav>
-      <div className="mt-1.5 shrink-0 space-y-0.5 border-t border-zinc-200/70 pt-1.5">
-        {settings ? moduleButton(settings) : null}
-        <NavLink to="/apps" title={t("View all apps")} className={({ isActive }) => rowCls(isActive)}>
-          <span className={plainTile}>
-            <LayoutGrid className="size-[18px]" strokeWidth={1.75} aria-hidden />
           </span>
-          {label(t("View all apps"))}
-        </NavLink>
-        {onToggle && !drawer ? (
-          <button
-            type="button"
-            onClick={onToggle}
-            title={collapsed ? t("Show labels") : t("Hide labels")}
-            aria-label={collapsed ? t("Show labels") : t("Hide labels")}
-            aria-pressed={collapsed}
-            className={rowCls(false)}
-          >
-            <span className={plainTile}>
-              {collapsed ? (
-                <PanelLeftOpen className="size-[18px] rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
-              ) : (
-                <PanelLeftClose className="size-[18px] rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
-              )}
-            </span>
-            {label(collapsed ? t("Show labels") : t("Hide labels"))}
-          </button>
-        ) : null}
-      </div>
-    </div>
+          {label(app.name)}
+        </a>
+      ))}
+      {foot.length ? <span className="my-1 h-px w-6 shrink-0 bg-zinc-200" aria-hidden /> : null}
+      {foot.map(moduleButton)}
+      {onToggle && !drawer ? (
+        <button
+          type="button"
+          onClick={onToggle}
+          title={collapsed ? t("Show labels") : t("Hide labels")}
+          aria-label={collapsed ? t("Show labels") : t("Hide labels")}
+          aria-pressed={collapsed}
+          className="mt-1 grid size-7 shrink-0 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
+          ) : (
+            <PanelLeftClose className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
+          )}
+        </button>
+      ) : null}
+    </nav>
   )
 }
+
+/** The fixed frame around every page: the header's height, and what is left
+ *  of the window under it (less any banner above) for the side columns. */
+const UNDER_HEADER = "top-[calc(3rem+env(safe-area-inset-top))]"
+const COLUMN_HEIGHT = "h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--shell-top,0px))]"
 
 export default function AppShell() {
   const { user, roles, can, allowed, signOut } = useAuth()
@@ -675,18 +719,16 @@ export default function AppShell() {
   const [booking, setBooking] = useState<BookingInitial | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [properties, setProperties] = useState<PropertyRow[]>([])
+  const [propsAsked, setPropsAsked] = useState(false)
   const [property, setProperty] = useState(getCurrentProperty())
   const [demoMode, setDemoMode] = useState(false)
   const [build, setBuild] = useState<string | null>(null)
-  // co-branding: the hotel's name rides in the tab title and the brand
-  // tooltip; the rail itself shows the plain-text Pranele wordmark
-  const [brand, setBrand] = useState<{ name: string | null; logo: string | null }>({ name: null, logo: null })
   const [navOpen, setNavOpen] = useState(false)
+  const [help, setHelp] = useState(false)
 
   useEffect(() => {
     getSiteInfo().then((info) => {
       setBuild(versionLabel(info))
-      setBrand({ name: info.brand_name ?? null, logo: info.brand_logo ?? null })
       document.title = info.brand_name ? `${info.brand_name} · Pranele` : "Pranele"
     })
   }, [])
@@ -694,7 +736,7 @@ export default function AppShell() {
   // Phone drawer: close when the route changes (tap a nav link).
   useEffect(() => {
     setNavOpen(false)
-  }, [location.pathname])
+  }, [location.pathname, location.search])
 
   useEffect(() => {
     if (!navOpen) return
@@ -729,6 +771,7 @@ export default function AppShell() {
       .catch(() => {
         /* offline: keep the list we have */
       })
+      .finally(() => setPropsAsked(true))
   }, [inSetup])
   useEffect(() => {
     call<{ demo_mode: boolean }>("kamra.public_api.site_info")
@@ -770,18 +813,25 @@ export default function AppShell() {
   // which parts of the product this property runs - undefined until it
   // answers, so nothing flashes in and then disappears
   const [modules, setModules] = useState<string[] | undefined>(undefined)
+  const [modulesAsked, setModulesAsked] = useState(false)
   useEffect(() => {
     const load = () =>
       enabledModules()
         .then(setModules)
         .catch(() => setModules(undefined))
+        .finally(() => setModulesAsked(true))
     load()
     // Settings → Modules switches one on or off without a reload
     window.addEventListener("kamra:modules-changed", load)
     return () => window.removeEventListener("kamra:modules-changed", load)
   }, [property])
 
-  const apps = visibleApps(roles, modules, can)
+  // a rental, a hotel and a resort each get their own menu (lib/menu.ts);
+  // it is drawn once both answers are in, so no entry shows and then goes
+  const menuReady = propsAsked && modulesAsked
+  const mode = propertyMode(properties.find((p) => p.name === property)?.property_kind, modules)
+  const rental = mode === "rental"
+  const apps = menuApps(visibleApps(roles, modules, can), mode)
   // the app the desk was last in, kept across reloads of a shared page
   const lastApp = useRef<string | undefined>(
     (() => {
@@ -796,34 +846,31 @@ export default function AppShell() {
   const routeApp = appForPath(
     location.pathname, apps,
     (location.state as { app?: string } | null)?.app ?? lastApp.current,
+    location.search,
   )
   const currentApp = apps.some((a) => a.id === routeApp.id) ? routeApp : apps[0]
+  const currentId = currentApp?.id
+  const rail = menuReady ? railApps(apps, currentId) : []
   useEffect(() => {
-    if (!currentApp) return
-    lastApp.current = currentApp.id
+    if (!currentId || !menuReady) return
+    lastApp.current = currentId
     try {
-      sessionStorage.setItem("kamra:app", currentApp.id)
+      sessionStorage.setItem("kamra:app", currentId)
     } catch {
       /* private window: the app still follows the page */
     }
-  }, [currentApp])
+  }, [currentId, menuReady])
   const floor = location.pathname === "/pos" || location.pathname === "/kitchen"
   const { on: kiosk } = useKiosk()
   const canBook = allowed("Reservation", "handle_stays", BOOKING_ROLES)
 
-  // the module's sub-menu: the day's work only - settings and setup are
-  // all in the Settings module. "Focus mode" (on by default) leaves out the
-  // advanced pages; the one you are on always shows. Turning it off shows
-  // every page. Stored as before under kamra:nav-all = on (all pages), so
-  // focus mode is that switch turned round.
-  const [showAllPages, setShowAllPages] = useRemembered("kamra:nav-all", "on")
-  const focusMode = !showAllPages
-  const pageItem = itemForPath(location.pathname, currentApp)
-  const items = menuItems(
-    (currentApp?.items ?? []).filter((item) => itemVisible(item, roles, can)),
-    showAllPages,
-    pageItem,
-  )
+  // the module's sub-menu: the day's work only - settings and setup are all
+  // in the Settings module, and pages this kind of property seldom needs are
+  // left to search. The page you are on always shows.
+  const pageItem = itemForPath(location.pathname, currentApp, location.search)
+  const items = menuReady
+    ? menuItems((currentApp?.items ?? []).filter((item) => itemVisible(item, roles, can)), pageItem)
+    : []
 
   // L1, the rail: tiles with labels, or tiles only (remembered)
   const [railCollapsed, setRailCollapsed] = useRemembered("kamra:rail", "collapsed")
@@ -832,48 +879,85 @@ export default function AppShell() {
   // "[" toggles it, as in the wireframe; a click on the active module, or
   // the button in the top bar, brings it back.
   const [menuCollapsed, setMenuCollapsed] = useRemembered("kamra:submenu", "collapsed")
-  // the Kamra Agent panel on the right (remembered); Ctrl/Cmd+J toggles it
-  const [agentOpen, setAgentOpen] = useRemembered("kamra:agent", "open")
+  // the panel on the right (remembered), with two tabs: Details of the
+  // booking picked on the page, and the Kamra Agent. "]" folds it and
+  // Ctrl/Cmd+J opens it on the Agent.
+  const [panelOpen, setPanelOpen] = useRemembered("kamra:agent", "open")
+  const [agentTab, setAgentTab] = useRemembered("kamra:panel-tab", "agent", true)
+  const [detailsFor, setDetailsFor] = useState<string | null>(null)
+  useEffect(() => setDetailsFor(null), [property])
   const [agentChat, setAgentChat] = useState(0)
   const agentItem = apps
     .find((a) => a.id === "home")
     ?.items.find((i) => i.to === "/assistant")
   const onAgentPage = location.pathname.startsWith("/assistant") || location.pathname.startsWith("/agents")
-  const canAgent = !!agentItem && itemVisible(agentItem, roles, can)
-  const showAgent = canAgent && agentOpen && !onAgentPage && !floor && !kiosk
+  const canAgent = !!agentItem && itemVisible(agentItem, roles, can) && !onAgentPage
+  const canPanel = !floor && !kiosk
+  const showPanel = canPanel && panelOpen
+  const onAgentTab = canAgent && agentTab
+  const agentShown = showPanel && onAgentTab
+  const toggleAgent = () => {
+    setAgentTab(true)
+    setPanelOpen(!agentShown)
+  }
+  const openDetails = (reservation: string) => {
+    setDetailsFor(reservation)
+    setAgentTab(false)
+    setPanelOpen(true)
+  }
+  // the chat stays where it was while you look at Details
+  const [chatUsed, setChatUsed] = useState(false)
+  useEffect(() => {
+    if (agentShown) setChatUsed(true)
+    else if (!showPanel) setChatUsed(false)
+  }, [agentShown, showPanel])
   useEffect(() => {
     if (kiosk) return
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "j") {
-        if (!canAgent || onAgentPage || floor) return
+        if (!canAgent || !canPanel) return
         e.preventDefault()
-        setAgentOpen((o) => !o)
+        toggleAgent()
         return
       }
-      if (e.key === "[" && !e.metaKey && !e.ctrlKey && !e.altKey && !typingIn(e)) {
+      if (e.metaKey || e.ctrlKey || e.altKey || typingIn(e)) return
+      if (e.key === "[") {
         e.preventDefault()
         setMenuCollapsed((c) => !c)
+      } else if (e.key === "]" && canPanel) {
+        e.preventDefault()
+        setPanelOpen((o) => !o)
       }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [kiosk, canAgent, onAgentPage, floor])
-  // a phone-width screen gets the panel as an overlay: Escape closes it
+  }, [kiosk, canAgent, canPanel, agentShown])
+  // narrower screens get the panel as an overlay: Escape closes it
   useEffect(() => {
-    if (!showAgent) return
+    if (!showPanel) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && window.matchMedia("(max-width: 1023px)").matches) setAgentOpen(false)
+      if (e.key === "Escape" && window.matchMedia("(max-width: 1179px)").matches) setPanelOpen(false)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [showAgent])
+  }, [showPanel])
+  const shell: ShellContext = {
+    refreshKey,
+    canBook,
+    modules,
+    mode,
+    openBooking: (initial) => {
+      if (canBook) setBooking(initial)
+    },
+    openDetails,
+    detailsFor: showPanel && !onAgentTab ? detailsFor : null,
+  }
 
   // Module > Group > Page, straight from the registry (pageItem, above)
   const crumbs = (() => {
     if (!currentApp) return []
-    const first = currentApp.items.find((i) => i.to && itemVisible(i, roles, can))
     const out: { label: string; to?: string }[] = [
-      { label: t(currentApp.name), to: first?.to },
+      { label: t(currentApp.name), to: firstPage(currentApp) },
     ]
     if (pageItem) {
       const page = t(pageItem.label)
@@ -885,11 +969,11 @@ export default function AppShell() {
   })()
   const breadcrumb =
     crumbs.length > 1 ? (
-      <nav aria-label={t("Breadcrumb")} className="mb-3 hidden sm:block">
+      <nav aria-label={t("Breadcrumb")} className="hidden min-w-0 sm:block">
         <ol className="flex flex-wrap items-center gap-1 text-xs text-zinc-500">
           {crumbs.map((c, i) => {
             const last = i === crumbs.length - 1
-            const here = last && c.to === location.pathname
+            const here = last && !!c.to && pathOf(c.to) === location.pathname
             return (
               <li key={i} className="flex items-center gap-1">
                 {c.to && !here ? (
@@ -916,57 +1000,26 @@ export default function AppShell() {
         href={item.href}
         target="_blank"
         rel="noreferrer"
-        className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
+        className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
       >
         <item.icon className="size-4 shrink-0" aria-hidden />
         <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
       </a>
-    ) : item.featured ? (
-      <NavLink
-        key={item.to}
-        to={item.to!}
-        className={({ isActive }) =>
-          cn(
-            "my-1 flex items-center gap-2.5 rounded-lg border px-2 py-1.5 text-sm font-semibold transition-colors",
-            isActive
-              ? "border-brand-700 bg-brand-600 text-white shadow-sm"
-              : "border-brand-100 bg-gradient-to-r from-brand-50 to-white text-brand-800 hover:border-brand-200 hover:from-brand-100",
-          )
-        }
-      >
-        {({ isActive }) => (
-          <>
-            <span className={cn(
-              "flex size-6 shrink-0 items-center justify-center rounded-md",
-              isActive ? "bg-white/20 text-white" : "bg-brand-600 text-white",
-            )}>
-              <item.icon className="size-3.5" aria-hidden />
-            </span>
-            <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
-            <span className={cn(
-              "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
-              isActive ? "bg-white/20 text-white" : "bg-brand-100 text-brand-700",
-            )}>{t("AI")}</span>
-          </>
-        )}
-      </NavLink>
     ) : (
-      <NavLink
+      <Link
         key={item.to}
         to={item.to!}
-        end={item.to === "/"}
-        className={({ isActive }) =>
-          cn(
-            "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium",
-            isActive
-              ? "bg-brand-50 text-brand-700"
-              : "text-zinc-600 hover:bg-zinc-100",
-          )
-        }
+        // more than one entry can lead to a page (a tab, "my" tasks): mark
+        // the one the address names, not every one on its path
+        aria-current={item === pageItem ? "page" : undefined}
+        className={cn(
+          "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium",
+          item === pageItem ? "bg-brand-50 text-brand-700" : "text-zinc-600 hover:bg-zinc-100",
+        )}
       >
         <item.icon className="size-4 shrink-0" aria-hidden />
         <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
-      </NavLink>
+      </Link>
     )
 
   const navGroups = (() => {
@@ -982,8 +1035,9 @@ export default function AppShell() {
     }
     return groups.map((g, gi) => (
       <div key={g.label ?? `ungrouped-${gi}`} className={gi > 0 ? "mt-3" : undefined}>
-        {g.label ? (
-          <div className="mb-1 px-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
+        {/* the module's name already heads the first group */}
+        {g.label && (gi > 0 || currentApp?.id === SETTINGS_APP) ? (
+          <div className="mb-1 px-2.5 text-xs font-medium text-zinc-500">
             {t(g.label)}
           </div>
         ) : null}
@@ -992,8 +1046,6 @@ export default function AppShell() {
     ))
   })()
 
-  // the brand heads the rail: the plain-text Pranele wordmark (just "P"
-  // when the rail is collapsed), with the hotel's own name as its tooltip
   // The banner and nags above the shell push the sticky, screen-tall side
   // columns down by their height; the columns pad their foot by the same
   // amount (--shell-top) so it is never cut off below the window.
@@ -1009,66 +1061,36 @@ export default function AppShell() {
     return () => ro.disconnect()
   }, [])
 
-  const navBrand = (
-    <NavLink
-      to="/"
-      end
-      aria-label={t("Home")}
-      title={brand.name ?? "Pranele"}
-      className="flex h-7 min-w-0 max-w-full items-center justify-center rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-    >
-      <span className="truncate text-sm font-bold tracking-tight text-brand-700" aria-hidden>
-        {railCollapsed ? "P" : "Pranele"}
-      </span>
-    </NavLink>
-  )
-
-  const navAppLabel = currentApp ? (
-    <div className="mb-2 flex min-h-7 items-center gap-2 rounded-lg px-2">
-      <span
-        className={cn(
-          "flex size-6 items-center justify-center rounded-md",
-          railTone(currentApp.id).tile,
-        )}
-      >
-        <currentApp.icon className="size-3.5" aria-hidden />
-      </span>
-      <span className="text-sm font-semibold text-zinc-800">
+  const navAppLabel = (drawer = false) => currentApp && menuReady ? (
+    <div className="mb-2 flex min-h-7 items-center gap-2 ps-2.5">
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-zinc-900">
         {t(currentApp.name)}
       </span>
-    </div>
-  ) : null
-
-  const navFooter = (drawer = false) => (
-    <>
-      <label
-        title={t("Show only the pages used every day")}
-        className="mt-auto flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
-      >
-        <input
-          type="checkbox"
-          role="switch"
-          className="size-3.5 accent-brand-600"
-          checked={focusMode}
-          onChange={(e) => setShowAllPages(!e.target.checked)}
-        />
-        <span className="flex-1 text-start">{t("Focus mode")}</span>
-      </label>
       {!drawer ? (
         <button
           type="button"
           onClick={() => setMenuCollapsed(true)}
           title={t("Hide this menu for more room. Press [ to show or hide it.")}
+          aria-label={t("Hide menu")}
           aria-keyshortcuts="["
-          className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+          className="grid size-7 shrink-0 place-items-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
         >
-          <PanelLeftClose className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden />
-          <span className="flex-1 text-start">{t("Collapse")}</span>
-          <kbd className="rounded border border-zinc-200 bg-white px-1.5 text-xs font-semibold text-zinc-500">[</kbd>
+          <PanelLeftClose className="size-4 rtl:-scale-x-100" aria-hidden />
         </button>
       ) : null}
-    </>
-  )
+    </div>
+  ) : null
+
+  const newBooking = canBook ? (
+    <Button
+      onClick={() => setBooking({})}
+      aria-label={t("New booking")}
+      className="shrink-0 justify-center whitespace-nowrap"
+    >
+      <Plus className="size-4" aria-hidden />
+      <span>{t("New booking")}</span>
+    </Button>
+  ) : null
 
   return (
     // Floor pages (POS / Kitchen) get a bounded frame at lg+ so only pane
@@ -1090,47 +1112,111 @@ export default function AppShell() {
       {!kiosk && !demoMode && <UpdateNag />}
       {!kiosk && !demoMode && properties.some((p) => p.name === property) && <SetupNag />}
       </div>
-      <div className="flex min-h-0 flex-1">
+      {/* The frame every page shares: the header across the top on the grey
+          canvas, then the rail, the work panel (sub-menu + page) and the
+          right-hand panel, each a white card. */}
+      {!kiosk && (
+      <header className="@container sticky top-0 z-40 flex h-[calc(3rem+env(safe-area-inset-top))] min-w-0 shrink-0 items-center gap-1.5 bg-canvas/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden sm:gap-2 sm:px-3">
+          <button
+            type="button"
+            className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-black/5 hover:text-zinc-800 min-[900px]:hidden dark:hover:bg-white/10"
+            aria-label={t("Open menu")}
+            title={t("Open menu")}
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen(true)}
+          >
+            <Menu className="size-5" strokeWidth={1.75} aria-hidden />
+          </button>
+          <PropertySwitcher
+            properties={properties}
+            current={property}
+            mode={menuReady ? mode : undefined}
+            onSwitch={switchProperty}
+            allActive={location.pathname === "/all-properties"}
+            canSeeAll={properties.length > 1 && allowed("Unit Owner", "read", ["Hotel Admin", "System Manager", "Administrator"])}
+            canAdd={roles.includes("System Manager") || roles.includes("Administrator")}
+          />
+          {/* one row, nothing painted over anything: the property card is the
+              only part that shrinks (min-w-0), every icon is shrink-0 */}
+          <div className="ms-auto flex shrink-0 justify-end sm:px-2 @3xl:ms-0 @3xl:min-w-0 @3xl:flex-1 @3xl:justify-center">
+            <div className="hidden w-full max-w-lg @3xl:block">
+              <SearchShortcut rental={rental} />
+            </div>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
+              aria-label={t("Open search")}
+              title={t("Open search")}
+              className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-black/5 @3xl:hidden dark:hover:bg-white/10"
+            >
+              <Search className="size-4" aria-hidden />
+            </button>
+          </div>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {canAgent && canPanel ? (
+              <button
+                type="button"
+                onClick={toggleAgent}
+                aria-pressed={agentShown}
+                aria-label={t("Ask Pranele")}
+                aria-keyshortcuts="Control+J Meta+J"
+                title={agentShown ? t("Hide Pranele Agent (Ctrl+J)") : t("Ask Pranele Agent (Ctrl+J)")}
+                className={cn(
+                  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2 text-sm font-medium transition-colors @3xl:pe-2.5",
+                  agentShown
+                    ? "border-brand-200 bg-brand-50 text-brand-700"
+                    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300",
+                )}
+              >
+                <AgentOrb />
+                <span className="hidden whitespace-nowrap @3xl:inline">{t("Ask Pranele")}</span>
+                <kbd className="hidden text-xs font-medium text-zinc-400 @3xl:inline">{isMac ? "⌘J" : "Ctrl+J"}</kbd>
+              </button>
+            ) : null}
+            <NotificationBell property={property} />
+            {user ? <AccountMenu user={user} onSignOut={signOut} build={build} help={help} /> : null}
+          </div>
+      </header>
+      )}
+      <div className={cn("flex min-h-0 flex-1", !kiosk && "gap-2 pb-2 sm:px-2 print:p-0")}>
       {!kiosk && (
       <aside
         className={cn(
-          "hidden shrink-0 flex-col border-e border-zinc-200/80 bg-rail px-1.5 pb-[calc(0.75rem+var(--shell-top,0px))] pt-3 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden",
-          railCollapsed ? "w-14" : "w-[5.5rem]",
+          "sticky hidden shrink-0 flex-col justify-center sm:flex print:hidden",
+          UNDER_HEADER, COLUMN_HEIGHT,
+          railCollapsed ? "w-12" : "w-[4.75rem]",
         )}
       >
-        <ModuleRail
-          apps={apps}
-          current={currentApp}
-          collapsed={railCollapsed}
-          onToggle={toggleRail}
-          onReopenMenu={menuCollapsed ? () => setMenuCollapsed(false) : undefined}
-          brand={navBrand}
-        />
-      </aside>
-      )}
-      {!kiosk && !menuCollapsed && (
-      <aside className="hidden w-56 shrink-0 flex-col border-e border-zinc-200/80 bg-panel px-3 pb-[calc(1.25rem+var(--shell-top,0px))] pt-5 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden sm:overflow-y-auto sm:overscroll-contain">
-        {navAppLabel}
-        <nav className="space-y-0.5">{navGroups}</nav>
-        {navFooter()}
+        {rail.length ? (
+          <div className="flex max-h-full min-h-0 flex-col rounded-2xl border border-zinc-200 bg-rail px-1 py-2 shadow-sm">
+            <ModuleRail
+              apps={rail}
+              current={currentApp}
+              collapsed={railCollapsed}
+              onToggle={toggleRail}
+              onReopenMenu={menuCollapsed ? () => setMenuCollapsed(false) : undefined}
+            />
+          </div>
+        ) : null}
       </aside>
       )}
 
-      {/* Phone: the rail and the module's sub-menu side by side, in a left drawer. */}
+      {/* Phone and small tablet: the rail and the module's sub-menu side by
+          side, in a left drawer. */}
       {!kiosk && navOpen && (
-        <div className="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true" aria-label={t("Navigation")}>
+        <div className="fixed inset-0 z-50 min-[900px]:hidden" role="dialog" aria-modal="true" aria-label={t("Navigation")}>
           <div
             className="absolute inset-0 bg-black/40 animate-fade-in"
             onClick={() => setNavOpen(false)}
             aria-hidden
           />
-          <div className="absolute inset-y-0 start-0 flex w-80 max-w-[90vw] border-e border-zinc-200 bg-panel shadow-2xl animate-fade-in">
-            <div className="w-[5.5rem] shrink-0 border-e border-zinc-200/80 bg-rail px-1.5 py-5">
-              <ModuleRail apps={apps} current={currentApp} collapsed drawer brand={navBrand} />
+          <div className="absolute inset-y-0 start-0 flex w-80 max-w-[90vw] bg-panel shadow-2xl animate-fade-in">
+            <div className="flex w-[5.25rem] shrink-0 flex-col border-e border-zinc-200 bg-canvas px-1 py-4">
+              <ModuleRail apps={rail} current={currentApp} collapsed drawer />
             </div>
-            <aside className="flex min-w-0 flex-1 flex-col px-3 py-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="min-w-0 flex-1">{navAppLabel}</div>
+            <aside className="flex min-w-0 flex-1 flex-col px-3 py-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 pt-1">{navAppLabel(true)}</div>
                 <button
                   type="button"
                   className="grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100"
@@ -1141,101 +1227,61 @@ export default function AppShell() {
                 </button>
               </div>
               <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">{navGroups}</nav>
-              {navFooter(true)}
             </aside>
           </div>
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {!kiosk && (
-        <header className="@container sticky top-0 z-40 flex min-w-0 items-center gap-1.5 border-b border-zinc-200/80 bg-panel/90 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur print:hidden sm:gap-2 sm:px-4">
-          <button
-            type="button"
-            className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"
-            aria-label={t("Open menu")}
-            title={t("Open menu")}
-            aria-expanded={navOpen}
-            onClick={() => setNavOpen(true)}
-          >
-            <Menu className="size-5" strokeWidth={1.75} aria-hidden />
-          </button>
-          {menuCollapsed ? (
-            <button
-              type="button"
-              className="hidden size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:grid"
-              aria-label={t("Show menu")}
-              title={t("Show menu ([)")}
-              aria-keyshortcuts="["
-              onClick={() => setMenuCollapsed(false)}
-            >
-              <PanelLeftOpen className="size-5 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
-            </button>
-          ) : null}
-          <PropertySwitcher
-            properties={properties}
-            current={property}
-            onSwitch={switchProperty}
-            allActive={location.pathname === "/all-properties"}
-            canSeeAll={properties.length > 1 && allowed("Unit Owner", "read", ["Hotel Admin", "System Manager", "Administrator"])}
-            canAdd={roles.includes("System Manager") || roles.includes("Administrator")}
-          />
-          {/* the header answers to its own width, not the window's: with the
-              Agent panel open the column is ~25rem narrower, so the search
-              box folds to an icon and the labels drop before anything overlaps */}
-          {/* one row, nothing painted over anything: the property card is the
-              only part that shrinks (min-w-0), every icon is shrink-0 */}
-          <div className="ms-auto flex shrink-0 justify-end sm:px-2 @5xl:ms-0 @5xl:min-w-0 @5xl:flex-1 @5xl:justify-center">
-            <div className="hidden w-full max-w-md @5xl:block">
-              <SearchShortcut />
-            </div>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
-              aria-label={t("Open search")}
-              title={t("Open search")}
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 sm:size-9 @5xl:hidden"
-            >
-              <Search className="size-4" aria-hidden />
-            </button>
+      <div className={cn(
+        "flex min-w-0 flex-1",
+        !kiosk && "border-zinc-200 bg-panel max-sm:border-t sm:rounded-xl sm:border sm:shadow-sm print:border-0 print:shadow-none",
+      )}>
+        {!kiosk && !menuCollapsed && (
+          <div className="hidden w-[14.5rem] shrink-0 border-e border-zinc-200 min-[900px]:block print:hidden">
+            <aside className={cn("sticky overflow-y-auto overscroll-contain px-3 py-3", UNDER_HEADER, COLUMN_HEIGHT)}>
+              {navAppLabel()}
+              <nav className="space-y-0.5">{navGroups}</nav>
+            </aside>
           </div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2 sm:ps-1 @3xl:gap-3">
-            <NotificationBell property={property} />
-            {canAgent && !onAgentPage && !floor ? (
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+        {!kiosk && (
+          <div className={cn(
+            "sticky z-30 flex min-h-12 min-w-0 shrink-0 items-center gap-2 bg-panel/95 px-4 py-2 backdrop-blur sm:rounded-t-xl lg:px-6 print:hidden",
+            UNDER_HEADER,
+          )}>
+            {menuCollapsed ? (
               <button
                 type="button"
-                onClick={() => setAgentOpen((o) => !o)}
-                aria-pressed={agentOpen}
-                aria-keyshortcuts="Control+J Meta+J"
-                title={agentOpen ? t("Hide Pranele Agent (Ctrl+J)") : t("Ask Pranele Agent (Ctrl+J)")}
-                className={cn(
-                  "inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-sm font-medium transition-colors sm:h-auto sm:px-2.5 sm:py-1.5",
-                  agentOpen
-                    ? "border-brand-200 bg-brand-50 text-brand-700"
-                    : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
-                )}
+                className="hidden size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 min-[900px]:grid"
+                aria-label={t("Show menu")}
+                title={t("Show menu ([)")}
+                aria-keyshortcuts="["
+                onClick={() => setMenuCollapsed(false)}
               >
-                <Sparkles className="size-4" aria-hidden />
-                <span className="hidden @4xl:inline">{t("Agent")}</span>
+                <PanelLeftOpen className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
               </button>
             ) : null}
-            {user ? <AccountMenu user={user} onSignOut={signOut} build={build} /> : null}
-            {/* the open list's primary button (+ Add / Actions) lands here, beside New booking */}
-            <div id={PAGE_ACTION_SLOT} className="flex shrink-0 items-center gap-2 empty:hidden" />
-            {canBook && (
-              <Button
-                onClick={() => setBooking({})}
-                aria-label={t("New booking")}
-                className="shrink-0 justify-center max-sm:size-8 max-sm:p-0"
-              >
-                <Plus className="size-4" aria-hidden />
-                <span className="hidden @4xl:inline">{t("New booking")}</span>
-              </Button>
-            )}
+            {breadcrumb}
+            <div className="ms-auto flex shrink-0 items-center gap-2">
+              {/* the open list's primary button (+ Add / Actions) lands here, beside New booking */}
+              <div id={PAGE_ACTION_SLOT} className="flex shrink-0 items-center gap-2 empty:hidden" />
+              {newBooking}
+              {canPanel && !showPanel ? (
+                <button
+                  type="button"
+                  className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                  aria-label={t("Show the side panel")}
+                  title={t("Show the side panel (])")}
+                  aria-keyshortcuts="]"
+                  onClick={() => setPanelOpen(true)}
+                >
+                  <PanelRightOpen className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
+                </button>
+              ) : null}
+            </div>
           </div>
-        </header>
         )}
-
         <main
           key={property}
           className={
@@ -1244,92 +1290,88 @@ export default function AppShell() {
                   "max-w-none",
                   kiosk
                     ? "h-[100dvh] overflow-hidden p-0"
-                    : "min-h-[calc(100dvh-3.5rem)] overflow-auto p-3 lg:min-h-0 lg:flex-1 lg:overflow-hidden",
+                    : "min-h-[calc(100dvh-7rem)] overflow-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:overflow-hidden",
                 )
-              : "w-full max-w-none px-4 py-6 lg:px-6"
+              : cn("w-full max-w-none px-4 pb-6 lg:px-6", kiosk ? "pt-6" : "pt-2")
           }
         >
-          {!floor && !kiosk && breadcrumb}
           <ErrorBoundary>
-          <Outlet
-            context={
-              {
-                refreshKey,
-                canBook,
-                modules,
-                openBooking: (initial) => {
-                  if (canBook) setBooking(initial)
-                },
-              } satisfies ShellContext
-            }
-          />
+          <Outlet context={shell} />
           </ErrorBoundary>
         </main>
+        </div>
       </div>
 
-      {/* Kamra Agent, on the right beside any page: a column at lg+, an
-          overlay on smaller screens. */}
-      {showAgent && (
+      {/* Details and Agent, on the right beside any page: a floating card on
+          wide screens, an overlay on smaller ones. */}
+      {showPanel && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/30 animate-fade-in lg:hidden"
-            onClick={() => setAgentOpen(false)}
+            className="fixed inset-0 z-40 bg-black/30 animate-fade-in min-[1180px]:hidden"
+            onClick={() => setPanelOpen(false)}
             aria-hidden
           />
           <aside
-            aria-label={t("Pranele Agent")}
-            className="fixed inset-y-0 end-0 z-50 flex w-[24rem] max-w-[92vw] flex-col border-s border-zinc-200/80 bg-panel shadow-2xl animate-sheet-in lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:h-screen lg:pb-[var(--shell-top,0px)] lg:max-w-none lg:shrink-0 lg:shadow-none lg:animate-none xl:w-[26rem]"
+            aria-label={t("Details and agent")}
+            className={cn(
+              "fixed inset-y-0 end-0 z-50 flex w-[22.5rem] max-w-[92vw] flex-col border-s border-zinc-200 bg-panel shadow-2xl animate-sheet-in print:hidden",
+              "min-[1180px]:sticky min-[1180px]:inset-auto min-[1180px]:z-auto min-[1180px]:shrink-0 min-[1180px]:rounded-xl min-[1180px]:border min-[1180px]:shadow-sm min-[1180px]:animate-none",
+              "min-[1180px]:top-[calc(3rem+env(safe-area-inset-top))] min-[1180px]:h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-var(--shell-top,0px))]",
+            )}
           >
-            <div className="flex items-center gap-2 border-b border-zinc-200/80 px-3 py-2.5">
-              <span className="grid size-7 place-items-center rounded-lg bg-brand-600 text-white">
-                <Sparkles className="size-4" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900">{t("Pranele Agent")}</span>
+            <div className="flex h-12 shrink-0 items-center gap-1 border-b border-zinc-200 px-2">
+              <div role="tablist" aria-label={t("Side panel")} className="flex h-full min-w-0 flex-1 gap-1">
+                <PanelTab on={!onAgentTab} onClick={() => setAgentTab(false)}>{t("Details")}</PanelTab>
+                {canAgent ? (
+                  <PanelTab on={onAgentTab} onClick={() => setAgentTab(true)}><AgentOrb />{t("Agent")}</PanelTab>
+                ) : null}
+              </div>
+              {onAgentTab ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setAgentChat((n) => n + 1)}
+                    title={t("New chat")}
+                    aria-label={t("New chat")}
+                    className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                  >
+                    <SquarePen className="size-4" aria-hidden />
+                  </button>
+                  <NavLink
+                    to="/assistant"
+                    title={t("Open the full page, with your past chats")}
+                    aria-label={t("Open the full page, with your past chats")}
+                    className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                  >
+                    <ExternalLink className="size-4" aria-hidden />
+                  </NavLink>
+                </>
+              ) : null}
               <button
                 type="button"
-                onClick={() => setAgentChat((n) => n + 1)}
-                title={t("New chat")}
-                aria-label={t("New chat")}
+                onClick={() => setPanelOpen(false)}
+                title={t("Hide the side panel (])")}
+                aria-label={t("Hide the side panel")}
+                aria-keyshortcuts="]"
                 className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
               >
-                <SquarePen className="size-4" aria-hidden />
-              </button>
-              <NavLink
-                to="/assistant"
-                title={t("Open the full page, with your past chats")}
-                aria-label={t("Open the full page, with your past chats")}
-                className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
-              >
-                <ExternalLink className="size-4" aria-hidden />
-              </NavLink>
-              <button
-                type="button"
-                onClick={() => setAgentOpen(false)}
-                title={t("Close")}
-                aria-label={t("Close")}
-                className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
-              >
-                <X className="size-4" aria-hidden />
+                <PanelRightClose className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
               </button>
             </div>
-            <div className="min-h-0 flex-1">
-              <ErrorBoundary>
-                <Suspense fallback={null}>
-                  <AgentPanelChat
-                    key={`${property}:${agentChat}`}
-                    variant="panel"
-                    shell={{
-                      refreshKey,
-                      canBook,
-                      modules,
-                      openBooking: (initial) => {
-                        if (canBook) setBooking(initial)
-                      },
-                    }}
-                  />
-                </Suspense>
-              </ErrorBoundary>
-            </div>
+            <ErrorBoundary>
+              <Suspense fallback={null}>
+                {!onAgentTab ? (
+                  <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
+                    <StayDetails name={detailsFor} refreshKey={refreshKey} rental={rental} />
+                  </div>
+                ) : null}
+                {canAgent && (onAgentTab || chatUsed) ? (
+                  <div role="tabpanel" className={cn("min-h-0 flex-1", !onAgentTab && "hidden")}>
+                    <AgentPanelChat key={`${property}:${agentChat}`} variant="panel" shell={shell} />
+                  </div>
+                ) : null}
+              </Suspense>
+            </ErrorBoundary>
           </aside>
         </>
       )}
@@ -1337,7 +1379,7 @@ export default function AppShell() {
       {/* Never float over the till / kitchen pass in focus mode. */}
       {!kiosk && (
         <Suspense fallback={null}>
-          <HelpPanel besidePanel={showAgent} />
+          <HelpPanel besidePanel={showPanel} onAvailable={setHelp} />
           <CommandPalette />
         </Suspense>
       )}

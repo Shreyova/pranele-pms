@@ -114,7 +114,7 @@ export default function EndOfDay() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-zinc-900">{t("Night Audit")}</h1>
+        <h1 className="text-lg font-semibold text-zinc-900">{t("Daily close")}</h1>
         <p className="text-sm text-zinc-500">
           {t("Close each property's business date. The automatic audit does the same at the time set in Settings, Front Desk.")}
         </p>

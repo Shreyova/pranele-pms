@@ -28,18 +28,17 @@
     "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans SC",
     "WenQuanYi Micro Hei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 
-  /* Neutrals carry a faint warm bias so the greys read as chosen, not the
-     stock cool zinc. Dark mode + print remap these below. */
-  --color-zinc-50: #f8f7f5;
-  --color-zinc-100: #f1efec;
-  --color-zinc-200: #e6e3de;
+  /* Neutrals from the Pranele design tokens. Dark mode + print remap these
+     below. */
+  --color-zinc-50: #f7f7f8;
+  --color-zinc-100: #efeff1;
+  --color-zinc-200: #e4e4e7;
 
-  /* App surfaces (Sri Ranjan: no pure white behind the shell). The page is a
-     soft blue-grey, the left rail a step deeper, and the sub-menu, top bar
-     and agent panel sit between them, so white cards stand out. */
-  --color-canvas: #f4f6fa;
-  --color-rail: #e9edf4;
-  --color-panel: #f8f9fc;
+  /* App surfaces: a soft grey canvas holds the header, and the rail, the
+     work panel and the right-hand panel float on it as white cards. */
+  --color-canvas: #f4f4f6;
+  --color-rail: #ffffff;
+  --color-panel: #ffffff;
 }
 
 html {
@@ -63,9 +62,9 @@ html {
   --color-zinc-800: #ebebee;
   --color-zinc-900: #f6f6f7;
   --color-zinc-950: #ffffff;
-  --color-canvas: #151517;
-  --color-rail: #111113;
-  --color-panel: #19191c;
+  --color-canvas: #0e0e10;
+  --color-rail: #1c1c1f;
+  --color-panel: #1c1c1f;
   --color-brand-50: #172554;
   --color-brand-100: #1e3a8a;
   --color-brand-200: #1e3a8a;

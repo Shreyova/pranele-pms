@@ -24,13 +24,13 @@ new Function("require", "module", "exports", js)(
   mod,
   mod.exports,
 )
-const { APPS, APP_GATES, appForPath } = mod.exports
+const { APPS, APP_GATES, appForPath, pathOf } = mod.exports
 
 const fail = []
 const gates = new Set(APP_GATES.map((g) => g.id))
 
 // 1. one home per screen - except these, each listed in exactly these
-// modules. Night Audit is shared by the front desk and finance teams, so
+// modules. Daily close is shared by the front desk and finance teams, so
 // it is on both menus, each entry behind its own module's gate.
 const TWO_HOMES = new Map([["/end-of-day", ["front-desk", "finance"]]])
 const homes = new Map()
@@ -56,7 +56,7 @@ const shellStart = app.indexOf("<Route element={<AppShell />}>")
 const routes = [...app.slice(shellStart).matchAll(/<Route\s+(?:index|path="([^"]*)")[^>]*?(element=\{<(\w+))?/gs)]
   .map((m) => ({ path: m[1] === undefined ? "/" : "/" + m[1], el: m[3] }))
   .filter((r) => r.path !== "/*")
-const menu = [...homes.keys()]
+const menu = [...new Set([...homes.keys()].map(pathOf))]
 const prefixes = APPS.flatMap((a) => a.extraPrefixes ?? [])
 const LAUNCHER = new Set(["/apps", "/settings", "/settings/:section"])
 const unreachable = []
@@ -107,8 +107,7 @@ for (const a of APPS)
     if (a.id !== "admin" && i.to && (i.to.startsWith("/settings") || i.to.startsWith("/booking-settings")))
       fail.push(`${i.to} is a settings page in ${a.id}; settings live in the Settings module`)
 
-// 6. advanced pages (left out of the sub-menu while Focus mode is on)
-// are still real menu pages: each has exactly one home (part 1), and a
+// 6. advanced pages (listed for a resort only) are still real menu pages: each has exactly one home (part 1), and a
 // few that moved stay where they were put
 let advanced = 0
 for (const a of APPS)
@@ -119,26 +118,30 @@ for (const a of APPS)
     const n = APPS.filter((x) => x.items.some((j) => (j.to ?? j.href) === key)).length
     if (n !== 1) fail.push(`advanced ${key} is in ${n} modules, expected exactly one`)
   }
-// Laundry and Lost & Found always show; the Phone App link stays advanced
-for (const [key, want] of [["/laundry", false], ["/lost-found", false], ["/pranele/hk", true]]) {
+// Laundry always shows; Lost & found and the Phone App are a resort's
+for (const [key, want] of [["/laundry", false], ["/lost-found", true], ["/pranele/hk", true]]) {
   const it = APPS.flatMap((a) => a.items).find((i) => (i.to ?? i.href) === key)
   if (!it) fail.push(`${key} is in no module`)
   else if (!!it.advanced !== want) fail.push(`${key} is ${it.advanced ? "" : "not "}advanced, expected ${want ? "advanced" : "always shown"}`)
 }
+// the three desk lists are one page: each tab opens in Front desk
+for (const [search, want] of [["", "front-desk"], ["?tab=departures", "front-desk"]])
+  if (appForPath("/in-house", APPS, undefined, search).id !== want)
+    fail.push(`/in-house${search} opens in ${appForPath("/in-house", APPS, undefined, search).id}, expected ${want}`)
 const ar = APPS.filter((a) => a.items.some((i) => i.to === "/companies")).map((a) => a.id)
-if (ar.join() !== "finance") fail.push(`Accounts Receivable (/companies) is in ${ar.join(", ") || "no module"}, expected finance`)
+if (ar.join() !== "finance") fail.push(`Company accounts (/companies) is in ${ar.join(", ") || "no module"}, expected finance`)
 if (owner("/companies") !== "finance") fail.push(`/companies opens in ${owner("/companies")}, expected finance`)
-// 7. Night Audit is in Front Desk and Finance, always shown, each entry
+// 7. Daily close is in Front Desk and Finance, always shown, each entry
 // behind its own module's gate only (Front Desk's no longer lets a
 // Finance-only user in); its routes stay in whichever of the two you came
 // from, and open Front Desk with no module to keep
 const naItems = APPS.flatMap((a) => a.items.filter((i) => i.to === "/end-of-day").map((i) => ({ a: a.id, i })))
 for (const [mod, gate] of [["front-desk", "front-desk"], ["finance", "finance"]]) {
   const e = naItems.find((x) => x.a === mod)
-  if (!e) { fail.push(`Night Audit is not in ${mod}`); continue }
-  if (e.i.advanced) fail.push(`Night Audit in ${mod} is advanced; it should always show`)
-  if ((e.i.app ?? APPS.find((a) => a.id === mod).gate) !== gate) fail.push(`Night Audit in ${mod} is behind the ${e.i.app} gate, expected ${gate}`)
-  if (e.i.also?.length) fail.push(`Night Audit in ${mod} has extra gates (${e.i.also.map((x) => x.app).join(", ")}); expected ${gate} only`)
+  if (!e) { fail.push(`Daily close is not in ${mod}`); continue }
+  if (e.i.advanced) fail.push(`Daily close in ${mod} is advanced; it should always show`)
+  if ((e.i.app ?? APPS.find((a) => a.id === mod).gate) !== gate) fail.push(`Daily close in ${mod} is behind the ${e.i.app} gate, expected ${gate}`)
+  if (e.i.also?.length) fail.push(`Daily close in ${mod} has extra gates (${e.i.also.map((x) => x.app).join(", ")}); expected ${gate} only`)
 }
 for (const p of ["/end-of-day", "/end-of-day/2026-12-01", "/night-audit"]) {
   if (owner(p) !== "front-desk") fail.push(`${p} opens in ${owner(p)}, expected front-desk`)
