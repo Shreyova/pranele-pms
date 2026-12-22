@@ -1,16 +1,16 @@
 name: Redesign frontend bundle
 
-# On the inbenne/redesign line, feature branches do NOT commit the built
+# On the main line, feature branches do NOT commit the built
 # frontend (kamra/public/frontend). Its file names change on every build, so
 # committing it on each branch made every open pull request conflict as soon
 # as another one merged.
 #
 # Instead:
-#   - pull requests into inbenne/redesign must leave kamra/public/frontend
+#   - pull requests into main must leave kamra/public/frontend
 #     alone (the "bundle-untouched" job below fails otherwise); CI still
 #     builds the frontend on every PR, so a broken build is still caught;
 #   - after each merge, the "rebuild" job builds the frontend once and commits
-#     the result to inbenne/redesign, so the branch always carries a bundle
+#     the result to main, so the branch always carries a bundle
 #     that matches its source (plain `bench get-app` installs keep working).
 #
 # Frappe Cloud is unaffected either way: it runs `yarn build` (package.json at
@@ -18,9 +18,9 @@ name: Redesign frontend bundle
 
 on:
   pull_request:
-    branches: [inbenne/redesign]
+    branches: [main]
   push:
-    branches: [inbenne/redesign]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -48,7 +48,7 @@ jobs:
           if [ -n "$changed" ]; then
             echo "::error::This PR changes the built frontend (kamra/public/frontend)."
             echo "It is rebuilt automatically after merge. Undo it with:"
-            echo "  git checkout origin/inbenne/redesign -- kamra/public/frontend && git commit -m 'chore: drop built frontend'"
+            echo "  git checkout origin/main -- kamra/public/frontend && git commit -m 'chore: drop built frontend'"
             echo "$changed" | head -20
             exit 1
           fi
@@ -88,9 +88,9 @@ jobs:
           # Two merges close together: if redesign moved on while we built,
           # the run for the newer merge rebuilds from the newer code, so this
           # older build is simply dropped instead of failing the push.
-          git fetch -q origin inbenne/redesign
+          git fetch -q origin main
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
-            echo "inbenne/redesign moved past ${GITHUB_SHA::8}; the newer run will rebuild."
+            echo "main moved past ${GITHUB_SHA::8}; the newer run will rebuild."
             exit 0
           fi
-          git push origin HEAD:inbenne/redesign
+          git push origin HEAD:main

@@ -14,7 +14,7 @@ Closes #
 
 ## Checklist
 
-- [ ] The pull request targets `inbenne/redesign`
+- [ ] The pull request targets `main`
 - [ ] The title follows [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`)
 - [ ] One concern, small diff, no unrelated reformatting
 - [ ] Tests pass (npm run build and checks; eval harness)

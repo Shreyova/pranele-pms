@@ -1,4 +1,4 @@
-"""Switches for the Pranele fork (inbenne/redesign).
+"""Switches for the Pranele fork (main).
 
 Kept in this one file of our own, so syncing with upstream Kamra never
 conflicts here; upstream files only call it.

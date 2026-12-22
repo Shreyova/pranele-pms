@@ -15,7 +15,7 @@ Follow [Development](README.md#development) in the README: a Frappe 16 bench wit
 ## Workflow
 
 1. Fork [Shreyova/pranele-pms](https://github.com/Shreyova/pranele-pms) and clone your fork.
-2. Branch from `inbenne/redesign` with a short prefix and a kebab-case name:
+2. Branch from `main` with a short prefix and a kebab-case name:
 
    | Prefix | Use for |
    | --- | --- |
@@ -26,14 +26,14 @@ Follow [Development](README.md#development) in the README: a Frappe 16 bench wit
    | `sync/upstream-YYYY-MM-DD` | bringing in upstream changes (maintainers) |
 
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat: add homestay mode`, `fix: keep guest files private`. Add `!` for a breaking change.
-4. Open a pull request from your fork into `Shreyova/pranele-pms:inbenne/redesign`. Fill in the template, link the issue with `Closes #N`, and add before and after screenshots for any screen you changed.
+4. Open a pull request from your fork into `Shreyova/pranele-pms:main`. Fill in the template, link the issue with `Closes #N`, and add before and after screenshots for any screen you changed.
 5. A maintainer reviews and merges. Keep one concern per pull request and the diff small, with no reformatting of code you did not need to touch.
 
 ## Tests
 
 Before you open a pull request:
 
-- **Frontend:** `cd frontend && npm run build` must pass, and you commit the rebuilt `kamra/public/frontend`. Run the check scripts too: `npm run dates:check`, `i18n:check`, `languages:check`, `money:check`, `bill:check`, `addup:check`, `offline:check`, `phone:check` and `csv:check`.
+- **Frontend:** `cd frontend && npm run build` must pass, but don't commit `kamra/public/frontend`. Its file names change on every build, so after each merge a workflow rebuilds it once and commits it to `main`. Run the check scripts too: `npm run dates:check`, `i18n:check`, `languages:check`, `money:check`, `bill:check`, `addup:check`, `offline:check`, `phone:check` and `csv:check`.
 - **Backend:** run the eval harness (`bench --site <site> console`, then `from kamra.scripts.eval_harness import execute; execute()`). A backend fix adds an eval check that fails without it, and leaves any setting it changes as it found it.
 - Use `kamra.authz.act_as(user)` to run code as another user, not a bare `frappe.set_user()`.
 - When a fix changes how records are written and old records need the same correction, add a patch to `kamra/patches.txt` that is safe to run twice.
