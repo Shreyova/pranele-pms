@@ -10426,7 +10426,7 @@ def t365():
 			got = tl.get_today_layout(P)
 			assert got["source"] == "default", got["source"]
 			assert got["layout"] == tl.normalize(tl.DEFAULT_LAYOUT)
-			assert got["layout"]["hidden"] == ["open_tasks"]
+			assert got["layout"]["hidden"] == ["more_numbers", "room_board", "in_house", "housekeeping", "open_tasks"]
 			assert got["can_set_default"] is False
 			_refused(tl.save_today_layout_default, P, {"left": ["arrivals"]},
 			         exc=frappe.PermissionError)
@@ -10439,7 +10439,8 @@ def t365():
 		with _as_user(FD):
 			got = tl.get_today_layout(P)
 			assert got["source"] == "property", got["source"]
-			assert got["layout"]["hidden"] == ["arrivals"], got["layout"]
+			# a layout saved before More numbers existed keeps its own choices
+			assert got["layout"]["hidden"] == ["more_numbers", "arrivals"], got["layout"]
 			assert got["layout"]["right"][0] == "open_tasks"
 			# the person's own layout: junk dropped, KPI strip kept on top,
 			# a widget left out comes back in its home column
@@ -10448,17 +10449,18 @@ def t365():
 				"right": ["arrivals"], "hidden": ["kpis", "nope"]}, P)
 			assert mine["source"] == "user"
 			lay = mine["layout"]
-			assert lay["top"] == ["kpis"] and lay["left"][0] == "in_house", lay
+			assert lay["top"] == ["kpis", "more_numbers"] and lay["left"][0] == "in_house", lay
 			assert lay["left"].count("in_house") == 1 and "nope" not in lay["left"], lay
 			assert lay["right"][0] == "arrivals" and "room_board" in lay["right"], lay
-			assert "booking_requests" in lay["left"] and lay["hidden"] == ["kpis", "open_tasks"], lay
+			assert "booking_requests" in lay["left"] and lay["hidden"] == [
+				"kpis", "more_numbers", "room_board", "housekeeping", "open_tasks"], lay
 			assert tl.get_today_layout(P)["layout"] == lay
 		# per user: the housekeeper still sees the hotel default
 		with _as_user("hk@kamra.local"):
 			assert tl.get_today_layout(P)["source"] == "property"
 		with _as_user(FD):
 			assert tl.reset_today_layout(P)["source"] == "property"
-		# resetting the hotel default goes back to the classic Today
+		# resetting the hotel default goes back to the built-in Today
 		assert tl.save_today_layout_default(P, None)["property_default"] == \
 			tl.normalize(tl.DEFAULT_LAYOUT)
 		with _as_user(FD):

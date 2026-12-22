@@ -5,7 +5,7 @@ Each person can hide, show and reorder them. Their layout is a user
 default (frappe.defaults, per user, server side, so it follows them to
 any device). A Hotel Admin can save a layout as the hotel's default
 (a Property Setting row); people who never customised see that, and
-everyone else sees the built-in layout, which is the classic Today.
+everyone else sees the built-in layout.
 
 Resolution: the user's own layout, else the property default, else the
 built-in default. Every stored layout is cleaned on the way in and out:
@@ -26,9 +26,12 @@ PROPERTY_KEY = "today_layout"
 # id -> home column. "top" is the full-width strip above the columns.
 WIDGETS = {
 	"kpis": "top",
+	"more_numbers": "top",
 	"booking_requests": "left",
 	"arrivals": "left",
 	"departures": "left",
+	"occupancy": "right",
+	"checks": "right",
 	"room_board": "right",
 	"in_house": "right",
 	"housekeeping": "right",
@@ -36,13 +39,13 @@ WIDGETS = {
 }
 COLUMNS = ("top", "left", "right")
 
-# the classic Today: nothing changes for anyone who never customises.
-# Open tasks is new, so it starts hidden.
+# the simple Today: four numbers, who comes and goes, and the nights ahead.
+# The panels that repeat another screen start hidden; Customize shows them.
 DEFAULT_LAYOUT = {
-	"top": ["kpis"],
+	"top": ["kpis", "more_numbers"],
 	"left": ["booking_requests", "arrivals", "departures"],
-	"right": ["room_board", "in_house", "housekeeping", "open_tasks"],
-	"hidden": ["open_tasks"],
+	"right": ["occupancy", "checks", "room_board", "in_house", "housekeeping", "open_tasks"],
+	"hidden": ["more_numbers", "room_board", "in_house", "housekeeping", "open_tasks"],
 }
 
 def normalize(layout) -> dict:

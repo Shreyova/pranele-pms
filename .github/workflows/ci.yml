@@ -159,6 +159,10 @@ jobs:
         run: npm run menu:check
         working-directory: frontend
 
+      - name: Check the count of rooms ready
+        run: npm run rooms-ready:check
+        working-directory: frontend
+
   contract:
     # Fails a PR that breaks what connected apps rely on (MCP tools, REST
     # methods, scopes, webhooks). No bench: the contract is read from source.

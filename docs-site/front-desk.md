@@ -5,8 +5,6 @@ leaving, who is in which room, and the paperwork in between. Front Desk,
 Night Auditor and Hotel Admin users see it. Making bookings is covered in
 [Reservations](/reservations).
 
-![The Today screen: counts for arrivals, departures, in-house, occupancy, revenue and open tasks; the arrivals and departures lists on the left; the room board by floor on the right](/img/front-desk/today.png)
-
 ## Before you start
 
 1. **Set your check-in and check-out times.** **Settings → Stay policies →
@@ -25,38 +23,41 @@ Night Auditor and Hotel Admin users see it. Making bookings is covered in
 **Front Desk → Today** is the home screen. It refreshes itself every 30
 seconds.
 
-- The six counts across the top: **Arrivals**, **Departures**,
-  **In-house**, **Occupancy**, **Revenue** (with RevPAR) and **Open tasks**
-  for housekeeping. Each one opens what is behind it: the first three open
-  [In House](#see-everyone-in-house) on that tab, Occupancy the room
-  board, Revenue the Revenue dashboard, Open tasks housekeeping.
-- Under them, **New bookings** (made today), **Cancellations** (cancelled
-  today) and **No-shows** (arrivals due today marked No Show). Click one
-  to open **Reservations** filtered to those bookings; click the chip
-  above the list to clear the filter.
-- Below those, the money row: **Collected today**, **Outstanding**, **Open
-  folios** and month-to-date **ADR**, **RevPAR** and **Occupancy**, each a
-  link to the till board, ledgers, billing or the report.
-- **Occupancy** is rooms occupied now over the rooms you can sell (out of
-  order rooms left out). Under the cards, **Occupancy on the books, next
-  90 days** shows one cell a night, darker when fuller, with the 30, 60
-  and 90 day averages. Rooms **held for groups** (a group block's rooms
-  not yet named into reservations) sit on top of the booked rooms in a
-  lighter shade; once the block's cutoff passes they are released and
-  drop off. Hover a cell for the rooms booked and held that night and the
-  occupancy without and with holds, or open **By week** for a table with
-  a held column. Check it before taking a large booking.
-- Revenue and the money row are for Finance, Revenue, the night auditor
-  and managers. A receptionist sees **Arrivals**, **Departures**,
-  **In-house**, **Occupancy**, the 90-day forecast and **Open tasks**,
-  never revenue, ADR, RevPAR, collections or outstanding. The Revenue
-  dashboard and Manager's flash stay closed to them, and the occupancy
-  report leaves out its money columns for them.
-- **Arrivals** and **Departures** list today's stays. Each row shows the
-  source (Website, Phone, OTA, AI Agent…), a payment chip (**Paid**,
-  **₹… due** or **Unpaid**) and **Pre-checked-in** when the guest has filled
-  in the online form. "via Priya (Assistant)" means someone booked on the
-  guest's behalf; hover it for the booker's phone.
+- Four cards across the top. **Arriving today** and **Leaving today** count
+  everyone, with how many already checked in or left, and warn when an
+  arriving guest's room is not ready. **Rooms ready** is the rooms you can
+  hand over now: empty, clean or inspected, and not out of service.
+  **Collected today** is the money taken, by how it was paid, and what is
+  still due. Each card opens what is behind it.
+- Money is for Finance, Revenue, the night auditor and managers. A
+  receptionist sees **Occupancy** (rooms occupied now over the rooms you
+  can sell) in place of Collected today, never revenue, ADR, RevPAR,
+  collections or outstanding. The Revenue dashboard and Manager's flash
+  stay closed to them, and the occupancy report leaves out its money
+  columns for them.
+- **Arrivals** and **Departures** list today's stays: the room, the nights,
+  the time the guest gave, and a chip for **VIP**, **Pre-checked-in** (the
+  guest filled in the online form) and payment (**Paid**, **₹… due** or
+  **Unpaid**). Click a guest to see the stay in **Details**, with the
+  source and who booked it. The **...** button on an arrival has the
+  registration card, the self check-in link and **No-show**.
+- **Occupancy** shows how full each of the next **14 days** is, or the next
+  **90 days**. Rooms **held for groups** (a group block's rooms not yet
+  named into reservations) sit on top of the booked rooms in a lighter
+  shade; once the block's cutoff passes they are released and drop off.
+  Hover a night for the rooms booked and held, or open **By week** for a
+  table. Check it before taking a large booking.
+- **Channels** and **Daily close** say whether the channel manager is in
+  sync and when the day closes by itself, for the people who look after
+  them.
+
+These panels start hidden. [Customize](#choose-what-today-shows) shows them:
+
+- **More numbers**: in-house guests, occupancy, revenue with RevPAR and open
+  tasks; **New bookings**, **Cancellations** and **No-shows** for today,
+  each opening **Reservations** filtered to those bookings; and for the
+  people who see money, outstanding, open folios and month-to-date **ADR**,
+  **RevPAR** and **Occupancy**.
 - **Room board** shows every room by floor. Click an occupied room (dark
   green) for a menu: **Check out**, **Folio and billing**, **Guest
   requests**, **Registration card** or **Room details**. A room whose guest
@@ -66,10 +67,6 @@ seconds.
   [Rooms](/rooms) screen.
 - **In-house guests** lists everyone staying, their balance and when they
   leave. Click a row for the registration card.
-
-![The New bookings, Cancellations and No-shows tiles on the Today screen](/img/front-desk/today-booking-tiles.png)
-
-![The arrivals list: each guest with source and payment chips, the room, nights and party size, the GRC and copy check-in link shortcuts, and a Check in button](/img/front-desk/arrivals.png)
 
 ## See everyone in house
 
@@ -84,22 +81,23 @@ or open the folio. **View all** on Today's lists opens the same page.
 ## Choose what Today shows
 
 Each person can pick which panels Today shows and in what order. Click
-**Customize** (next to the date).
+**Customize** (across from the date).
 
-1. Tap a panel to show or hide it: **Key numbers**, **Booking requests**,
-   **Arrivals**, **Departures**, **Room board**, **In-house guests**,
+1. Tap a panel to show or hide it: **Key numbers**, **More numbers**,
+   **Booking requests**, **Arrivals**, **Departures**, **Occupancy**,
+   **Channels and Daily close**, **Room board**, **In-house guests**,
    **Housekeeping** and **Open tasks** (rooms with housekeeping work still
    open, and who has it).
 2. Use the up and down arrows to change the order, and the two-way arrow to
-   move a panel between the narrow and the wide column.
+   move a panel to the other column.
 3. Click **Save for me**. Your layout is saved on the server, so it follows
    you to any computer or tablet you sign in on.
 
 **Use the hotel default** drops your own layout. A Hotel Admin also sees
 **Hotel default**: **Make this the hotel default** sets what everyone at the
 hotel sees until they customise their own Today, and **Reset the hotel
-default** goes back to the standard layout. If nobody customises anything,
-Today looks the way it always has (Open tasks starts hidden).
+default** goes back to the standard layout. A layout you saved earlier keeps
+its own panels.
 
 ## Check a guest in
 
@@ -227,8 +225,8 @@ with **Finish** on each row, while the group is already on its way up.
 
 ### Several stays at once from Today
 
-On **Today**, tick the stays under **Arrivals** or **Departures** (or
-**Select all**), then press **Check in**, **Cancel** or **Check out** in
+On **Today**, click **Select** on **Arrivals** or **Departures**, tick the
+stays (or **Select all**), then press **Check in**, **Cancel** or **Check out** in
 the bar above the list. Cancel asks you to confirm and applies the
 cancellation policy to each booking. Each stay goes through the same checks
 as it would on its own, for example a room must be assigned to check in.
@@ -292,8 +290,8 @@ Guests can fill in their registration before they arrive: ID type and
 number, a photo of the ID, address, arrival time, and a signature on the
 registration card.
 
-- **By hand:** on **Today**, click **copy check-in link** on the arrival
-  row and paste it into your message to the guest. Hover the link first:
+- **By hand:** on **Today**, open **...** on the arrival, click **copy
+  check-in link** and paste it into your message to the guest. Hover the link first:
   it tells you whether to send it to the guest, the booker, or both. The
   link shows for confirmed arrivals that have not filled the form yet.
 - **Automatically:** turn on **Pre-arrival message by email** or **on
