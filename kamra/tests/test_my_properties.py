@@ -45,8 +45,5 @@ class MyPropertiesTest(AuditTestCase):
 		user = ensure_user("mp.desk@example.com", ["Front Desk"])
 		frappe.get_doc({"doctype": "User Permission", "user": user, "allow": "Property",
 		                "for_value": PROP_A}).insert(ignore_permissions=True)
-		frappe.set_user(user)
-		try:
-			self.assertEqual(set(self.rows(with_rooms=1)), {PROP_A})
-		finally:
-			frappe.set_user("Administrator")
+		frappe.set_user(user)  # nosemgrep: frappe-setuser -- the staff persona; tearDown restores Administrator
+		self.assertEqual(set(self.rows(with_rooms=1)), {PROP_A})
