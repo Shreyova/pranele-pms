@@ -15,7 +15,7 @@ We will reply, work on a fix with you, and agree a date before anything is made 
 
 ## Supported versions
 
-Only the latest code on the `inbenne/redesign` branch is supported.
+Only the latest code on the `main` branch is supported.
 
 ## Problems in Kamra PMS itself
 
