@@ -5,15 +5,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useOutletContext, useSearchParams } from "react-router-dom"
-import { BedDouble, Lock, LogIn, LogOut, RefreshCw, Search } from "lucide-react"
+import { Lock, LogIn, RefreshCw, Search, SprayCan } from "lucide-react"
 import type { ShellContext } from "../AppShell"
-import { getRoomsBoard, type BoardRoom, type RoomsBoard } from "../lib/rooms"
+import { getRoomsBoard, type BoardRoom, type HkStatus, type RoomPermissions, type RoomsBoard } from "../lib/rooms"
 import { serverError } from "../lib/resource"
-import { useT, t as translate } from "../lib/i18n"
+import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "../components/ui/button"
 import RoomDrawer from "../components/RoomDrawer"
-import { HK_DOT, HK_TILE } from "../lib/hkTone"
+import { Badge } from "../components/ui/badge"
+import { PageTitle } from "../components/ui/page-title"
+import { HK_BADGE } from "../lib/hkTone"
+import { boardStatus, roomAction, type BoardStatus, type RoomAction } from "../lib/roomBoard"
+import { setHousekeepingStatus } from "../lib/api"
+import { moneyLocale } from "../lib/money"
 import RoomInsights from "../components/RoomInsights"
 import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
@@ -22,6 +27,8 @@ import { sortFloors } from "../lib/floors"
 
 
 const NO_FLOOR = "__none__"
+
+const controlCls = "h-9 min-w-0 rounded-lg border border-zinc-300 bg-white text-sm max-lg:h-11 max-lg:text-base"
 
 type StatusFilter =
   | "all"
@@ -33,40 +40,40 @@ type StatusFilter =
   | "out"
   | "task"
 
-/** One colour per room, in this order: a guest in it, out of service,
-    held for today's arrival, dirty, awaiting inspection, else vacant and
-    sellable. Where every checkout clean is inspected, a Clean room is still
-    waiting for the supervisor; Ready (or Inspected, passed before the
-    setting was on) is vacant. */
-type BoardStatus = "occupied" | "maintenance" | "arrival" | "dirty" | "inspection" | "vacant"
-
-function boardStatus(r: BoardRoom, inspect = false): BoardStatus {
-  if (r.occupancy_status === "Occupied" || r.stay) return "occupied"
-  if (r.block || r.housekeeping_status === "Out of Order") return "maintenance"
-  if (r.arrival) return "arrival"
-  if (r.housekeeping_status === "Dirty") return "dirty"
-  if (inspect && r.housekeeping_status === "Clean") return "inspection"
-  return "vacant"
-}
-
-/** The colours every other room view uses (lib/hkTone): dirty is red,
-    vacant green, out of service grey, a guest in the room solid blue. */
+/** A soft tint per state, so the desk still sees at a glance what it can
+    sell. The badge says the housekeeping state in words. */
 const BOARD_TONE: Record<BoardStatus, string> = {
-  vacant: HK_TILE.Clean,
-  occupied: "border-brand-700 bg-brand-700 text-white dark:bg-blue-700",
-  dirty: HK_TILE.Dirty,
-  inspection: "border-amber-400 bg-amber-50 text-amber-900",
-  maintenance: HK_TILE["Out of Order"],
-  arrival: "border-violet-300 bg-violet-50 text-violet-900",
+  vacant: "border-emerald-200 bg-emerald-50",
+  occupied: "border-brand-200 bg-brand-50/70",
+  dirty: "border-rose-200 bg-rose-50",
+  inspection: "border-amber-200 bg-amber-50",
+  maintenance: "border-zinc-200 bg-zinc-100",
+  arrival: "border-violet-200 bg-violet-50 dark:border-violet-400/40 dark:bg-violet-400/15",
 }
 
+/** What the tile says under the room; a dirty room's badge says Dirty. */
 const BOARD_LABEL: Record<BoardStatus, string> = {
   vacant: "Vacant",
   occupied: "Occupied",
-  dirty: "Dirty",
+  dirty: "Vacant",
   inspection: "Awaiting inspection",
   maintenance: "Under maintenance",
   arrival: "Guest arrival",
+}
+
+const ACTION_LABEL: Record<RoomAction, string> = {
+  check_out: "Check out",
+  check_in: "Check in",
+  mark_clean: "Mark clean",
+  mark_ready: "Mark ready",
+  mark_inspected: "Mark inspected",
+  open: "Open",
+}
+
+const STATUS_OF: Partial<Record<RoomAction, HkStatus>> = {
+  mark_clean: "Clean",
+  mark_ready: "Ready",
+  mark_inspected: "Inspected",
 }
 
 function matches(r: BoardRoom, f: StatusFilter, inspect = false) {
@@ -107,6 +114,8 @@ export default function Rooms() {
   const [checkingIn, setCheckingIn] = useState<string | null>(null)
   const [moving, setMoving] = useState<{ res: string; number: string } | null>(null)
   const [drawerKey, setDrawerKey] = useState(0)
+  // the tile whose status is being saved
+  const [saving, setSaving] = useState<string | null>(null)
 
   const load = useCallback(() => {
     getRoomsBoard()
@@ -137,6 +146,25 @@ export default function Rooms() {
       document.removeEventListener("visibilitychange", onVis)
     }
   }, [load, refreshKey])
+
+  /** The button on a room's tile: one housekeeping step in place, or the
+   *  same sheet the room itself would open. */
+  async function act(r: BoardRoom, action: RoomAction) {
+    if (action === "check_out" && r.stay) return setCheckingOut(r.stay.reservation)
+    if (action === "check_in" && r.arrival) return setCheckingIn(r.arrival.reservation)
+    const status = STATUS_OF[action]
+    if (!status) return setParam("room", r.name)
+    setSaving(r.name)
+    try {
+      await setHousekeepingStatus(r.name, status)
+      setError(null)
+      load()
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      setSaving(null)
+    }
+  }
 
   const setParam = (k: string, v: string | null) =>
     setParams(
@@ -186,34 +214,64 @@ export default function Rooms() {
 
   return (
     <div className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-zinc-900">{t("Room Board")}</h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            {t("Tap a room to change its status, see who is in it, who stayed and who cleaned it.")}
-          </p>
+      <PageTitle>
+        {t("Room board")}
+        {board && (
+          <span className="ms-2 text-sm font-normal text-zinc-500">{t("{n} rooms", { n: rooms.length })}</span>
+        )}
+      </PageTitle>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div role="tablist" className="flex rounded-lg border border-zinc-200 bg-white p-0.5">
+          {(["board", "insights"] as const).map((v) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setParam("view", v === "board" ? null : v)}
+              className={cn(
+                "h-8 rounded-md px-3 text-sm font-medium max-lg:h-10",
+                view === v ? "bg-brand-50 text-brand-700" : "text-zinc-600 hover:bg-zinc-50",
+              )}
+            >
+              {v === "board" ? t("Board") : t("Insights")}
+            </button>
+          ))}
         </div>
-        <div className="flex items-center gap-2">
-          <div role="tablist" className="flex rounded-lg border border-zinc-200 bg-white p-0.5">
-            {(["board", "insights"] as const).map((v) => (
-              <button
-                key={v}
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => setParam("view", v === "board" ? null : v)}
-                className={cn(
-                  "min-h-10 rounded-md px-4 text-sm font-medium",
-                  view === v ? "bg-brand-600 text-white" : "text-zinc-600 hover:bg-zinc-50",
-                )}
-              >
-                {v === "board" ? t("Board") : t("Insights")}
-              </button>
-            ))}
-          </div>
-          <Button variant="outline" className="min-h-10" onClick={load} aria-label={t("Refresh")}>
-            <RefreshCw className="size-4" />
-          </Button>
-        </div>
+        {view === "board" && (
+          <>
+            <label className="relative block w-full min-w-0 sm:w-56">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t("Room number or guest")}
+                aria-label={t("Room number or guest")}
+                className={cn(controlCls, "w-full ps-9 pe-3")}
+              />
+            </label>
+            <select value={floor} onChange={(e) => setFloor(e.target.value)} aria-label={t("Floor")}
+              className={cn(controlCls, "px-3")}>
+              <option value="all">{t("All floors")}</option>
+              {floors.map((f) => (
+                <option key={f} value={f}>
+                  {floorLabel(f)}
+                </option>
+              ))}
+            </select>
+            <select value={type} onChange={(e) => setType(e.target.value)} aria-label={t("Room type")}
+              className={cn(controlCls, "px-3")}>
+              <option value="all">{t("All room types")}</option>
+              {(board?.room_types ?? []).map((rt) => (
+                <option key={rt.name} value={rt.name}>
+                  {rt.room_type_name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <Button variant="outline" className="ms-auto h-9 max-lg:h-11" onClick={load} aria-label={t("Refresh")}>
+          <RefreshCw className="size-4" />
+        </Button>
       </div>
 
       {error && (
@@ -226,44 +284,6 @@ export default function Rooms() {
         <RoomInsights onOpenRoom={(r) => setParam("room", r)} />
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <label className="relative block min-w-0">
-              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={t("Room number or guest")}
-                aria-label={t("Room number or guest")}
-                className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white ps-9 pe-3 text-base"
-              />
-            </label>
-            <select
-              value={floor}
-              onChange={(e) => setFloor(e.target.value)}
-              aria-label={t("Floor")}
-              className="min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base"
-            >
-              <option value="all">{t("All floors")}</option>
-              {floors.map((f) => (
-                <option key={f} value={f}>
-                  {floorLabel(f)}
-                </option>
-              ))}
-            </select>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              aria-label={t("Room type")}
-              className="min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base"
-            >
-              <option value="all">{t("All room types")}</option>
-              {(board?.room_types ?? []).map((rt) => (
-                <option key={rt.name} value={rt.name}>
-                  {rt.room_type_name}
-                </option>
-              ))}
-            </select>
-          </div>
           <div className="mb-4 flex flex-wrap gap-1.5">
             {chips.map((c) => (
               <button
@@ -271,10 +291,10 @@ export default function Rooms() {
                 onClick={() => setStatus(c.id)}
                 aria-pressed={status === c.id}
                 className={cn(
-                  "min-h-10 rounded-full border px-3 text-sm font-medium",
+                  "h-8 rounded-full border px-3 text-sm font-medium max-lg:h-10",
                   status === c.id
-                    ? "border-brand-600 bg-brand-600 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400",
+                    ? "border-brand-300 bg-brand-50 text-brand-700"
+                    : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400",
                 )}
               >
                 {translate(c.label)}
@@ -296,18 +316,26 @@ export default function Rooms() {
                 .map((f) => (
                   <section key={f} className="min-w-0">
                     <h2 className="mb-2 text-sm font-semibold text-zinc-600">{floorLabel(f)}</h2>
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3 max-sm:grid-cols-2 max-sm:gap-2">
                       {shown
                         .filter((r) => floorOf(r) === f)
                         .map((r) => (
-                          <RoomTile key={r.name} r={r} inspect={inspect} onOpen={() => setParam("room", r.name)} />
+                          <RoomTile
+                            key={r.name}
+                            r={r}
+                            today={board.date}
+                            can={board.can}
+                            inspect={inspect}
+                            busy={saving === r.name}
+                            onOpen={() => setParam("room", r.name)}
+                            onAct={(a) => void act(r, a)}
+                          />
                         ))}
                     </div>
                   </section>
                 ))}
             </div>
           )}
-          <Legend inspect={inspect} />
         </>
       )}
 
@@ -361,87 +389,84 @@ export default function Rooms() {
   )
 }
 
-function RoomTile({ r, inspect, onOpen }: { r: BoardRoom; inspect: boolean; onOpen: () => void }) {
+function RoomTile({ r, today, can, inspect, busy, onOpen, onAct }: {
+  r: BoardRoom
+  today: string
+  can: RoomPermissions
+  inspect: boolean
+  busy: boolean
+  onOpen: () => void
+  onAct: (a: RoomAction) => void
+}) {
   const { t } = useT()
   const st = boardStatus(r, inspect)
-  const who = r.stay?.surname ?? r.arrival?.surname
-  // the housekeeping state under the main one, where it adds something:
-  // a dirty room held for an arrival, a vacant room not yet inspected
-  const hk = r.housekeeping_status
-  const sub =
-    st === "maintenance"
-      ? r.block?.reason && r.block.reason !== "Maintenance" ? t(r.block.reason) : null
-      : st === "dirty" || st === "inspection" || hk === "Out of Order" ? null : t(hk)
+  const action = roomAction(r, can, inspect)
+  const day = (d: string) =>
+    new Date(d + "T00:00:00").toLocaleDateString(uiDateLocale(moneyLocale()), { day: "numeric", month: "short" })
+  const out = r.stay?.check_out_date
+  const leaves = !out ? null
+    : out === today ? t("Leaves today")
+      : out < today ? t("Due out {date}", { date: day(out) })
+        : t("Leaves {date}", { date: day(out) })
+  // who it is about, then when: the guest in it, the hold on it or who comes next
+  const [who, when] =
+    r.stay ? [r.stay.guest_name, leaves]
+      : r.block ? [r.block.note || t(r.block.reason), t("Back on {date}", { date: day(r.block.to_date) })]
+        : r.arrival ? [r.arrival.guest_name, r.arrival.eta ? t("Expected {time}", { time: r.arrival.eta }) : null]
+          : [null, null]
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={t("Room {n}", { n: r.room_number })}
+    <div
       className={cn(
-        "flex min-h-[6.5rem] w-full min-w-0 flex-col rounded-xl border-2 p-2.5 text-start transition-transform",
-        "hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+        "relative flex min-w-0 flex-col rounded-xl border p-3 transition-shadow hover:shadow-md",
         BOARD_TONE[st],
       )}
     >
-      <div className="flex w-full items-start justify-between gap-1">
-        <span className="text-xl font-bold leading-none tabular-nums">{r.room_number}</span>
-        <span className="flex shrink-0 items-center gap-1">
-          {st === "maintenance" && <Lock className="size-4" aria-hidden />}
-          {st === "occupied" && <BedDouble className="size-4" aria-hidden />}
-          {st === "arrival" && <LogIn className="size-4" aria-hidden />}
-        </span>
+      {/* the whole tile opens the room; its button sits on top */}
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={t("Room {n}", { n: r.room_number })}
+        className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      />
+      <div className="flex items-start justify-between gap-1">
+        <span className="text-lg font-semibold leading-6 tabular-nums text-zinc-900">{r.room_number}</span>
+        <Badge tone={HK_BADGE[r.housekeeping_status]} className="shrink-0 bg-white/70 dark:bg-white/5">
+          {r.block && <Lock className="me-1 size-3" aria-hidden />}
+          {r.block ? t("Out of service") : t(r.housekeeping_status)}
+        </Badge>
       </div>
-      <div className="mt-1 w-full truncate text-xs opacity-80">{r.room_type_name}</div>
-      <div className="mt-auto w-full pt-1">
-        {who && <div className="truncate text-sm font-semibold">{who}</div>}
-        <div className="text-[11px] font-bold uppercase tracking-wide">{translate(BOARD_LABEL[st])}</div>
-        <div className="flex flex-wrap items-center gap-1">
-          {sub && (
-            <span className="inline-flex min-w-0 items-center gap-1 truncate text-xs font-medium opacity-85">
-              {/* an occupied room that needs cleaning still shows red */}
-              {st === "occupied" && hk === "Dirty" && (
-                <span className={cn("size-2 shrink-0 rounded-full ring-1 ring-white", HK_DOT.Dirty)} aria-hidden />
-              )}
-              {sub}
-            </span>
-          )}
-          {r.stay?.departing_today && (
-            <span className="inline-flex items-center gap-0.5 rounded bg-black/15 px-1 text-xs font-semibold">
-              <LogOut className="size-3" aria-hidden />
-              {t("Dep")}
-            </span>
-          )}
-          {r.arrival && st !== "arrival" && (
-            <span className="inline-flex items-center gap-0.5 rounded bg-black/15 px-1 text-xs font-semibold">
-              <LogIn className="size-3" aria-hidden />
-              {t("Arr")}
-            </span>
-          )}
-        </div>
+      <div className="truncate text-xs text-zinc-500">{r.room_type_name}</div>
+      <div className="mt-2 text-sm font-medium text-zinc-900">{translate(BOARD_LABEL[st])}</div>
+      <div className="min-h-9 text-xs text-zinc-600">
+        {who && <div className="truncate">{who}</div>}
+        {when && (
+          <div className={cn("truncate", out && out < today && "font-medium text-rose-700")}>{when}</div>
+        )}
       </div>
-    </button>
-  )
-}
-
-function Legend({ inspect }: { inspect: boolean }) {
-  const { t } = useT()
-  const order: BoardStatus[] = inspect
-    ? ["vacant", "occupied", "dirty", "inspection", "maintenance", "arrival"]
-    : ["vacant", "occupied", "dirty", "maintenance", "arrival"]
-  return (
-    <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-zinc-600">
-      {order.map((st) => (
-        <span key={st} className="inline-flex items-center gap-1.5">
-          <span className={cn("size-3.5 rounded-full border-2", BOARD_TONE[st])} />
-          {translate(BOARD_LABEL[st])}
-        </span>
-      ))}
-      <span className="inline-flex items-center gap-1">
-        <LogIn className="size-3.5" /> {t("Arr = arriving today")}
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <LogOut className="size-3.5" /> {t("Dep = leaving today")}
-      </span>
+      <div className="mt-1 flex min-h-4 items-center gap-1.5 text-xs text-zinc-600">
+        {r.task ? (
+          <>
+            <SprayCan className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">
+              {r.task.assignee ?? t("Not assigned")} · {t(r.task.status)}
+            </span>
+          </>
+        ) : r.stay && r.arrival ? (
+          <>
+            <LogIn className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{t("Next: {name}", { name: r.arrival.guest_name })}</span>
+          </>
+        ) : null}
+      </div>
+      <Button
+        variant="outline"
+        className="relative mt-2 h-8 w-full justify-center max-lg:h-11"
+        disabled={busy}
+        aria-label={`${t(ACTION_LABEL[action])} · ${t("Room {n}", { n: r.room_number })}`}
+        onClick={() => onAct(action)}
+      >
+        {busy ? t("Saving…") : t(ACTION_LABEL[action])}
+      </Button>
     </div>
   )
 }
