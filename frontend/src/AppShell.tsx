@@ -52,6 +52,7 @@ import ConnectedAppIcon from "./components/ConnectedAppIcon"
 import {
   call,
   enabledModules,
+  getSnapshot,
   getCurrentProperty,
   myProperties,
   setCurrentProperty,
@@ -141,6 +142,9 @@ export interface BookingInitial {
   enquiry?: string
 }
 
+/** How many guests each Front desk list holds, by its ?tab=. */
+export type DeskCounts = Record<"arrivals" | "in-house" | "departures", number>
+
 export interface ShellContext {
   refreshKey: number
   canBook: boolean
@@ -152,6 +156,10 @@ export interface ShellContext {
   mode: PropertyMode
   /** Show a booking in the right-hand Details panel. */
   openDetails: (reservation: string) => void
+  /** The desk list open now tells the side menu how many it holds. */
+  showDeskCounts: (counts: DeskCounts) => void
+  /** The side menu is folded away, so a page keeps its own way around. */
+  menuCollapsed: boolean
   /** The booking that panel shows now, to mark its row. */
   detailsFor: string | null
 }
@@ -941,6 +949,30 @@ export default function AppShell() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [showPanel])
+  // the guests in each Front desk list, beside its name in the menu. The
+  // list itself reports them while it is open (for the day it shows);
+  // elsewhere in Front desk they are today's.
+  const [deskCounts, setDeskCounts] = useState<DeskCounts | null>(null)
+  const onDeskList = location.pathname === "/in-house"
+  const wantCounts = menuReady && currentId === "front-desk" && !onDeskList
+  useEffect(() => setDeskCounts(null), [property])
+  useEffect(() => {
+    if (!wantCounts) return
+    let live = true
+    getSnapshot()
+      .then((s) => live && setDeskCounts({
+        arrivals: s.arrivals.length, "in-house": s.in_house.length, departures: s.departures.length,
+      }))
+      .catch(() => live && setDeskCounts(null))
+    return () => {
+      live = false
+    }
+  }, [wantCounts, property, refreshKey])
+  const deskTab = (item: AppNavItem) =>
+    item.to?.startsWith("/in-house?tab=") ? (item.to.split("tab=")[1] as keyof DeskCounts) : undefined
+  // moving between the lists keeps the day you are looking at
+  const deskDate = onDeskList ? new URLSearchParams(location.search).get("date") : null
+
   const shell: ShellContext = {
     refreshKey,
     canBook,
@@ -950,6 +982,8 @@ export default function AppShell() {
       if (canBook) setBooking(initial)
     },
     openDetails,
+    showDeskCounts: setDeskCounts,
+    menuCollapsed,
     detailsFor: showPanel && !onAgentTab ? detailsFor : null,
   }
 
@@ -1008,7 +1042,7 @@ export default function AppShell() {
     ) : (
       <Link
         key={item.to}
-        to={item.to!}
+        to={deskDate && deskTab(item) ? `${item.to}&date=${encodeURIComponent(deskDate)}` : item.to!}
         // more than one entry can lead to a page (a tab, "my" tasks): mark
         // the one the address names, not every one on its path
         aria-current={item === pageItem ? "page" : undefined}
@@ -1018,7 +1052,12 @@ export default function AppShell() {
         )}
       >
         <item.icon className="size-4 shrink-0" aria-hidden />
-        <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
+        <span className="min-w-0 flex-1 truncate" title={t(item.label)}>{t(item.label)}</span>
+        {deskCounts && deskTab(item) ? (
+          <span className={cn("text-xs tabular-nums", item === pageItem ? "text-brand-700" : "text-zinc-500")}>
+            {deskCounts[deskTab(item)!]}
+          </span>
+        ) : null}
       </Link>
     )
 
