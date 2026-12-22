@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, LogIn, LogOut, Printer, Receipt, Users } fro
 
 import { call, getSnapshot, reservationDetail, type ReservationRow, type Snapshot } from "../lib/api"
 import { useAuth } from "../lib/auth"
+import { PageTitle } from "../components/ui/page-title"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import { Avatar } from "../components/ui/avatar"
@@ -237,12 +238,8 @@ export default function InHouse() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900">{t(TABS.find((x) => x.id === tab)!.label)}</h1>
-          <p className="text-xs text-zinc-500">{t("Arrivals, guests in house and departures, in one list.")}</p>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+      <PageTitle>{t(TABS.find((x) => x.id === tab)!.label)}</PageTitle>
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-0.5 text-sm">
           <button
             aria-label={t("Previous day")}
@@ -280,7 +277,6 @@ export default function InHouse() {
           actions={[exportSelectedAction<ReservationRow>(exportRows), copySelectedAction<ReservationRow>(asTable), ...deskActions]}
           topBar
         />
-        </div>
       </div>
 
       {/* the side menu has these three with their counts; the cards are for
