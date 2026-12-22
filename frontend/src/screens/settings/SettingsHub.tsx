@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom"
 import {
   Activity,
   BarChart3,
@@ -27,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import type { ShellContext } from "../../AppShell"
 import { Badge } from "../../components/ui/badge"
 import { call, getCurrentProperty } from "../../lib/api"
 import { useT, t as translate } from "../../lib/i18n"
@@ -54,6 +55,7 @@ import { EmailInboxPage } from "./EmailInboxPage"
 import { LanguagesPage } from "./LanguagesPage"
 import { McpAccessPage } from "./McpAccessPage"
 import { ModulePage, Switch, type OptionSources } from "./ModulePage"
+import { SettingsHome } from "./SettingsHome"
 import { UsageReportingPage } from "./UsageReportingPage"
 import { HIDE_KAMRA_OFFERS } from "../../lib/forkFlags"
 import { RolesPage } from "./RolesPage"
@@ -61,9 +63,9 @@ import { WebhooksPage } from "./WebhooksPage"
 
 
 /** Settings hub: the property, each module's own page, who can do what,
- *  and the integrations - with search across every setting and a page
- *  picker. It opens inside the Settings module, whose sub-menu is the side
- *  menu, so the hub draws no rail of its own. */
+ *  and the integrations - with search across every setting. It opens on
+ *  eight cards (SettingsHome) inside the Settings module, whose sub-menu is
+ *  the side menu, so the hub draws no rail of its own. */
 
 const MODULE_ICON: Record<string, LucideIcon> = {
   general: Building2,
@@ -130,14 +132,6 @@ const CUSTOM_PAGES: CustomPage[] = [
     keywords: "dark mode theme language arabic rtl spanish español idioma es" },
 ]
 
-const GROUPS: { id: string; label: string }[] = [
-  { id: "organisation", label: "Property" },
-  { id: "modules", label: "Modules" },
-  { id: "access", label: "Access" },
-  { id: "integrations", label: "Integrations" },
-  { id: "personal", label: "You" },
-]
-
 interface NavEntry {
   id: string
   title: string
@@ -148,7 +142,8 @@ interface NavEntry {
 }
 
 interface SearchHit {
-  page: string
+  /** where it opens */
+  to: string
   pageTitle: string
   label: string
   sub?: string
@@ -162,6 +157,7 @@ export default function SettingsHub() {
   const navigate = useNavigate()
   const loc = useLocale()
   const property = getCurrentProperty()
+  const { settingsPages, mode } = useOutletContext<ShellContext>()
 
   const [schema, setSchema] = useState<SettingsSchema | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -240,7 +236,8 @@ export default function SettingsHub() {
   )
 
   const hits: SearchHit[] = useMemo(() => {
-    const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    // split as the words are, so "no-show" finds No-show
+    const terms = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
     if (!terms.length || !schema) return []
     const out: SearchHit[] = []
     // every term must start a word somewhere ("pin" finds PIN, not housekeeping)
@@ -250,23 +247,29 @@ export default function SettingsHub() {
       return terms.every((term) => pool.some((w) => w.startsWith(term)))
     }
     for (const m of schema.modules) {
-      if (has(m.title, m.description)) out.push({ page: m.id, pageTitle: m.title, label: m.title, sub: m.description })
+      if (has(m.title, m.description)) out.push({ to: `/settings/${m.id}`, pageTitle: m.title, label: m.title, sub: m.description })
       for (const sec of m.sections)
         for (const s of sec.settings)
           if (has(s.label, s.hint, sec.title))
-            out.push({ page: m.id, pageTitle: m.title, label: s.label, sub: sec.title, key: s.key })
+            out.push({ to: `/settings/${m.id}`, pageTitle: m.title, label: s.label, sub: sec.title, key: s.key })
     }
     for (const p of CUSTOM_PAGES)
       if (nav.some((n) => n.id === p.id) && has(p.title, p.description, p.keywords))
-        out.push({ page: p.id, pageTitle: p.title, label: p.title, sub: p.description })
-    return out.slice(0, 12)
-  }, [q, schema, nav, t])
+        out.push({ to: `/settings/${p.id}`, pageTitle: p.title, label: p.title, sub: p.description })
+    // the pages Settings lists that are not the hub's own (Rooms, Rate Plans)
+    for (const p of settingsPages ?? [])
+      if (p.to && !p.to.startsWith("/settings/") && has(p.label, ...(p.keywords ?? [])))
+        out.push({ to: p.to, pageTitle: p.group ?? "Settings", label: p.label })
+    // what is called what you typed comes first
+    const named = (h: SearchHit) => [h.label, t(h.label)].some((x) => x.toLowerCase().startsWith(q.trim().toLowerCase()))
+    return [...out.filter(named), ...out.filter((h) => !named(h))].slice(0, 12)
+  }, [q, schema, nav, t, settingsPages])
 
   const go = useCallback(
-    (page: string, key?: string) => {
+    (to: string, key?: string) => {
       if (dirty && !confirm(t("Leave without saving your changes?"))) return
       setDirty(false)
-      navigate(`/settings/${page}${key ? `?focus=${key}` : ""}`)
+      navigate(`${to}${key ? `?focus=${key}` : ""}`)
     },
     [dirty, navigate, t],
   )
@@ -274,11 +277,77 @@ export default function SettingsHub() {
   if (error)
     return <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-600">{translate(error)}</p>
   if (!schema) return <p className="py-10 text-center text-sm text-zinc-400">{t("Loading…")}</p>
+
+  const searchBox = (
+    <div className="relative sm:w-72">
+      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+      <input
+        ref={searchRef}
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value)
+          setSearchOpen(true)
+        }}
+        onFocus={() => setSearchOpen(true)}
+        onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && hits[0]) {
+            go(hits[0].to, hits[0].key)
+            setQ("")
+            searchRef.current?.blur()
+          }
+          if (e.key === "Escape") {
+            setQ("")
+            searchRef.current?.blur()
+          }
+        }}
+        placeholder={t("Search settings")}
+        aria-label={t("Search settings")}
+        className="w-full rounded-lg border border-zinc-200 bg-white py-1.5 ps-9 pe-8 text-sm placeholder:text-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+      />
+      <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-zinc-200 px-1.5 text-xs text-zinc-400">/</kbd>
+      {searchOpen && q.trim() && (
+        <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-lg lg:w-96">
+          {hits.length === 0 ? (
+            <p className="px-3 py-3 text-sm text-zinc-400">{t("No setting matches.")}</p>
+          ) : (
+            hits.map((h, i) => (
+              <button
+                key={`${h.to}-${h.key ?? i}`}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  go(h.to, h.key)
+                  setQ("")
+                  searchRef.current?.blur()
+                }}
+                className="block w-full rounded-lg px-3 py-2 text-start hover:bg-zinc-50"
+              >
+                <span className="block text-sm font-medium text-zinc-800">{t(h.label)}</span>
+                <span className="block truncate text-xs text-zinc-500">
+                  {t(h.pageTitle)}
+                  {h.sub && h.sub !== h.pageTitle ? ` · ${t(h.sub)}` : ""}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  )
+
+  if (!section) {
+    if (!settingsPages) return <p className="py-10 text-center text-sm text-zinc-400">{t("Loading…")}</p>
+    if (settingsPages.length)
+      return <SettingsHome pages={settingsPages} mode={mode} canSetType={schema.is_admin} search={searchBox} />
+  }
   if (!nav.length)
     return <p className="py-10 text-center text-sm text-zinc-500">{t("Your role has no settings to manage.")}</p>
 
   const current = nav.find((n) => n.id === section)
-  if (!section || !current) return <Navigate to={`/settings/${nav[0].id}`} replace />
+  // no pages on the menu: the one the avatar menu opens (Appearance)
+  if (!section || !current)
+    return <Navigate to={settingsPages?.length === 0 ? `/settings/${nav[0].id}` : "/settings"} replace />
 
   const mod = schema.modules.find((m) => m.id === section)
   const focus = search.get("focus")
@@ -286,87 +355,12 @@ export default function SettingsHub() {
   return (
     // Full width of the shell - list and settings pages should use the desk.
     // The shell's Settings sub-menu is the one side menu; the hub keeps its
-    // search and a page picker on one row above the page, which also
-    // reaches the hub's own pages (Languages, Modules, Payments, ...).
+    // search on one row above the page.
     <div className="w-full">
       <div className="mb-6 border-b border-zinc-100 pb-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <h1 className="text-xl font-semibold tracking-tight sm:me-auto">{t("Settings")}</h1>
-          <div className="relative sm:w-72">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-            <input
-              ref={searchRef}
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value)
-                setSearchOpen(true)
-              }}
-              onFocus={() => setSearchOpen(true)}
-              onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && hits[0]) {
-                  go(hits[0].page, hits[0].key)
-                  setQ("")
-                  searchRef.current?.blur()
-                }
-                if (e.key === "Escape") {
-                  setQ("")
-                  searchRef.current?.blur()
-                }
-              }}
-              placeholder={t("Search settings")}
-              aria-label={t("Search settings")}
-              className="w-full rounded-lg border border-zinc-200 bg-white py-1.5 ps-9 pe-8 text-sm placeholder:text-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            />
-            <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-zinc-200 px-1.5 text-xs text-zinc-400">/</kbd>
-            {searchOpen && q.trim() && (
-              <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-lg lg:w-96">
-                {hits.length === 0 ? (
-                  <p className="px-3 py-3 text-sm text-zinc-400">{t("No setting matches.")}</p>
-                ) : (
-                  hits.map((h, i) => (
-                    <button
-                      key={`${h.page}-${h.key ?? i}`}
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        go(h.page, h.key)
-                        setQ("")
-                        searchRef.current?.blur()
-                      }}
-                      className="block w-full rounded-lg px-3 py-2 text-start hover:bg-zinc-50"
-                    >
-                      <span className="block text-sm font-medium text-zinc-800">{t(h.label)}</span>
-                      <span className="block truncate text-xs text-zinc-500">
-                        {t(h.pageTitle)}
-                        {h.sub && h.sub !== h.pageTitle ? ` · ${t(h.sub)}` : ""}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* every hub page, grouped */}
-          <select
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm sm:w-64"
-            value={section}
-            onChange={(e) => go(e.target.value)}
-            aria-label={t("Settings page")}
-          >
-            {GROUPS.map((g) => {
-              const items = nav.filter((n) => n.group === g.id)
-              return items.length ? (
-                <optgroup key={g.id} label={t(g.label)}>
-                  {items.map((n) => (
-                    <option key={n.id} value={n.id}>{t(n.title)}</option>
-                  ))}
-                </optgroup>
-              ) : null
-            })}
-          </select>
-
+          {searchBox}
         </div>
       </div>
 

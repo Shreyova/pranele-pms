@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { PAGE_TITLE_SLOT } from "./components/ui/page-title"
 import { PAGE_ACTION_SLOT } from "./components/ui/row-selection"
 import {
@@ -47,6 +47,7 @@ import {
   type AppNavItem,
   type PropertyMode,
 } from "./lib/apps"
+import { settingsCards } from "./lib/settingsCards"
 import { firstPage, menuApps, menuItems, propertyMode, railApps } from "./lib/menu"
 import ConnectedAppIcon from "./components/ConnectedAppIcon"
 import {
@@ -162,6 +163,8 @@ export interface ShellContext {
   menuCollapsed: boolean
   /** The booking that panel shows now, to mark its row. */
   detailsFor: string | null
+  /** The Settings pages this person may open here; undefined while loading. */
+  settingsPages?: AppNavItem[]
 }
 
 // fallback for Reservation: Handle Stays (kamra.api.create_booking / walk_in)
@@ -880,6 +883,10 @@ export default function AppShell() {
     ? menuItems((currentApp?.items ?? []).filter((item) => itemVisible(item, roles, can)), pageItem)
     : []
 
+  const settingsPages = menuReady
+    ? (apps.find((a) => a.id === SETTINGS_APP)?.items ?? []).filter((i) => itemVisible(i, roles, can))
+    : undefined
+
   // L1, the rail: tiles with labels, or tiles only (remembered)
   const [railCollapsed, setRailCollapsed] = useRemembered("kamra:rail", "collapsed")
   const toggleRail = () => setRailCollapsed((c) => !c)
@@ -991,7 +998,14 @@ export default function AppShell() {
     showDeskCounts: setDeskCounts,
     menuCollapsed,
     detailsFor: showPanel && !onAgentTab ? detailsFor : null,
+    settingsPages,
   }
+
+  // the Settings card (settingsCards) the open page is under
+  const openCard = currentApp?.id === SETTINGS_APP && pageItem
+    ? settingsCards(items).find((c) => c.pages.includes(pageItem))
+    : undefined
+  const cardPages = openCard?.pages.filter((i) => i.to) ?? []
 
   // Module > Group > Page, straight from the registry (pageItem, above)
   const crumbs = (() => {
@@ -1001,8 +1015,9 @@ export default function AppShell() {
     ]
     if (pageItem) {
       const page = t(pageItem.label)
+      if (openCard && t(openCard.name) !== page) out.push({ label: t(openCard.name), to: openCard.to })
       const group = pageItem.group ? t(pageItem.group) : null
-      if (group && group !== page && group !== out[0].label) out.push({ label: group })
+      if (group && group !== page && !out.some((c) => c.label === group)) out.push({ label: group })
       if (page !== out[out.length - 1].label) out.push({ label: page, to: pageItem.to })
     }
     return out
@@ -1034,7 +1049,7 @@ export default function AppShell() {
     ) : null
 
   // a long name takes a second line, so the menu can stay narrow
-  const renderItem = (item: AppNavItem) =>
+  const renderItem = (item: AppNavItem, plain = false) =>
     item.href ? (
       <a
         key={item.href}
@@ -1043,7 +1058,7 @@ export default function AppShell() {
         rel="noreferrer"
         className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
       >
-        <item.icon className="size-4 shrink-0" aria-hidden />
+        {plain ? null : <item.icon className="size-4 shrink-0" aria-hidden />}
         <span className="min-w-0 leading-snug break-words">{t(item.label)}</span>
       </a>
     ) : (
@@ -1058,7 +1073,7 @@ export default function AppShell() {
           item === pageItem ? "bg-brand-50 text-brand-700" : "text-zinc-600 hover:bg-zinc-100",
         )}
       >
-        <item.icon className="size-4 shrink-0" aria-hidden />
+        {plain ? null : <item.icon className="size-4 shrink-0" aria-hidden />}
         <span className="min-w-0 flex-1 leading-snug break-words">{t(item.label)}</span>
         {deskCounts && deskTab(item) ? (
           <span className={cn("text-xs tabular-nums", item === pageItem ? "text-brand-700" : "text-zinc-500")}>
@@ -1068,7 +1083,65 @@ export default function AppShell() {
       </Link>
     )
 
-  const navGroups = (() => {
+  // Settings lists its eight cards by name; the one you are in shows its
+  // pages under it
+  const settingsMenu = () => (
+    <div className="space-y-0.5">
+      {settingsCards(items).map((card) => {
+        const open = !!pageItem && card.pages.includes(pageItem)
+        const only = card.pages.length === 1
+        return (
+          <div key={card.id}>
+            <Link
+              to={card.to}
+              aria-current={open && only ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium",
+                open ? "text-brand-700" : "text-zinc-600 hover:bg-zinc-100",
+                open && only && "bg-brand-50",
+              )}
+            >
+              <card.icon className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 leading-snug break-words">{t(card.name)}</span>
+            </Link>
+            {open && !only ? (
+              <div className="mb-2 ms-4 border-s border-zinc-200 ps-1.5">
+                {card.pages.map((item, i) => {
+                  const heading = item.group !== card.name && item.group !== card.pages[i - 1]?.group
+                  return (
+                    <Fragment key={item.to ?? item.href}>
+                      {heading ? (
+                        <div className="mt-2 mb-0.5 px-2 text-xs font-medium text-zinc-500">{t(item.group!)}</div>
+                      ) : null}
+                      {renderItem(item, true)}
+                    </Fragment>
+                  )
+                })}
+              </div>
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
+  )
+
+  // where that menu is hidden (a phone, or folded away) the page offers the
+  // rest of its card itself
+  const settingsPicker = !kiosk && cardPages.length > 1 ? (
+    <select
+      value={pageItem!.to}
+      onChange={(e) => navigate(e.target.value)}
+      aria-label={t("Settings page")}
+      className={cn(
+        "mb-4 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm sm:w-72 print:hidden",
+        !menuCollapsed && "min-[900px]:hidden",
+      )}
+    >
+      {cardPages.map((i) => <option key={i.to} value={i.to}>{t(i.label)}</option>)}
+    </select>
+  ) : null
+
+  const navGroups = currentApp?.id === SETTINGS_APP ? settingsMenu() : (() => {
     const groups: { label?: string; items: typeof items }[] = []
     for (const item of items) {
       const g = item.group
@@ -1082,12 +1155,12 @@ export default function AppShell() {
     return groups.map((g, gi) => (
       <div key={g.label ?? `ungrouped-${gi}`} className={gi > 0 ? "mt-3" : undefined}>
         {/* the module's name already heads the first group */}
-        {g.label && (gi > 0 || currentApp?.id === SETTINGS_APP) ? (
+        {g.label && gi > 0 ? (
           <div className="mb-1 px-2 text-xs font-medium text-zinc-500">
             {t(g.label)}
           </div>
         ) : null}
-        <div className="space-y-0.5">{g.items.map(renderItem)}</div>
+        <div className="space-y-0.5">{g.items.map((item) => renderItem(item))}</div>
       </div>
     ))
   })()
@@ -1110,7 +1183,11 @@ export default function AppShell() {
   const navAppLabel = (drawer = false) => currentApp && menuReady ? (
     <div className="mb-2 flex min-h-7 items-center gap-2 ps-2">
       <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-zinc-900">
-        {t(currentApp.name)}
+        {currentApp.home ? (
+          <Link to={currentApp.home} className="hover:text-brand-700">{t(currentApp.name)}</Link>
+        ) : (
+          t(currentApp.name)
+        )}
       </span>
       {!drawer ? (
         <button
@@ -1331,6 +1408,7 @@ export default function AppShell() {
               : cn("w-full max-w-none px-4 pb-6 lg:px-6", kiosk ? "pt-6" : "pt-2")
           }
         >
+          {settingsPicker}
           <ErrorBoundary>
           <Outlet context={shell} />
           </ErrorBoundary>

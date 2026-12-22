@@ -5,7 +5,25 @@ side bar). Each part of Kamra has its own page, and each page says who may
 change it. Every change is checked against its limits and written to the
 **Activity Log** with the old and new values.
 
-![The settings hub: pages grouped as Property, Modules, Access, Integrations and You](/img/settings/hub.png)
+Settings opens on eight cards. Click one to open its first page; the side
+menu then lists the rest of that card's pages. On a phone, pick them from
+the list at the top of the page.
+
+| Card | What's in it |
+| --- | --- |
+| **Property** | General settings, stay policies, privacy, front desk settings, finishing setup |
+| **Rooms and rates** | Floors, room types, rooms, room assets, cleaning checklists, rate plans, seasons, packages, meal plans |
+| **Team** | Staff and access, roles and permissions |
+| **Guests and messages** | Guest requests, message channels, the email inbox |
+| **Money** | Finance settings, payments, transaction and reason codes, tax ID checks and e-invoicing |
+| **Modules** | Switching modules on or off, and the F&B and Events set-up |
+| **Connections** | Marketplace, OTA room mappings, travel agents, AI, webhooks and the booking engine |
+| **Account** | Languages, appearance, importing data, adding a property, system health |
+
+You see only the cards you have pages in. Above them, **Property type**
+shows whether your team gets the Rental, Hotel or Resort menu. It follows
+the **Property kind** (Hotel or Short Term Rental) and the modules you run:
+a hotel with F&B or Events gets the Resort menu.
 
 ## Find a setting
 
