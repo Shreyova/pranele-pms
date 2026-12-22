@@ -217,13 +217,13 @@ Only confirmed and checked-in bookings can be changed.
 
 ## Move a stay on the tape chart
 
-**Front Desk → Tape Chart** shows rooms down the side and dates across the
+**Front desk → Room plan** (the tape chart) shows rooms down the side and dates across the
 top, with each stay as a bar. Use it to see who is in which room and to
 move stays around.
 
 Pick how many days you see with the buttons at the top: **Day**,
 **Week**, **10 days**, **14 days** or **Month** (30 days), or **Hourly**
-for one day hour by hour. Kamra remembers your choice on this device.
+for one day hour by hour. **Today** brings you back to today. Kamra remembers your choice on this device.
 
 To book a free room, click an empty cell on today or a later date and
 pick **New booking**. It opens with that room type, room and date filled
@@ -281,7 +281,7 @@ check the price and click **Move to** the room.
 
 ![The tape chart with the view buttons Day to Hourly and the Waiting for a room list open: two stays with no room and an enquiry hold](/img/reservations/tape-waiting.png)
 
-Click **Waiting for a room** at the top of the tape chart. A list opens
+Click **Waiting** at the top of the tape chart. A list opens
 beside the chart with every stay in the dates you see that still needs
 the desk:
 
@@ -300,12 +300,17 @@ What else is on the tape chart:
 
 - The **Position** row shows rooms sold out of rooms available each day.
   ▲ means a demand premium is on; OB means the day is overbooked.
-- A dot on each bar marks VIP, corporate, group or OTA stays; a lock marks
-  a room held by a room block.
+- The colour of a bar says how the stay stands: blue is confirmed, green is
+  in house, dashed amber is not confirmed yet, violet is a VIP (with a star)
+  or a group, and red is a changeover conflict. A tick on a violet bar means
+  the guest is in house. Point at a bar to see where the booking came from.
+  A grey bar with a lock is a room out of sale.
+- The dot before a room number is its housekeeping state: green is clean,
+  red is dirty, grey is out of order. The blue line marks today.
 - When an arrival is due before the previous guest's departure time, the
   chart flags a changeover conflict.
 - **Hourly** shows today hour by hour, for day-use stays.
-- **Auto-assign arrivals** suggests a room for each arrival without one,
+- **Auto-assign** suggests a room for each arrival without one,
   matched to type and preferences. **Review** marks a choice worth a second
   look; **Assign** places them all.
 

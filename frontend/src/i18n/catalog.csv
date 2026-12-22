@@ -7656,6 +7656,13 @@ Rental,Rental,تأجير,Alquiler,Aluguel,租赁,AppShell.tsx,,translated
 Resort,Resort,منتجع,Resort,Resort,度假村,AppShell.tsx,,translated
 Room blocks,Room blocks,حجب الغرف,Bloqueos de habitaciones,Bloqueio de Quartos,封房,,,translated
 Room plan,Room plan,مخطط الغرف,Plano de habitaciones,Mapa de quartos,房态图,screens/TapeChart.tsx,,translated
+Not confirmed,Not confirmed,غير مؤكد,Sin confirmar,Não confirmada,未确认,,,translated
+VIP or group,VIP or group,VIP أو مجموعة,VIP o grupo,VIP ou grupo,贵宾或团队,,,translated
+Changeover conflict,Changeover conflict,تعارض في التبديل,Conflicto de cambio,Conflito de troca,换房冲突,,,translated
+Out of sale,Out of sale,خارج البيع,Fuera de venta,Fora de venda,停售,,,translated
+Auto-assign,Auto-assign,تعيين تلقائي,Asignar solo,Atribuir auto,自动分配,,,translated
+Waiting ({n}),Waiting ({n}),في الانتظار ({n}),En espera ({n}),Em espera ({n}),等待中 ({n}),,n,translated
+"Click a stay to open it, or drag it to another room or date.","Click a stay to open it, or drag it to another room or date.",انقر على إقامة لفتحها، أو اسحبها إلى غرفة أو تاريخ آخر.,"Haz clic en una estancia para abrirla, o arrástrala a otra habitación o fecha.",Clique em uma estadia para abri-la ou arraste-a para outro quarto ou data.,点击住宿可打开，或拖到其他房间或日期。,,,translated
 "Search guests, rooms, bookings or type a command","Search guests, rooms, bookings or type a command",ابحث عن الضيوف أو الغرف أو الحجوزات أو اكتب أمرًا,"Busque huéspedes, habitaciones, reservas o escriba un comando","Busque hóspedes, quartos, reservas ou digite um comando",搜索客人、房间、预订或输入命令,AppShell.tsx,,translated
 "Search guests, units, bookings or type a command","Search guests, units, bookings or type a command",ابحث عن الضيوف أو الوحدات أو الحجوزات أو اكتب أمرًا,"Busque huéspedes, unidades, reservas o escriba un comando","Busque hóspedes, unidades, reservas ou digite um comando",搜索客人、单元、预订或输入命令,AppShell.tsx,,translated
 Till sessions,Till sessions,جلسات الصندوق,Sesiones de caja,Sessões de caixa,收银班次,,,translated
