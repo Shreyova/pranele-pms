@@ -18,3 +18,11 @@ export function timeChoices(current?: string | null, stepMinutes = 30): string[]
   }
   return out
 }
+
+/** A guest's arrival time for the screen: "14:30" the way the language writes
+ *  the time (2:30 PM), anything else ("after dinner") as they said it. */
+export function arrivalTime(eta: string, locale?: string | string[]): string {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/.exec(eta.trim())
+  if (!m) return eta.trim()
+  return new Date(2000, 0, 1, +m[1], +m[2]).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
+}

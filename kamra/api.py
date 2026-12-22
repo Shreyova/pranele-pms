@@ -5788,6 +5788,7 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 		"special_requests", "channel", "precheckin_status", "eta",
 		"precheckin_token", "booked_by_name", "booked_by_phone",
 		"booker_relation", "contact_preference", "company",
+		"guest", "group_booking", "late_arrival", "planned_check_in_time",
 	]
 
 	arrivals = frappe.get_all(
@@ -5807,7 +5808,14 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 	all_rows = arrivals + departures + in_house
 	money = _stay_balances([r.name for r in all_rows])
 	link = _sends_precheckin_link()
+	vips = set(frappe.get_all(
+		"Guest", filters={"name": ("in", list({r.guest for r in all_rows if r.guest})), "vip": 1},
+		pluck="name")) if all_rows else set()
 	for r in all_rows:
+		r["vip"] = 1 if r.pop("guest", None) in vips else 0
+		# a day-use slot has a start; other guests may have told us a time
+		planned = r.pop("planned_check_in_time", None)
+		r["eta"] = r.eta or hhmm(planned)
 		if not link:
 			r["precheckin_token"] = None
 		m = money.get(r.name) or {}

@@ -10,7 +10,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { timeChoices } = mod
+const { timeChoices, arrivalTime } = mod
 
 const day = timeChoices()
 assert.equal(day.length, 48, "every half hour of the day")
@@ -23,4 +23,12 @@ assert.equal(odd[odd.indexOf("12:15") - 1], "12:00", "and listed in order")
 assert.equal(timeChoices("14:00:00").length, 48, "a server time with seconds is not added twice")
 assert.equal(timeChoices("not a time").length, 48, "junk is not offered")
 assert.equal(timeChoices("", 60).length, 24, "a coarser step")
+
+const at = (eta, locale = "en-US") => arrivalTime(eta, locale).replace(/\s/g, " ")
+assert.equal(at("14:30"), "2:30 PM", "a clock time, as the language writes it")
+assert.equal(at("14:30:00"), "2:30 PM", "a server time with seconds")
+assert.equal(at("9:05"), "9:05 AM", "no leading zero")
+assert.equal(at("14:30", "de-DE"), "14:30", "a 24-hour language")
+assert.equal(at(" after dinner "), "after dinner", "words stay as the guest said them")
+assert.equal(at("25:00"), "25:00", "not a time of day")
 console.log("time-choices: ok")

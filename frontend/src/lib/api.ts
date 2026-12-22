@@ -442,6 +442,9 @@ export interface ReservationRow {
   booker_relation: string | null
   contact_preference: "Guest" | "Booker" | "Both" | null
   company: string | null
+  group_booking: string | null
+  late_arrival: 0 | 1
+  vip: 0 | 1
   paid_total: number
   balance_due: number
 }
