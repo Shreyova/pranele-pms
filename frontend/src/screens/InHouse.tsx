@@ -13,6 +13,7 @@ import CheckOutDialog from "../components/CheckOutDialog"
 import type { ShellContext } from "../AppShell"
 import { cn } from "../lib/utils"
 import { shiftDate } from "../lib/stay"
+import { arrivalTime } from "../lib/timeChoices"
 import { cur, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
@@ -51,6 +52,25 @@ const money = (n: number) =>
 const stayDates = (from: string, to: string) =>
   new Intl.DateTimeFormat(uiDateLocale(undefined), { day: "numeric", month: "short" })
     .formatRange(new Date(from + "T00:00:00"), new Date(to + "T00:00:00"))
+
+/** What the desk should know first about someone due in. */
+function ArrivalStatus({ row }: { row: ReservationRow }) {
+  const { t } = useT()
+  if (row.vip) return <Badge tone="indigo">{t("VIP")}</Badge>
+  if (row.group_booking) return <Badge tone="brand">{t("Group")}</Badge>
+  return <Badge tone="sky">{t(row.status)}</Badge>
+}
+
+/** When they are due: the time they gave, marked when flagged late, with the
+ *  day when the list covers several. "" when there is nothing to say. */
+const expected = (row: ReservationRow, date: string) =>
+  [
+    row.check_in_date !== date
+      ? new Date(row.check_in_date + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), { day: "numeric", month: "short" })
+      : "",
+    row.late_arrival ? translate("Late") : "",
+    row.eta ? arrivalTime(row.eta, uiDateLocale(undefined)) : "",
+  ].filter(Boolean).join(" · ")
 
 function Balance({ row, quiet }: { row: ReservationRow; quiet?: boolean }) {
   const { t } = useT()
@@ -339,14 +359,15 @@ export default function InHouse() {
                 <Avatar name={row.guest_name} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-zinc-900">{row.guest_name}</div>
-                  <div className="truncate text-xs text-zinc-500">
+                  <div className="text-xs text-zinc-500">
                     {row.room ? t("Room {room}", { room: row.room.split("-").pop() ?? "" }) : t("Unassigned")}
                     {" · "}
                     {t("{n} ad", { n: row.adults })}
                     {row.children ? translate(" + {v0} ch", { v0: String(row.children) }) : ""}
-                    {row.eta && translate(" · ETA {v0}", { v0: String(row.eta) })}
+                    {tab === "arrivals" && expected(row, date) ? ` · ${expected(row, date)}` : ""}
                   </div>
-                  <div className="mt-0.5 text-xs empty:hidden">
+                  <div className="mt-0.5 flex items-center gap-2 text-xs empty:hidden">
+                    {tab === "arrivals" ? <ArrivalStatus row={row} /> : null}
                     <Balance row={row} quiet />
                   </div>
                 </div>
@@ -356,7 +377,9 @@ export default function InHouse() {
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto sm:block">
+          {/* with little room (Details open on a small laptop) the amount gives way,
+              not the button: Details shows it */}
+          <div className="@container hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-100 text-start text-xs font-medium uppercase tracking-wider text-zinc-400">
@@ -370,8 +393,15 @@ export default function InHouse() {
                   </th>
                   <th className="px-4 py-2.5">{t("Guest")}</th>
                   <th className="px-3 py-2.5">{t("Room")}</th>
-                  <th className="hidden px-3 py-2.5 sm:table-cell">{t("Stay")}</th>
-                  <th className="px-3 py-2.5 text-right">{t("Due")}</th>
+                  {tab === "arrivals" ? (
+                    <>
+                      <th className="px-3 py-2.5">{t("Status")}</th>
+                      <th className="px-3 py-2.5">{t("Expected")}</th>
+                    </>
+                  ) : (
+                    <th className="px-3 py-2.5">{t("Stay")}</th>
+                  )}
+                  <th className="hidden px-3 py-2.5 text-right @2xl:table-cell">{t("Due")}</th>
                   <th className="px-4 py-2.5 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
@@ -397,7 +427,7 @@ export default function InHouse() {
                           <div className="text-xs text-zinc-500">
                             {tn(row.adults, "{n} adult", "{n} adults")}
                             {row.children ? " + " + tn(row.children, "{n} child", "{n} children") : ""}
-                            {row.eta && translate(" · ETA {v0}", { v0: String(row.eta) })}
+                            {tab === "arrivals" ? " · " + tn(row.nights, "{n} night", "{n} nights") : ""}
                           </div>
                         </div>
                       </div>
@@ -405,11 +435,20 @@ export default function InHouse() {
                     <td className="px-3 py-2.5 tabular-nums">
                       {row.room ? row.room.split("-").pop() : <span className="text-zinc-400">{t("Unassigned")}</span>}
                     </td>
-                    <td className="hidden whitespace-nowrap px-3 py-2.5 text-zinc-600 sm:table-cell">
-                      {stayDates(row.check_in_date, row.check_out_date)}
-                      <span className="text-zinc-400"> · {tn(row.nights, "{n} night", "{n} nights")}</span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
+                    {tab === "arrivals" ? (
+                      <>
+                        <td className="px-3 py-2.5"><ArrivalStatus row={row} /></td>
+                        <td className="px-3 py-2.5 text-zinc-600">
+                          {expected(row, date) || <span className="text-zinc-400">-</span>}
+                        </td>
+                      </>
+                    ) : (
+                      <td className="whitespace-nowrap px-3 py-2.5 text-zinc-600">
+                        {stayDates(row.check_in_date, row.check_out_date)}
+                        <span className="hidden text-zinc-400 @2xl:inline"> · {tn(row.nights, "{n} night", "{n} nights")}</span>
+                      </td>
+                    )}
+                    <td className="hidden px-3 py-2.5 text-right @2xl:table-cell">
                       <Balance row={row} />
                     </td>
                     <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
