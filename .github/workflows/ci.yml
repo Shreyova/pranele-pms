@@ -297,7 +297,10 @@ jobs:
           assert os.path.exists(frappe.get_app_path("kamra","public","frontend","index.html")), "built SPA not shipped"
           assert os.path.exists(frappe.get_app_path("kamra","www","kamra.py")), "SPA boot page missing"
           rules = str(frappe.get_hooks("website_route_rules"))
-          assert "/kamra/<path:app_path>" in rules, "/kamra route rule missing"
+          assert "/pranele/<path:app_path>" in rules, "/pranele route rule missing"
+          # old /kamra links and bookmarks still have to reach the app
+          redirects = {r["source"]: r["target"] for r in frappe.get_hooks("website_redirects")}
+          assert redirects.get(r"/kamra/(.*)") == r"/pranele/\1", "/kamra redirect missing"
           print("FRESH-INSTALL CHECKS PASSED")
           PY
           printf 'exec(open("/tmp/fresh_check.py").read())\nexit\n' \
