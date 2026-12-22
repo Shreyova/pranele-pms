@@ -3,19 +3,25 @@ import { useOutletContext, useSearchParams } from "react-router-dom"
 import type { ShellContext } from "../AppShell"
 import { ResourceScreen } from "../components/ResourceScreen"
 import { useBulkAssign } from "../components/BulkAssign"
+import TurnoversToday from "../components/TurnoversToday"
+import { PageTitle } from "../components/ui/page-title"
 import { call, getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
+import { useT } from "../lib/i18n"
 import type { Row } from "../lib/resource"
 import { housekeepingConfig } from "./configs"
 
 /** Housekeeping tasks: the generic list, plus "Assign to" for the ticked
  *  tasks through the supervisor's own hand-over (hk_assign_task).
+ *  A rental sees today's turnovers above the list.
  *  ?mine=1 ("My tasks" in the menu) lists only the ones given to you. */
 export default function HousekeepingTasks() {
   const { allowed, userId } = useAuth()
-  const { mode } = useOutletContext<ShellContext>()
+  const { t } = useT()
+  const { mode, refreshKey } = useOutletContext<ShellContext>()
   const [params] = useSearchParams()
   const mine = params.get("mine") === "1" && !!userId
+  const rental = mode === "rental" && !mine
   const reload = useRef<() => void>(() => {})
   const assign = useBulkAssign<Row>({
     people: () =>
@@ -28,6 +34,12 @@ export default function HousekeepingTasks() {
   })
   return (
     <>
+      {rental ? (
+        <>
+          <PageTitle>{t("Turnovers")}</PageTitle>
+          <TurnoversToday refreshKey={refreshKey} onChanged={() => reload.current()} />
+        </>
+      ) : null}
       <ResourceScreen
         key={mine ? "mine" : "all"}
         config={
@@ -38,9 +50,7 @@ export default function HousekeepingTasks() {
                 description: "Cleaning and inspections assigned to you.",
                 fixedFilters: [["assigned_to_user", "=", userId]],
               }
-            : mode === "rental"
-              ? { ...housekeepingConfig, title: "Turnovers" }
-              : housekeepingConfig
+            : housekeepingConfig
         }
         bulkActions={(load) => {
           reload.current = load

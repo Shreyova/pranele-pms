@@ -37,6 +37,7 @@
     "room-plan:check": "node scripts/room-plan-check.mjs",
     "room-board:check": "node scripts/room-board-check.mjs",
     "settings-cards:check": "node scripts/settings-cards-check.mjs",
+    "turnovers:check": "node scripts/turnovers-check.mjs",
     "rooms-ready:check": "node scripts/rooms-ready-check.mjs",
     "icons": "node scripts/icons.mjs",
     "pos-prices:check": "node scripts/pos-prices-check.mjs",

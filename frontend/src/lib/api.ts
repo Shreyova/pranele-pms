@@ -2014,6 +2014,9 @@ export const checkOut = (reservation: string) =>
 export const setHousekeepingStatus = (room: string, status: string) =>
   call("kamra.api.set_housekeeping_status", { room, status })
 
+export const hkUpdateTask = (task: string, status: "In Progress" | "Done" | "Verified") =>
+  call("kamra.api.hk_update_task", { task, status })
+
 export interface ReservationDetail {
   name: string
   /** set when the stay is one room of a group booking */

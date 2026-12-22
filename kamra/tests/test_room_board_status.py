@@ -98,3 +98,35 @@ class RoomBoardStatusTestCase(IntegrationTestCase):
 		self.assertTrue(rooms_board(self.property)["requires_inspection"])
 		self.assertTrue(room_board(self.property)["requires_inspection"])
 		self.assertTrue(room_detail(self.rooms[0])["requires_inspection"])
+
+	def test_the_board_times_a_turnover(self):
+		room = self.rooms[0]
+		frappe.db.set_value("Property", self.property,
+			{"checkin_time": "14:00:00", "checkout_time": "11:00:00"})
+		out = self.arrival(room, add_days(self.bd, -1))
+		frappe.db.set_value("Reservation", out,
+			{"status": "Checked In", "planned_check_out_time": "09:30:00"})
+		due = self.arrival(room, self.bd)
+		frappe.db.set_value("Reservation", due, "planned_check_in_time", "08:00:00")
+		board = rooms_board(self.property)
+		self.assertEqual((board["checkout_time"], board["checkin_time"]), ("11:00", "14:00"))
+		row = {r.name: r for r in board["rooms"]}[room]
+		self.assertEqual(row["stay"]["etd"], "09:30")
+		self.assertEqual(row["arrival"]["eta"], "08:00")
+		self.assertIsNone(row["turnover"])
+		# what the guest told the hotel beats the planned time
+		frappe.db.set_value("Reservation", due, "eta", "16:15")
+		row = {r.name: r for r in rooms_board(self.property)["rooms"]}[room]
+		self.assertEqual(row["arrival"]["eta"], "16:15")
+
+	def test_the_turnover_is_found_behind_another_open_task(self):
+		room = self.rooms[0]
+		def task(kind):
+			return frappe.get_doc({"doctype": "Housekeeping Task", "property": self.property,
+				"room": room, "task_type": kind, "status": "Pending"}).insert(
+				ignore_permissions=True).name
+		first, clean = task("Maintenance"), task("Checkout Clean")
+		row = {r.name: r for r in rooms_board(self.property)["rooms"]}[room]
+		self.assertEqual(row["task"]["name"], first)
+		self.assertEqual(row["turnover"]["name"], clean)
+		self.assertEqual(row["turnover"]["type"], "Checkout Clean")
