@@ -170,6 +170,10 @@ jobs:
         run: npm run checkout-sheet:check
         working-directory: frontend
 
+      - name: Check the room plan's rules
+        run: npm run room-plan:check
+        working-directory: frontend
+
   contract:
     # Fails a PR that breaks what connected apps rely on (MCP tools, REST
     # methods, scopes, webhooks). No bench: the contract is read from source.

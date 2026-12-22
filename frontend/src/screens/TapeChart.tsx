@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useOutletContext } from "react-router-dom"
 import type { ShellContext } from "../AppShell"
 import {
-  ArrowLeftRight, CalendarPlus, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, ExternalLink,
+  ArrowLeftRight, CalendarPlus, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, ExternalLink,
   Inbox, Lock, LogIn, LogOut, Sparkles, Star,
 } from "lucide-react"
 import { useAuth } from "../lib/auth"
@@ -19,11 +19,15 @@ import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
-import { HK_TEXT } from "../lib/hkTone"
+import { Avatar } from "../components/ui/avatar"
+import { PageTitle } from "../components/ui/page-title"
+import { HK_DOT, HK_TEXT } from "../lib/hkTone"
+import type { HkStatus } from "../lib/rooms"
+import { dayWidth, ROOM_COL, STAY_BAR, stayTone } from "../lib/roomPlan"
 import HoldCountdown, { holdLeftText } from "../components/HoldCountdown"
 
 
-/** The tape chart: rooms × dates, bookings as bars. Click a bar to open the
+/** The room plan: rooms × dates, bookings as bars. Click a bar to open the
  *  stay panel (move room, change dates, check in / out); with a mouse, drag a
  *  bar to another room or drag its ends to change dates (in the hourly view,
  *  a day-use bar's hours). Every change goes
@@ -75,36 +79,47 @@ interface TapeRoom {
   blocks?: TapeBlock[]
 }
 
-/** The room's label on the tape: Occupied once a guest is checked in,
- *  otherwise its housekeeping state (Clean, Dirty, Out of Order). */
-function RoomStatus({ room }: { room: { housekeeping_status: string; occupancy_status?: string } }) {
+/** The room at the start of its row: a dot for its housekeeping state, its
+ *  number, and in words whether a guest is in or the room needs work. */
+function RoomLabel({ room }: { room: { room_number: string; housekeeping_status: string; occupancy_status?: string } }) {
   const { t } = useT()
   const occupied = room.occupancy_status === "Occupied"
-  let tone = "text-zinc-400"
-  if (occupied) tone = "text-brand-700"
-  else if (room.housekeeping_status === "Dirty" || room.housekeeping_status === "Out of Order")
-    tone = HK_TEXT[room.housekeeping_status]
+  const hk = room.housekeeping_status as HkStatus
+  const needsWork = hk === "Dirty" || hk === "Out of Order"
   return (
-    <span className={cn("ms-1.5 align-middle text-xs font-medium uppercase", tone)}>
-      {occupied ? t("Occupied") : t(room.housekeeping_status)}
+    <span className="flex items-center gap-2" title={`${occupied ? `${t("Occupied")} · ` : ""}${t(hk)}`}>
+      <span className={cn("size-2 shrink-0 rounded-full", HK_DOT[hk] ?? "bg-zinc-400")} aria-hidden />
+      <span className="text-sm font-semibold text-zinc-900">{room.room_number}</span>
+      <span className={cn("truncate text-xs", needsWork && !occupied ? HK_TEXT[hk] : "text-zinc-500")}>
+        {occupied ? t("Occupied") : t(hk)}
+      </span>
     </span>
   )
 }
 
-/** Who is coming - a visible marker on the bar + a label for the tooltip. */
-function segment(b: TapeBooking): { label: string; dot: string; vip: boolean } {
-  if (b.vip) return { label: "VIP", dot: "bg-amber-300", vip: true }
-  if (b.booking_type === "Group" || b.group_booking)
-    return { label: "Group", dot: "bg-sky-200", vip: false }
-  if (b.booking_type === "Corporate" || b.company)
-    return { label: "Corporate", dot: "bg-violet-300", vip: false }
-  if (b.travel_agent)
-    return { label: "Travel agent", dot: "bg-teal-300", vip: false }
-  if (b.source === "OTA")
-    return { label: "OTA", dot: "bg-orange-300", vip: false }
-  if (b.source === "Walk-in")
-    return { label: "Walk-in", dot: "bg-zinc-300", vip: false }
-  return { label: b.source || "Direct", dot: "bg-white/70", vip: false }
+/** Who is coming, for the bar's tooltip. */
+function segment(b: TapeBooking): string {
+  if (b.vip) return "VIP"
+  if (b.booking_type === "Group" || b.group_booking) return "Group"
+  if (b.booking_type === "Corporate" || b.company) return "Corporate"
+  if (b.travel_agent) return "Travel agent"
+  return b.source || "Direct"
+}
+
+/** What every bar starts with: a star for a VIP, else the guest's initials,
+ *  and a tick once a VIP or group guest is in house (their bar keeps its
+ *  own colour). A narrow bar keeps its space for the name. */
+function BarLead({ b, narrow }: { b: TapeBooking; narrow?: boolean }) {
+  return (
+    <>
+      {b.vip
+        ? <Star className="size-3.5 shrink-0 fill-violet-500 text-violet-500 dark:fill-violet-300 dark:text-violet-300" aria-hidden />
+        : !narrow && <Avatar name={b.guest_name} className="size-5! bg-white/70! text-[10px]! text-current! dark:bg-white/15!" />}
+      {b.status === "Checked In" && stayTone(b) === "special" && (
+        <CircleCheck className="size-3.5 shrink-0 text-emerald-600" aria-hidden />
+      )}
+    </>
+  )
 }
 
 interface PositionCell {
@@ -232,6 +247,8 @@ interface Drag {
   /** dragged from the waiting list: only a drop on a room counts */
   fromList?: boolean
 }
+
+const isWeekend = (d: string) => [0, 6].includes(new Date(d).getDay())
 
 export default function TapeChart() {
   const { t, tn } = useT()
@@ -434,7 +451,16 @@ export default function TapeChart() {
   }
 
   // px per day: a short view gets wider days
-  const cellW = DAYS === 1 ? 320 : DAYS <= 7 ? 120 : DAYS <= 10 ? 88 : 64
+  // the dates fill the card, whatever is open beside it
+  const [space, setSpace] = useState(0)
+  const [chart, setChart] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!chart) return
+    const watch = new ResizeObserver(() => setSpace(chart.clientWidth))
+    watch.observe(chart)
+    return () => watch.disconnect()
+  }, [chart])
+  const cellW = dayWidth(space, DAYS)
 
   /* Drag (mouse / pen only; a tap or click opens the panel). Dropping on
      another room's row opens the room move dialog with that room picked;
@@ -571,10 +597,34 @@ export default function TapeChart() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold">{t("Room plan")}</h1>
+      <PageTitle>
+        {t("Room plan")}
+        <span className="ms-2 text-sm font-normal text-zinc-500">
+          {(parseDate(start) ?? new Date()).toLocaleDateString(uiDateLocale(moneyLocale()), { month: "long", year: "numeric" })}
+        </span>
+      </PageTitle>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 p-0.5 text-sm"
+          role="radiogroup" aria-label={t("Calendar view")}>
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              role="radio"
+              aria-checked={view === v.id}
+              onClick={() => setView(v.id)}
+              className={cn(
+                "rounded-md px-2 py-1 font-medium transition",
+                view === v.id
+                  ? "bg-brand-50 text-brand-700"
+                  : "text-zinc-500 hover:text-zinc-700",
+              )}
+            >
+              {t(v.label)}
+            </button>
+          ))}
+        </div>
         <select
-          className={cn(inputCls, "w-auto py-1.5")}
+          className={cn(inputCls, "h-9 w-auto! max-w-44 py-1.5")}
           value={rtFilter}
           onChange={(e) => setRtFilter(e.target.value)}
           aria-label={t("Filter by room type")}
@@ -586,48 +636,32 @@ export default function TapeChart() {
             </option>
           ))}
         </select>
-        <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 p-0.5 text-sm"
-          role="radiogroup" aria-label={t("Calendar view")}>
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              role="radio"
-              aria-checked={view === v.id}
-              onClick={() => setView(v.id)}
-              className={cn(
-                "rounded-md px-2.5 py-1 font-medium transition",
-                view === v.id
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-zinc-500 hover:text-zinc-700",
-              )}
-            >
-              {t(v.label)}
-            </button>
-          ))}
-        </div>
-        <Button variant="outline" disabled={allocBusy} onClick={suggestAlloc}>
+        <Button variant="outline" title={t("Auto-assign arrivals")} disabled={allocBusy} onClick={suggestAlloc}>
           <Sparkles className="size-4 text-brand-600" />
-          {allocBusy ? t("Thinking...") : t("Auto-assign arrivals")}
+          {allocBusy ? t("Thinking...") : t("Auto-assign")}
         </Button>
         {mode === "day" && (
-          <Button variant="outline" aria-expanded={listOpen}
+          <Button variant="outline" aria-expanded={listOpen} title={t("Waiting for a room")}
             className={cn(listOpen && "border-brand-600 bg-brand-50 text-brand-700")}
             onClick={() => {
               localStorage.setItem("kamra:tape-waiting", listOpen ? "0" : "1")
               setListOpen(!listOpen)
             }}>
             <Inbox className="size-4" aria-hidden />
-            {t("Waiting for a room ({n})", { n: waiting.length })}
+            {t("Waiting ({n})", { n: waiting.length })}
           </Button>
         )}
         <div className="ms-auto flex items-center gap-1">
-          <Button variant="outline" aria-label={t("Previous")}
+          {start !== todayIso() && (
+            <Button variant="outline" onClick={() => setStart(todayIso())}>{t("Today")}</Button>
+          )}
+          <Button variant="outline" aria-label={t("Previous")} className="px-2"
             onClick={() => setStart(shiftDate(start, -Math.min(DAYS, 7)) || todayIso())}>
             <ChevronLeft className="size-4 rtl:rotate-180" />
           </Button>
-          <input type="date" className={cn(inputCls, "w-40")} value={start}
+          <input type="date" className={cn(inputCls, "h-9 w-36! py-1.5")} value={start}
             onChange={(e) => setStart(e.target.value)} />
-          <Button variant="outline" aria-label={t("Next")}
+          <Button variant="outline" aria-label={t("Next")} className="px-2"
             onClick={() => setStart(shiftDate(start, Math.min(DAYS, 7)) || todayIso())}>
             <ChevronRight className="size-4 rtl:rotate-180" />
           </Button>
@@ -662,27 +696,28 @@ export default function TapeChart() {
 
       {mode === "day" && (
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-      <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
-        <div style={{ minWidth: 130 + DAYS * cellW }}>
+      <div ref={setChart} className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <div className="relative" style={{ width: ROOM_COL + DAYS * cellW }}>
           {/* header row */}
-          <div className="flex border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-500">
-            <div className="w-[130px] shrink-0 px-3 py-2">{t("Room")}</div>
+          <div className="flex border-b border-zinc-200 text-xs text-zinc-500">
+            <div style={{ width: ROOM_COL }} className="flex shrink-0 items-end px-3 py-2">{t("Room")}</div>
             {data?.dates.map((d) => {
               const day = new Date(d)
-              const weekend = day.getDay() === 0 || day.getDay() === 6
               return (
-                <div key={d} style={{ width: cellW }}
-                  className={cn("shrink-0 border-l border-zinc-100 px-1 py-2 text-center",
-                    weekend && "bg-brand-50 text-brand-700")}>
-                  {day.toLocaleDateString(uiDateLocale(moneyLocale()), { weekday: "short" })}{" "}
-                  <span className="font-semibold">{day.getDate()}</span>
+                <div key={d} style={{ width: cellW }} aria-current={d === todayIso() ? "date" : undefined}
+                  className={cn("shrink-0 border-s border-zinc-100 px-1 py-1.5 text-center",
+                    isWeekend(d) && "bg-zinc-50",
+                    d === todayIso() && "text-brand-700")}>
+                  <span className="block">{day.toLocaleDateString(uiDateLocale(moneyLocale()), { weekday: "short" })}</span>
+                  <span className={cn("block text-sm font-semibold",
+                    d === todayIso() ? "text-brand-700" : "text-zinc-800")}>{day.getDate()}</span>
                 </div>
               )
             })}
           </div>
           {/* house position: sold/capacity per day, demand premium, overbooking */}
           <div className="flex border-b border-zinc-200 bg-white text-xs">
-            <div className="w-[130px] shrink-0 px-3 py-1 font-medium uppercase tracking-wide text-zinc-400">
+            <div style={{ width: ROOM_COL }} className="shrink-0 px-3 py-1 text-zinc-500">
               {t("Position")}
             </div>
             {data?.position?.map((p) => (
@@ -693,16 +728,21 @@ export default function TapeChart() {
                   p.premium_pct ? t("demand premium +{premium}%", { premium: p.premium_pct }) : null,
                   p.min_rate ? t("hurdle {amount}", { amount: `${cur()}${p.min_rate.toLocaleString(moneyLocale())}` }) : null,
                 ].filter(Boolean).join(" · ")}
-                className={cn("shrink-0 border-l border-zinc-100 px-1 py-1 text-center tabular-nums",
+                className={cn("shrink-0 border-s border-zinc-100 px-1 py-1 text-center tabular-nums",
                   p.overbooked ? "bg-rose-50 font-bold text-rose-600"
                     : p.occupancy >= 80 ? "bg-emerald-50 font-semibold text-emerald-700"
-                      : p.occupancy >= 50 ? "text-amber-600" : "text-zinc-400")}>
+                      : p.occupancy >= 50 ? "text-amber-600" : "text-zinc-500")}>
                 {p.sold}/{p.capacity}
                 {p.premium_pct > 0 && <span className="ms-0.5 text-emerald-600">▲</span>}
                 {p.overbooked && translate(" OB")}
               </div>
             ))}
           </div>
+
+          {data && data.dates.indexOf(todayIso()) >= 0 && (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 w-0.5 bg-brand-500/60"
+              style={{ insetInlineStart: ROOM_COL + data.dates.indexOf(todayIso()) * cellW - 1 }} />
+          )}
 
           {data &&
             groups.map((g) => {
@@ -712,15 +752,14 @@ export default function TapeChart() {
                 <div key={g.key}>
                   <button
                     onClick={() => toggleGroup(g.label)}
-                    style={{ minWidth: 130 + DAYS * cellW }}
-                    className="flex w-full items-center gap-2 border-b border-zinc-200 bg-zinc-50/80 px-3 py-1.5 text-start text-xs font-semibold uppercase tracking-wide text-zinc-600 hover:bg-zinc-100"
+                    className="relative flex w-full items-center gap-2 border-b border-zinc-100 bg-zinc-50 px-3 py-1.5 text-start text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
                   >
                     <ChevronDown
                       className={cn("size-3.5 transition-transform", isCollapsed && "-rotate-90 rtl:rotate-90")}
                       aria-hidden
                     />
                     {translate(g.label)}
-                    <span className="font-normal normal-case tracking-normal text-zinc-400">
+                    <span className="font-normal text-zinc-500">
                       {t("{rooms} rooms · {booked} in use", {
                         rooms: g.rooms.length,
                         booked,
@@ -733,9 +772,8 @@ export default function TapeChart() {
                         className={cn("relative flex border-b border-zinc-100",
                           drag?.active && drag.room === room.name && drag.room !== drag.b.room &&
                             "bg-brand-50 outline-2 -outline-offset-2 outline-brand-600/40")}>
-                        <div className="w-[130px] shrink-0 px-3 py-2.5">
-                          <span className="text-sm font-semibold">{room.room_number}</span>
-                          <RoomStatus room={room} />
+                        <div style={{ width: ROOM_COL }} className="shrink-0 px-3 py-3">
+                          <RoomLabel room={room} />
                         </div>
                         {/* vacant cell: bars and blocks sit on top, so a click here is a free night */}
                         {data.dates.map((d) => (canBook || canBlock) && d >= todayIso() ? (
@@ -749,10 +787,10 @@ export default function TapeChart() {
                               }
                               setCellMenu({ x: ev.clientX, y: ev.clientY, room, date: d })
                             }}
-                            className="shrink-0 border-l border-zinc-100 hover:bg-brand-50" />
+                            className={cn("shrink-0 border-s border-zinc-100 hover:bg-brand-50", isWeekend(d) && "bg-zinc-50/70")} />
                         ) : (
                           <div key={d} style={{ width: cellW }}
-                            className="shrink-0 border-l border-zinc-100" />
+                            className={cn("shrink-0 border-s border-zinc-100", isWeekend(d) && "bg-zinc-50/70")} />
                         ))}
                         {/* held-out-of-sale bands (house use, VIP, maintenance) */}
                         {(room.blocks ?? []).map((k) => {
@@ -764,15 +802,13 @@ export default function TapeChart() {
                           return (
                             <div key={k.name}
                               style={{
-                                insetInlineStart: 130 + s * cellW + 2,
-                                width: (e - s) * cellW - 4,
-                                backgroundImage:
-                                  "repeating-linear-gradient(45deg, #d4d4d8 0 6px, #e4e4e7 6px 12px)",
+                                insetInlineStart: ROOM_COL + s * cellW + 3,
+                                width: (e - s) * cellW - 6,
                               }}
-                              className="absolute top-1.5 flex h-8 items-center gap-1 truncate rounded-md border border-zinc-300 px-1.5 text-start text-xs font-medium text-zinc-600"
+                              className="absolute top-1.5 flex h-8 items-center gap-1 truncate rounded-lg border border-zinc-300 bg-zinc-100 px-2 text-start text-xs font-medium text-zinc-600"
                               title={`${t(k.reason)}${k.note ? ` · ${k.note}` : ""} · ${k.from_date} → ${k.to_date}`}>
                               <Lock className="size-3 shrink-0" aria-hidden />
-                              <span className="truncate">{k.reason}</span>
+                              <span className="truncate">{t(k.reason)}{k.note ? ` · ${k.note}` : ""}</span>
                             </div>
                           )
                         })}
@@ -788,7 +824,6 @@ export default function TapeChart() {
                           const s = Math.max(0, s0)
                           const e = Math.min(DAYS, e0)
                           if (e <= 0 || s >= DAYS) return null
-                          const seg = segment(b)
                           const eta = hhmm(b.planned_check_in_time)
                           const etd = hhmm(b.planned_check_out_time)
                           const inConflict = data.conflicts?.some(
@@ -806,42 +841,35 @@ export default function TapeChart() {
                                 openBooking(b)
                               }}
                               style={{
-                                insetInlineStart: 130 + s * cellW + 2,
-                                width: Math.max(8, (e - s) * cellW - 4),
+                                insetInlineStart: ROOM_COL + s * cellW + 3,
+                                width: Math.max(8, (e - s) * cellW - 6),
                                 transform: roomDrop ? `translateY(${dd!.dy}px)` : undefined,
                               }}
                               className={cn(
-                                "group absolute top-1.5 flex h-8 cursor-pointer select-none items-center gap-1 truncate rounded-md px-1.5 text-start text-xs font-medium",
-                                b.status === "Checked In" ? "bg-brand-600 text-white hover:bg-brand-700 dark:hover:bg-blue-700"
-                                  : held ? "border-2 border-dashed border-amber-500 bg-amber-100 text-amber-900 hover:bg-amber-200"
-                                  : "border border-brand-300 bg-brand-100 text-brand-800 hover:bg-brand-200",
-                                inConflict && "ring-2 ring-rose-500 ring-offset-1",
+                                "group absolute top-1.5 flex h-8 cursor-pointer select-none items-center gap-1.5 truncate rounded-lg border px-1.5 text-start text-xs font-medium",
+                                STAY_BAR[stayTone(b, inConflict)],
                                 dd && "pointer-events-none z-20 cursor-grabbing opacity-90 shadow-lg ring-2 ring-white",
                               )}
-                              title={(`${b.guest_name} · ${t(seg.label)} · ${b.check_in_date}${eta ? ` ${eta}` : ""} → ${b.check_out_date}${etd ? ` ${etd}` : ""}` +
+                              title={(`${b.guest_name} · ${t(segment(b))} · ${t(b.status)} · ${b.check_in_date}${eta ? ` ${eta}` : ""} → ${b.check_out_date}${etd ? ` ${etd}` : ""}` +
                                 (held && b.hold_seconds_left != null ? ` · ${holdLeftText(b.hold_seconds_left)}` : "") +
                                 (inConflict ? ` · ${t("CHANGEOVER CONFLICT")}` : ""))}>
                               {/* drag handles: arrival (not once checked in) and departure */}
                               {resizable && b.status === "Confirmed" && s0 >= 0 && (
                                 <span aria-hidden data-handle="start"
                                   onPointerDown={(ev) => beginDrag(ev, b, "start")}
-                                  className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md group-hover:bg-white/30" />
+                                  className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md group-hover:bg-black/10 dark:group-hover:bg-white/20" />
                               )}
                               {resizable && e0 <= DAYS && (
                                 <span aria-hidden data-handle="end"
                                   onPointerDown={(ev) => beginDrag(ev, b, "end")}
-                                  className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md group-hover:bg-white/30" />
+                                  className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md group-hover:bg-black/10 dark:group-hover:bg-white/20" />
                               )}
-                              {seg.vip ? (
-                                <Star className="size-3 shrink-0 fill-amber-300 text-amber-300" aria-hidden />
-                              ) : (
-                                <span className={cn("size-2 shrink-0 rounded-full", seg.dot)} aria-hidden />
-                              )}
+                              <BarLead b={b} narrow={(e - s) * cellW < 100} />
                               <span className="truncate">
                                 {eta && <span className="me-1 font-normal opacity-75">{eta}</span>}
                                 {b.guest_name}
                               </span>
-                              {held && b.hold_seconds_left != null && (e - s) >= 2 ? (
+                              {held && b.hold_seconds_left != null && (e - s) * cellW >= 220 ? (
                                 <HoldCountdown key={b.hold_seconds_left} seconds={b.hold_seconds_left}
                                   className="ms-auto shrink-0 truncate font-normal" />
                               ) : etd && (e - s) >= 2 && (
@@ -904,33 +932,18 @@ export default function TapeChart() {
       )}
       </div>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-500">
+        {([["confirmed", "Confirmed"], ["in_house", "In house"], ["hold", "Not confirmed"],
+          ["special", "VIP or group"], ["problem", "Changeover conflict"]] as const).map(([tone, label]) => (
+          <span key={tone} className="flex items-center gap-1.5">
+            <span className={cn("h-3 w-5 rounded border", STAY_BAR[tone])} aria-hidden /> {t(label)}
+          </span>
+        ))}
         <span className="flex items-center gap-1.5">
-          <Badge tone="sky">{t("Confirmed")}</Badge>
-          <Badge tone="brand">{t("Checked in")}</Badge>
+          <Lock className="size-3" aria-hidden /> {t("Out of sale")}
         </span>
-        <span className="flex items-center gap-1">
-          <Star className="size-3 fill-amber-400 text-amber-400" /> {t("VIP")}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-violet-400" /> {t("Corporate")}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-sky-300" /> {t("Group")}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-orange-400" /> {t("OTA")}
-        </span>
-        <span className="flex items-center gap-1">
-          <Lock className="size-3 text-zinc-500" /> {t("Held (house use / VIP / maintenance)")}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="h-2.5 w-4 rounded-sm border border-dashed border-amber-500 bg-amber-100" /> {t("Enquiry hold, not confirmed")}
-        </span>
-        <span>
-          {mode === "day"
-            ? t("Click a bar to move the room, change dates, check in or check out. With a mouse, drag a bar to another room or drag its ends to change dates.")
-            : t("Click a bar to move the room, change dates, check in or check out.")}
+        <span className="ms-auto hidden lg:inline">
+          {t("Click a stay to open it, or drag it to another room or date.")}
         </span>
       </div>
 
@@ -1473,15 +1486,15 @@ function TapeHourly({
   }, [onHours, onMoveRoom])
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
-      <div style={{ minWidth: 130 + gridW }}>
-        <div className="flex border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-500">
-          <div className="w-[130px] shrink-0 px-3 py-2">{t("Room")}</div>
+    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <div style={{ minWidth: ROOM_COL + gridW }}>
+        <div className="flex border-b border-zinc-200 text-xs text-zinc-500">
+          <div style={{ width: ROOM_COL }} className="shrink-0 px-3 py-2">{t("Room")}</div>
           {hours.map((h) => (
             <div
               key={h}
               style={{ width: hourW }}
-              className="shrink-0 border-l border-zinc-100 px-1 py-2 text-center"
+              className="shrink-0 border-s border-zinc-100 px-1 py-2 text-center"
             >
               {String(h).padStart(2, "0")}:00
             </div>
@@ -1492,28 +1505,26 @@ function TapeHourly({
             className={cn("relative flex border-b border-zinc-100",
               drag?.active && drag.room === room.name && drag.room !== drag.b.room &&
                 "bg-brand-50 outline-2 -outline-offset-2 outline-brand-600/40")}>
-            <div className="w-[130px] shrink-0 px-3 py-3">
-              <span className="text-sm font-semibold">{room.room_number}</span>
-              <RoomStatus room={room} />
-              <span className="block text-xs uppercase text-zinc-400">
+            <div style={{ width: ROOM_COL }} className="shrink-0 px-3 py-2">
+              <RoomLabel room={room} />
+              <span className="mt-0.5 block truncate text-xs text-zinc-500">
                 {room.room_type_name}
               </span>
             </div>
             {hours.map((h) => (
-              <div key={h} style={{ width: hourW }} className="shrink-0 border-l border-zinc-100" />
+              <div key={h} style={{ width: hourW }} className="shrink-0 border-s border-zinc-100" />
             ))}
             {room.bookings.map((b) => {
-              const seg = segment(b)
               if (b.overnight) {
                 return (
                   <button
                     key={b.name}
                     onClick={() => onOpen(b)}
-                    style={{ insetInlineStart: 130, width: gridW }}
-                    className="absolute top-2 flex h-9 items-center gap-1 rounded-md bg-zinc-200/70 px-2 text-start text-xs font-medium text-zinc-600 hover:bg-zinc-300/70"
+                    style={{ insetInlineStart: ROOM_COL, width: gridW }}
+                    className="absolute top-2 flex h-9 items-center gap-1 rounded-lg bg-zinc-100 px-2 text-start text-xs font-medium text-zinc-600 hover:bg-zinc-200"
                     title={(`${b.guest_name} · ${t("overnight stay")}`)}
                   >
-                    {seg.vip && <Star className="size-3 fill-amber-400 text-amber-400" />}
+                    {!!b.vip && <Star className="size-3 fill-violet-500 text-violet-500" aria-hidden />}
                     <span className="truncate">{b.guest_name} · {t("staying over")}</span>
                   </button>
                 )
@@ -1534,13 +1545,13 @@ function TapeHourly({
                     onOpen(b)
                   }}
                   style={{
-                    insetInlineStart: 130 + left(h.from) + 2,
+                    insetInlineStart: ROOM_COL + left(h.from) + 2,
                     width: width(h.from, h.to) - 4,
                     transform: roomDrop ? `translateY(${dd!.dy}px)` : undefined,
                   }}
                   className={cn(
-                    "group absolute top-2 flex h-9 cursor-pointer select-none items-center gap-1 truncate rounded-md px-1.5 text-start text-xs font-medium",
-                    b.status === "Checked In" ? "bg-brand-600 text-white hover:bg-brand-700 dark:hover:bg-blue-700" : "border border-brand-300 bg-brand-100 text-brand-800 hover:bg-brand-200",
+                    "group absolute top-2 flex h-9 cursor-pointer select-none items-center gap-1.5 truncate rounded-lg border px-1.5 text-start text-xs font-medium",
+                    STAY_BAR[stayTone(b)],
                     dd && "pointer-events-none z-20 cursor-grabbing opacity-90 shadow-lg ring-2 ring-white",
                   )}
                   title={translate("{v0} · {v1}-{v2} · day use", { v0: String(b.guest_name), v1: from, v2: to })}
@@ -1549,16 +1560,12 @@ function TapeHourly({
                   {b.status === "Confirmed" && (
                     <span aria-hidden data-handle="start"
                       onPointerDown={(ev) => beginDrag(ev, b, "start")}
-                      className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md group-hover:bg-white/30" />
+                      className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md group-hover:bg-black/10 dark:group-hover:bg-white/20" />
                   )}
                   <span aria-hidden data-handle="end"
                     onPointerDown={(ev) => beginDrag(ev, b, "end")}
-                    className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md group-hover:bg-white/30" />
-                  {seg.vip ? (
-                    <Star className="size-3 shrink-0 fill-amber-300 text-amber-300" />
-                  ) : (
-                    <span className={cn("size-2 shrink-0 rounded-full", seg.dot)} />
-                  )}
+                    className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md group-hover:bg-black/10 dark:group-hover:bg-white/20" />
+                  <BarLead b={b} />
                   <span className="truncate">
                     {b.guest_name} · {from}-{to}
                   </span>
