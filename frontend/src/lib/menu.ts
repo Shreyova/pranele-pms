@@ -93,6 +93,6 @@ export function menuItems(items: AppNavItem[], current?: AppNavItem): AppNavItem
   return shown.length ? shown : items.slice(0, 1)
 }
 
-/** Where a click on a module goes: its first listed page. */
+/** Where a click on a module goes: its own home, else its first listed page. */
 export const firstPage = (app: AppDef) =>
-  (app.items.find((i) => i.to && !i.tucked) ?? app.items.find((i) => i.to))?.to
+  app.home ?? (app.items.find((i) => i.to && !i.tucked) ?? app.items.find((i) => i.to))?.to

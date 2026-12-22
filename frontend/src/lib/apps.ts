@@ -11,6 +11,8 @@
 
 import {
   Activity,
+  Mail,
+  Palette,
   BadgePercent,
   Bot,
   CreditCard,
@@ -96,6 +98,7 @@ import { useEffect, useState } from "react"
 
 import { call } from "./api"
 import { locale } from "./money"
+import { HIDE_KAMRA_OFFERS } from "./forkFlags"
 import { NON_INDIA_PAGES, indiaOnly } from "./indiaOnly"
 
 import { hasPerm, type Can } from "./can"
@@ -227,6 +230,10 @@ export const APP_GATES: AppGate[] = [
 /** How the menu is laid out for a property - see propertyMode in menu.ts. */
 export type PropertyMode = "rental" | "hotel" | "resort"
 
+/** The eight parts of Settings - see lib/settingsCards.ts. */
+export type SettingsCardId =
+  | "property" | "rooms" | "team" | "guests" | "money" | "modules" | "connections" | "account"
+
 /** One more way to reach an item: through another gate, with its own gate. */
 export interface NavAccess {
   app: string
@@ -249,6 +256,8 @@ export interface AppNavItem {
   also?: NavAccess[]
   /** Sub-menu heading within a module (e.g. Cashier / Billing / Books). */
   group?: string
+  /** The Settings card (lib/settingsCards.ts) this page is under. */
+  card?: SettingsCardId
   /** Other words search (Ctrl/Cmd+K) finds this page by. */
   keywords?: string[]
   /** Drawn as a highlighted entry in the sidebar (Kamra Agent). */
@@ -263,8 +272,9 @@ export interface AppNavItem {
   /** Set by menuApps (lib/menu.ts): not listed for this property. */
   tucked?: boolean
   /** Listed only where the property has it, as the Settings hub lists
-   *  the page: "verify" with Kamra Verify on, "zatca" in Saudi Arabia. */
-  when?: "verify" | "zatca"
+   *  the page: "verify" with Kamra Verify on, "zatca" in Saudi Arabia,
+   *  "usage" where Kamra's own offers show. */
+  when?: "verify" | "zatca" | "usage"
 }
 
 export interface AppDef {
@@ -278,6 +288,8 @@ export interface AppDef {
   gate: string
   /** The kinds of property with this module on the rail (default: all). */
   modes?: PropertyMode[]
+  /** where a click on the module goes, when that is not its first page */
+  home?: string
   items: AppNavItem[]
   /** extra route prefixes that belong to this module (detail pages etc.) */
   extraPrefixes?: string[]
@@ -594,127 +606,124 @@ export const APPS: AppDef[] = [
     // its pages and everything under them open here, whichever module you
     // came from; every settings page belongs here
     claims: true,
+    home: "/settings",
     extraPrefixes: ["/settings", "/booking-settings", "/menu"],
     items: [
-      // General - the hub's property pages; each admin-only page keeps the
-      // hub's own rule (Hotel Admin, System Manager, Administrator)
-      { to: "/settings/general", label: "General settings", icon: SettingsIcon, group: "General" },
-      // the hub shows Stay policies to its editors: admins and Revenue Managers
-      { to: "/settings/policies", label: "Stay policies", icon: ScrollText, group: "General",
+      // Property
+      { to: "/settings/general", label: "General settings", icon: SettingsIcon, group: "Property", card: "property" },
+      { to: "/settings/policies", label: "Stay policies", icon: ScrollText, group: "Property", card: "property",
         roles: ADMIN_ROLES, also: [{ app: "revenue", roles: ["Revenue Manager"] }] },
-      { to: "/settings/privacy", label: "Privacy & data", icon: ShieldCheck, group: "General",
+      { to: "/settings/privacy", label: "Privacy & data", icon: ShieldCheck, group: "Property", card: "property",
         roles: ADMIN_ROLES },
-      { to: "/settings/languages", label: "Languages", icon: Languages, group: "General",
-        roles: ADMIN_ROLES },
-      { to: "/settings/usage", label: "Usage reporting", icon: Activity, group: "General",
-        roles: ADMIN_ROLES },
-      { to: "/finish-setup", label: "Finish setup", icon: ListChecks, group: "General",
-        keywords: ["onboarding", "checklist", "getting started", "setup wizard"] },
-      { to: "/go-live", label: "Go-live Import", icon: FileUp, group: "General",
-        keywords: ["Data import", "Import", "Migrate"] },
-      { to: "/setup", label: "New Property", icon: Plus, group: "General",
-        roles: ["System Manager", "Administrator"] },
-      // Access
-      { to: "/settings/staff", label: "Staff & Access", icon: UserCog, group: "Access" },
-      { to: "/settings/modules", label: "Modules", icon: ToggleRight, group: "Access",
-        roles: ADMIN_ROLES },
-      { to: "/settings/claude", label: "AI access (MCP)", icon: LayoutGrid, group: "Access",
-        roles: ADMIN_ROLES },
-      // Integrations
-      { to: "/settings/payments", label: "Payments", icon: CreditCard, group: "Integrations",
-        roles: ADMIN_ROLES },
-      { to: "/settings/ai", label: "AI assistant", icon: Bot, group: "Integrations",
-        roles: ADMIN_ROLES },
-      { to: "/settings/webhooks", label: "Webhooks", icon: Webhook, group: "Integrations",
-        roles: ADMIN_ROLES },
-      { to: "/settings/verify", label: "Kamra Verify", icon: FileCheck2, group: "Integrations",
-        roles: ADMIN_ROLES, when: "verify" },
-      { to: "/settings/zatca", label: "ZATCA e-invoicing", icon: FileCheck2, group: "Integrations",
-        roles: ADMIN_ROLES, when: "zatca" },
-      { to: "/marketplace", label: "Marketplace", icon: Store, group: "Integrations" },
-      { to: "/developers", label: "Developers", icon: Code2, group: "Integrations",
-        roles: ["System Manager", "Administrator"] },
-      // Front desk
-      { to: "/settings/front-desk", label: "Front desk settings", icon: SettingsIcon, group: "Front desk",
+      { to: "/settings/front-desk", label: "Front desk settings", icon: SettingsIcon, group: "Property", card: "property",
         app: "front-desk", roles: ADMIN_ROLES },
-      // Guests and messaging (the Operations gate)
-      { to: "/channels", label: "Channels", icon: PhoneCall, group: "Guests and messaging",
-        app: "operations", roles: ADMIN_ROLES },
-      { to: "/settings/operations", label: "Guest requests", icon: SettingsIcon,
-        group: "Guests and messaging", app: "operations", roles: ADMIN_ROLES },
-      // Rooms and housekeeping - the setup trio, in the order you set a property up
-      { to: "/floors", label: "Floors", icon: Layers, group: "Rooms and housekeeping",
+      { to: "/finish-setup", label: "Finish setup", icon: ListChecks, group: "Property", card: "property",
+        keywords: ["onboarding", "checklist", "getting started", "setup wizard"] },
+      // Rooms and rates
+      { to: "/floors", label: "Floors", icon: Layers, group: "Rooms and housekeeping", card: "rooms",
         keywords: ["Floor order", "Storeys", "Levels"] },
-      // Room Types hold the base rates revenue works from
-      { to: "/room-types", label: "Room Types", icon: LayoutGrid, group: "Rooms and housekeeping",
+      { to: "/room-types", label: "Room Types", icon: LayoutGrid, group: "Rooms and housekeeping", card: "rooms",
         also: [{ app: "revenue" }] },
-      { to: "/rooms", label: "Rooms", icon: BedDouble, group: "Rooms and housekeeping",
+      { to: "/rooms", label: "Rooms", icon: BedDouble, group: "Rooms and housekeeping", card: "rooms",
         keywords: ["Add rooms", "Room setup", "Floors", "Room numbers"] },
-      { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and housekeeping",
+      { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and housekeeping", card: "rooms",
         perm: ["Property", "configure"],
         keywords: ["Room inventory", "Room items", "Asset count", "Missing items", "Checklist"] },
       { to: "/cleaning-checklists", label: "Cleaning Checklists", icon: ClipboardCheck,
-        group: "Rooms and housekeeping", app: "housekeeping",
+        group: "Rooms and housekeeping", card: "rooms", app: "housekeeping",
         roles: ["Housekeeping Supervisor", ...ADMIN_ROLES],
         keywords: ["Checklist", "Cleaning steps", "Room type checklist", "Inspection"] },
       { to: "/settings/housekeeping", label: "Housekeeping settings", icon: SettingsIcon,
-        group: "Rooms and housekeeping", app: "housekeeping",
+        group: "Rooms and housekeeping", card: "rooms", app: "housekeeping",
         roles: ["Housekeeping Supervisor", ...ADMIN_ROLES] },
-      // F&B
-      { to: "/menu-items", label: "Menu", icon: ClipboardList, group: "F&B", app: "fnb" },
-      { to: "/ingredients", label: "Ingredients", icon: Boxes, group: "F&B", app: "fnb",
-        keywords: ["Store cupboard", "UOM", "Recipes", "Stock"] },
-      { to: "/outlets", label: "Outlets", icon: Store, group: "F&B", app: "fnb" },
-      { to: "/printers", label: "Printers", icon: Printer, group: "F&B", app: "fnb",
-        keywords: ["Kitchen printers", "KOT", "Print station", "Thermal"] },
-      { to: "/settings/fnb", label: "F&B settings", icon: SettingsIcon, group: "F&B", app: "fnb",
-        roles: ["Finance", "F&B Manager", ...ADMIN_ROLES] },
-      // Events
-      { to: "/venues", label: "Halls & Venues", icon: Landmark, group: "Events", app: "events",
-        perm: ["Venue", "read"] },
-      { to: "/banquet-catalogue", label: "Menus & Services", icon: UtensilsCrossed, group: "Events",
-        app: "events" },
-      { to: "/settings/events", label: "Events settings", icon: SettingsIcon, group: "Events",
-        app: "events", roles: ["Revenue Manager", ...ADMIN_ROLES] },
-      // Revenue
-      { to: "/rate-plans", label: "Rate Plans", icon: Tags, group: "Revenue", app: "revenue" },
-      { to: "/seasons", label: "Seasons", icon: CalendarDays, group: "Revenue", app: "revenue" },
-      { to: "/guardrails", label: "Guardrails", icon: ShieldCheck, group: "Revenue", app: "revenue" },
-      { to: "/packages", label: "Packages", icon: Package, group: "Revenue", app: "revenue",
+      { to: "/rate-plans", label: "Rate Plans", icon: Tags, group: "Revenue", card: "rooms", app: "revenue" },
+      { to: "/seasons", label: "Seasons", icon: CalendarDays, group: "Revenue", card: "rooms", app: "revenue" },
+      { to: "/guardrails", label: "Guardrails", icon: ShieldCheck, group: "Revenue", card: "rooms", app: "revenue" },
+      { to: "/packages", label: "Packages", icon: Package, group: "Revenue", card: "rooms", app: "revenue",
         keywords: ["holiday package", "pacote", "carnaval", "reveillon", "special offer", "feriado", "closed package"] },
-      { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent, group: "Revenue", app: "revenue",
+      { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent, group: "Revenue", card: "rooms", app: "revenue",
         keywords: ["length of stay", "LOS", "weekly", "monthly", "extended stay"] },
-      { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed, group: "Revenue", app: "revenue" },
-      { to: "/experiences", label: "Experiences", icon: Compass, group: "Revenue", app: "revenue" },
-      { to: "/ota-mappings", label: "OTA Room Mappings", icon: Network, group: "Revenue", app: "revenue" },
-      { to: "/travel-agents", label: "Travel Agents", icon: Briefcase, group: "Revenue", app: "revenue" },
-      { to: "/settings/revenue", label: "Revenue settings", icon: SettingsIcon, group: "Revenue",
+      { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed, group: "Revenue", card: "rooms", app: "revenue" },
+      { to: "/experiences", label: "Experiences", icon: Compass, group: "Revenue", card: "rooms", app: "revenue" },
+      { to: "/settings/revenue", label: "Revenue settings", icon: SettingsIcon, group: "Revenue", card: "rooms",
         app: "revenue", roles: ["Revenue Manager", ...ADMIN_ROLES] },
-      // Booking engine - the Booking Engine app's own gate, as before
-      { to: "/booking-settings/profile", label: "Hotel Profile", icon: Home, group: "Booking Engine", app: "booking-engine" },
-      { to: "/booking-settings/amenities", label: "Amenities", icon: ClipboardList, group: "Booking Engine", app: "booking-engine" },
-      { to: "/booking-settings/photos", label: "Photos", icon: Camera, group: "Booking Engine", app: "booking-engine" },
-      { to: "/booking-settings/policies", label: "Policies", icon: ScrollText, group: "Booking Engine", app: "booking-engine" },
-      { to: "/booking-settings/payments", label: "Payments", icon: Receipt, group: "Booking Engine", app: "booking-engine" },
-      { to: "/booking-settings/faq", label: "FAQ", icon: HelpCircle, group: "Booking Engine", app: "booking-engine" },
-      { to: "/booking-settings/seo", label: "SEO", icon: Search, group: "Booking Engine", app: "booking-engine" },
-      { to: "/booking-settings/links", label: "Booking links", icon: Link2, group: "Booking Engine", app: "booking-engine" },
-      { to: "/ical-sync", label: "Calendar sync (iCal)", icon: CalendarDays, group: "Booking Engine", app: "booking-engine",
-        keywords: ["iCal", "Airbnb", "Vrbo", "Booking.com", "ics", "calendar link", "sync calendar", "vacation rental"] },
-      { to: "/settings/booking-engine", label: "Booking engine settings", icon: SettingsIcon, group: "Booking Engine",
-        app: "booking-engine", roles: ["Revenue Manager", ...ADMIN_ROLES] },
-      // Finance
-      { to: "/transaction-codes", label: "Transaction Codes", icon: Hash, group: "Finance", app: "finance",
+      // Team
+      { to: "/settings/staff", label: "Staff & Access", icon: UserCog, group: "Team", card: "team" },
+      { to: "/settings/roles", label: "Roles & permissions", icon: ShieldCheck, group: "Team", card: "team", roles: ADMIN_ROLES },
+      // Guests and messages
+      { to: "/settings/operations", label: "Guest requests", icon: SettingsIcon,
+        group: "Guests and messages", card: "guests", app: "operations", roles: ADMIN_ROLES },
+      { to: "/channels", label: "Channels", icon: PhoneCall, group: "Guests and messages", card: "guests",
+        app: "operations", roles: ADMIN_ROLES },
+      { to: "/settings/email", label: "Email inbox", icon: Mail, group: "Guests and messages", card: "guests", roles: ADMIN_ROLES },
+      // Money
+      { to: "/settings/finance", label: "Finance settings", icon: SettingsIcon, group: "Money", card: "money", app: "finance",
+        roles: MONEY_ROLES },
+      { to: "/settings/payments", label: "Payments", icon: CreditCard, group: "Money", card: "money",
+        roles: ADMIN_ROLES },
+      { to: "/transaction-codes", label: "Transaction Codes", icon: Hash, group: "Money", card: "money", app: "finance",
         keywords: ["Txn codes", "Revenue group", "Chart of accounts"],
         roles: MONEY_ROLES },
-      { to: "/reason-codes", label: "Reason Codes", icon: ListOrdered, group: "Finance", app: "finance",
+      { to: "/reason-codes", label: "Reason Codes", icon: ListOrdered, group: "Money", card: "money", app: "finance",
         keywords: ["Void reason", "Refund reason", "Allowance"],
         roles: MONEY_ROLES },
-      { to: "/settings/finance", label: "Finance settings", icon: SettingsIcon, group: "Finance", app: "finance",
-        roles: MONEY_ROLES },
-      // System
-      { to: "/health", label: "System Health", icon: HeartPulse, group: "System" },
-      { href: `${DESK}/app/build`, label: "Frappe Desk", icon: ExternalLink, group: "System",
+      { to: "/settings/verify", label: "Kamra Verify", icon: FileCheck2, group: "Money", card: "money",
+        roles: ADMIN_ROLES, when: "verify" },
+      { to: "/settings/zatca", label: "ZATCA e-invoicing", icon: FileCheck2, group: "Money", card: "money",
+        roles: ADMIN_ROLES, when: "zatca" },
+      // Modules
+      { to: "/settings/modules", label: "Modules", icon: ToggleRight, group: "Modules", card: "modules",
+        roles: ADMIN_ROLES },
+      { to: "/menu-items", label: "Menu", icon: ClipboardList, group: "F&B", card: "modules", app: "fnb" },
+      { to: "/ingredients", label: "Ingredients", icon: Boxes, group: "F&B", card: "modules", app: "fnb",
+        keywords: ["Store cupboard", "UOM", "Recipes", "Stock"] },
+      { to: "/outlets", label: "Outlets", icon: Store, group: "F&B", card: "modules", app: "fnb" },
+      { to: "/printers", label: "Printers", icon: Printer, group: "F&B", card: "modules", app: "fnb",
+        keywords: ["Kitchen printers", "KOT", "Print station", "Thermal"] },
+      { to: "/settings/fnb", label: "F&B settings", icon: SettingsIcon, group: "F&B", card: "modules", app: "fnb",
+        roles: ["Finance", "F&B Manager", ...ADMIN_ROLES] },
+      { to: "/venues", label: "Halls & Venues", icon: Landmark, group: "Events", card: "modules", app: "events",
+        perm: ["Venue", "read"] },
+      { to: "/banquet-catalogue", label: "Menus & Services", icon: UtensilsCrossed, group: "Events", card: "modules",
+        app: "events" },
+      { to: "/settings/events", label: "Events settings", icon: SettingsIcon, group: "Events", card: "modules",
+        app: "events", roles: ["Revenue Manager", ...ADMIN_ROLES] },
+      // Connections
+      { to: "/marketplace", label: "Marketplace", icon: Store, group: "Integrations", card: "connections" },
+      { to: "/ota-mappings", label: "OTA Room Mappings", icon: Network, group: "Integrations", card: "connections", app: "revenue" },
+      { to: "/travel-agents", label: "Travel Agents", icon: Briefcase, group: "Integrations", card: "connections", app: "revenue" },
+      { to: "/settings/claude", label: "AI access (MCP)", icon: LayoutGrid, group: "Integrations", card: "connections",
+        roles: ADMIN_ROLES },
+      { to: "/settings/ai", label: "AI assistant", icon: Bot, group: "Integrations", card: "connections",
+        roles: ADMIN_ROLES },
+      { to: "/settings/webhooks", label: "Webhooks", icon: Webhook, group: "Integrations", card: "connections",
+        roles: ADMIN_ROLES },
+      { to: "/developers", label: "Developers", icon: Code2, group: "Integrations", card: "connections",
+        roles: ["System Manager", "Administrator"] },
+      { to: "/booking-settings/profile", label: "Hotel Profile", icon: Home, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/booking-settings/amenities", label: "Amenities", icon: ClipboardList, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/booking-settings/photos", label: "Photos", icon: Camera, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/booking-settings/policies", label: "Policies", icon: ScrollText, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/booking-settings/payments", label: "Payments", icon: Receipt, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/booking-settings/faq", label: "FAQ", icon: HelpCircle, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/booking-settings/seo", label: "SEO", icon: Search, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/booking-settings/links", label: "Booking links", icon: Link2, group: "Booking Engine", card: "connections", app: "booking-engine" },
+      { to: "/ical-sync", label: "Calendar sync (iCal)", icon: CalendarDays, group: "Booking Engine", card: "connections", app: "booking-engine",
+        keywords: ["iCal", "Airbnb", "Vrbo", "Booking.com", "ics", "calendar link", "sync calendar", "vacation rental"] },
+      { to: "/settings/booking-engine", label: "Booking engine settings", icon: SettingsIcon, group: "Booking Engine", card: "connections",
+        app: "booking-engine", roles: ["Revenue Manager", ...ADMIN_ROLES] },
+      // Account
+      { to: "/settings/languages", label: "Languages", icon: Languages, group: "Account", card: "account",
+        roles: ADMIN_ROLES },
+      { to: "/settings/appearance", label: "Appearance", icon: Palette, group: "Account", card: "account" },
+      { to: "/go-live", label: "Go-live Import", icon: FileUp, group: "Account", card: "account",
+        keywords: ["Data import", "Import", "Migrate"] },
+      { to: "/setup", label: "New Property", icon: Plus, group: "Account", card: "account",
+        roles: ["System Manager", "Administrator"] },
+      { to: "/settings/usage", label: "Usage reporting", icon: Activity, group: "Account", card: "account",
+        roles: ADMIN_ROLES, when: "usage" },
+      { to: "/health", label: "System Health", icon: HeartPulse, group: "Account", card: "account" },
+      { href: `${DESK}/app/build`, label: "Frappe Desk", icon: ExternalLink, group: "Account", card: "account",
         roles: ["Administrator", "System Manager"] },
     ],
   },
@@ -839,6 +848,7 @@ export function visibleApps(roles: string[], modules?: string[], can: Can = null
  *  until it answers, as the hub hides them until its schema loads. */
 function shownHere(item: AppNavItem): boolean {
   if (!item.when) return true
+  if (item.when === "usage") return !HIDE_KAMRA_OFFERS
   const loc = typeof locale === "function" ? locale() : undefined
   if (!loc) return false
   if (item.when === "verify")
