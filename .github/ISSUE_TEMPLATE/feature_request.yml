@@ -1,23 +1,23 @@
 name: Feature request
-description: Propose a capability Kamra should have
+description: Suggest something Pranele PMS should do
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: The hotel-operations problem
-      description: Describe the real front-desk / revenue / housekeeping situation, not the solution. Who hits this, how often?
+      label: The problem
+      description: Who has this problem, and what do they do today?
     validations:
       required: true
   - type: textarea
-    id: proposal
+    id: idea
     attributes:
-      label: Proposed behaviour
-      description: What should Kamra do? If you've seen another PMS handle it well, describe the capability (please don't ask us to clone a competitor's screen).
+      label: What you'd like
+      description: How it should work, in plain words.
     validations:
       required: true
   - type: textarea
-    id: workaround
+    id: extra
     attributes:
-      label: Current workaround
-      description: How do you cope today?
+      label: Anything else
+      description: Examples, screenshots or links.

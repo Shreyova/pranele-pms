@@ -1,44 +1,31 @@
 name: Bug report
-description: Something in Kamra doesn't work as documented
+description: Something in Pranele PMS doesn't work as it should
 labels: ["bug"]
 body:
-  - type: input
-    id: version
-    attributes:
-      label: Kamra version
-      description: From Desk → Help → About, or `bench version` (e.g. 2.0.0, or "nightly @ <sha>")
-    validations:
-      required: true
-  - type: dropdown
-    id: install
-    attributes:
-      label: How is Kamra installed?
-      options:
-        - Frappe Cloud
-        - Self-hosted (bench)
-        - Self-hosted (Docker)
-        - demo/nightly.kamrapms.com
-    validations:
-      required: true
   - type: textarea
     id: what
     attributes:
-      label: What happened?
-      description: What did you do, what did you expect, what happened instead. Screenshots welcome.
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
     validations:
       required: true
   - type: textarea
-    id: repro
+    id: steps
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Front Desk → Calendar
-        2. Click a cell …
+        1. Open ...
+        2. Click ...
+        3. See ...
     validations:
       required: true
-  - type: textarea
-    id: logs
+  - type: input
+    id: version
     attributes:
-      label: Logs / traceback
-      description: Browser console errors or the traceback from `bench --site <site> console` / Error Log doctype.
-      render: shell
+      label: Version or commit
+      description: The release, branch or commit you are on.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: Remove any real names, phone numbers, payment details or keys first.
