@@ -458,22 +458,24 @@ housekeeping. Every move is written to the activity log with its reason.
 
 ## Check a guest out
 
-Check-out is a short guided sheet. Open it from any of these:
+Check-out is one sheet: the bill on the left, the money on the right (one
+under the other on a phone). Open it from any of these:
 
 - **Today → Departures**: **Check out** on the guest's row.
 - **Today → Rooms**: tap an occupied room, then **Check out**.
-- **Tape chart**: click the stay, then **Check out**.
+- **Room plan**: click the stay, then **Check out**.
 - The booking's detail panel: **Check out**.
 - The command palette (Ctrl+K or Cmd+K): type **check out** and the room
   number or the guest's name.
 
 ![The departures list with a Check out button on each row](/img/front-desk/departures.png)
 
-The sheet shows only the steps this stay needs, in this order. A guest
-leaving before the booked date starts with **Leaving early**:
+The sheet shows only the parts this stay needs. While something is still to
+do, **Check out** at the bottom is off and the line above it says what it
+waits for.
 
-0. **Leaving early.** Shows how many booked nights the guest won't use
-   and what your **Early departure charge** makes of them: **No charge**,
+- **Leaving early.** For a guest leaving before the booked date. Shows
+   how many booked nights the guest won't use and what your **Early departure charge** makes of them: **No charge**,
    **One night** or **All unused nights**, each with its amount (room rate
    of those nights). Type the reason and press **Shorten the stay**. The
    stay now ends today, through the same path as changing dates on the
@@ -489,13 +491,14 @@ leaving before the booked date starts with **Leaving early**:
    the nights the guest stayed. Finance and Hotel Admins can pick a different charge for this
    stay; everyone else gets the property's policy. The booked date and the
    reason stay on the booking and show in the **Early departures** report.
-   With the policy at **All unused nights** you can **Skip** the step and
-   every booked night stays on the bill, as before; with any other policy
-   the stay must be shortened before check-out.
+   With the policy at **All unused nights** you can tick **Keep every booked
+   night on the bill** instead; with any other policy the stay must be
+   shortened before check-out. Collect and refund wait for this choice.
 
-![The check-out sheet on the Bill step: the amount to collect, who pays, the stay summary and the charges by type](/img/front-desk/checkout-sheet.png)
+![The check-out sheet: the bill, the amount to collect and the Check out button](/img/front-desk/checkout-sheet.png)
 
-1. **Bill.** Every folio of the stay with its lines, as it will stand at
+- **Bill.** The charges by type (click one to see its lines), what is paid
+   so far and what the guest owes, as it will stand at
    check-out: nights the night audit has not posted yet are counted in.
    Restaurant or room-service orders and laundry that are not on the folio
    yet are listed here, each with a line on what to do:
@@ -507,23 +510,22 @@ leaving before the booked date starts with **Leaving early**:
    - laundry that is Ready: **Hand back and post to room** marks every
      piece returned and adds it to the bill.
 
-   Open bills never stop the check-out. If one is still open at the
-   **Check out** step, the sheet lists it under **Still not on the bill**:
-   posted later, it lands on the departed stay's folio and has to be
-   collected separately. Moving laundry along is for Front Desk and
+   A bill with an amount to pay stops the check-out until it is on the
+   folio or settled. Moving laundry along is for Front Desk and
    Housekeeping; a role that can't do it is told who can.
-2. **Late check-out.** Only when the guest leaves after your check-out
+- **Late check-out.** Only when the guest leaves after your check-out
    time. Enter the fee your hotel charges and press **Add late check-out
-   fee**, or **Skip** to waive it. Kamra never suggests an amount.
-3. **Company bill.** Only when a company with credit pays part of the
+   fee**, or leave it empty to waive it. A fee you typed but did not add
+   stops the check-out until you add or clear it. Kamra never
+   suggests an amount.
+- **What the company pays.** Only when a company with credit pays part of the
    stay. It shows which folio moves to the company's account (the city
    ledger) and the company's credit check. Tick the box once the guest
    agrees. If the company's credit is blocked, Finance or a Hotel Admin
    can type a reason to override it; the reason is logged with their name.
-   If the company changed, press **Change company** here (or under **Who
-   pays** on the first step); see
+   If the company changed, press **Change company**; see
    [Bill a company](/billing#bill-a-company).
-4. **Payment.** Only when money is still owed either way.
+- **Payment.** Only when money is still owed either way.
    - The guest owes money: pick the payment mode, add a reference if you
      like, and press **Collect**.
    - The guest paid too much: Kamra shows where the money comes from (a
@@ -540,21 +542,23 @@ leaving before the booked date starts with **Leaving early**:
    stay in the sheet. Front Desk, Finance and Hotel Admins can open their
    own till; you close it at the end of your shift under **Finance →
    Cashier**. The cashier PIN is asked when your hotel requires it.
-5. **Guest moment.** Your hotel's check-out routine (ask for feedback, say
-   goodbye). Tick each one, or **Skip**.
-6. **Check out.** Press **Check out**. Front Desk and Hotel Admins can
+- **Check-out routine.** Your hotel's check-out routine (ask for feedback, say
+   goodbye). Tick each one as you go; it never stops the check-out.
+- **Check out.** Press **Check out**. Front Desk and Hotel Admins can
    check a guest out. Finance can settle the bill in this sheet, but the
    **Check out** button stays off for them and says who can press it.
-7. **Invoice.** Press **Close and generate invoice** for each folio (or
+- **Invoice.** With your till open, the invoices are made as the guest
+   leaves, and the sheet shows their numbers. If not, press
+   **Close and generate invoice** for each folio (or
    **Generate all invoices**), then **View or print**. The invoice comes
    after check-out on purpose: check-out may still post the last night and
    move the company's share, and a folio invoiced before that is frozen.
    Issuing an invoice also needs your till open; the same **Open my till**
    card shows here when it is closed.
 
-If anything stops a step, the reason shows inside the sheet next to that
-step, with what to do about it (open the till, open the folio). A failed
-step changes nothing, and the sheet reloads the bill after every action.
+If anything else stops the check-out, the reason shows at the top of the
+sheet with what to do about it (open the till, open the folio). A failed
+action changes nothing, and the sheet reloads the bill after every action.
 
 For a group, the sheet checks out one room at a time and lists the other
 guests of the group who are still in house, each with its own **Check
@@ -569,8 +573,7 @@ did it.
 
 For a guest whose bill is already paid, turn on **Express check-out**
 (**Settings → Front Desk → Desk extras**). When the bill is settled and
-nothing else stops the check-out, the **Bill** step of the check-out sheet
-shows an **Express check-out** box:
+nothing else stops the check-out, the check-out sheet shows an **Express check-out** box:
 
 1. Choose how to send the invoice: **Email**, **WhatsApp** or **Do not
    send**. For email, type an address or leave it blank to use the one on
@@ -580,7 +583,7 @@ shows an **Express check-out** box:
 
 Express check-out is refused while anything is owed or owed back, a
 company's share goes to its account, or the guest is leaving early. Use
-the steps of the sheet then. Your till must be open, as for any invoice.
+the **Check out** button then. Your till must be open, as for any invoice.
 The email carries the invoice as an attachment. WhatsApp sends the
 **Template: invoice** message (guest, invoice number, total, property);
 set it on the WhatsApp connection first ([WhatsApp](/whatsapp)).
@@ -756,8 +759,8 @@ its **Payment** step collects the amount. For a company that pays later,
 transfer the balance to the city ledger on the folio.
 
 **"Invoice … is issued, its charges are frozen"** at check-out. The folio
-was invoiced before every night was posted. The check-out sheet says so on
-its first step: open the folio, cancel the invoice, then check out. The
+was invoiced before every night was posted. The check-out sheet says so at
+the top: open the folio, cancel the invoice, then check out. The
 sheet issues the invoice for you afterwards.
 
 **"Finish these check-in steps first: …"** A required step is not done.

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Check, ExternalLink, Lightbulb, Loader2, Printer, TriangleAlert } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react"
+import { Check, ChevronDown, ExternalLink, Loader2, Printer, TriangleAlert } from "lucide-react"
 import { call, newIdempotencyKey } from "../lib/api"
 import { MAX_LINES, allocate, isCash, splitProblem, splitTotals, type PayLine } from "../lib/splitPayment"
 import { checkOutWithCredit } from "./CreditCheckout"
@@ -11,7 +11,9 @@ import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { Sheet } from "./ui/sheet"
-import { StepFlowFooter, StepFlowHeader, useStepFlow, type FlowStep } from "./StepFlow"
+import { StepFlowFooter } from "./StepFlow"
+import { stayDates } from "./EnquiryClashWarning"
+import { checkoutWaitsFor, type CheckoutWait } from "../lib/checkoutSheet"
 import TillCard, { type TillState } from "./TillCard"
 import ChangeCompany from "./ChangeCompany"
 import FolioDiscount from "./FolioDiscount"
@@ -23,16 +25,11 @@ import { RoomItemsCheck } from "./RoomItemsCheck"
 import { ExpressCheckout, useDeskFeatures } from "./DeskExtras"
 
 
-/* Guided check-out, one stay at a time:
-     Bill (folios, lines, bills not on the folio yet)
-     -> Late check-out (only when the guest leaves after check-out time)
-     -> Company bill (only when a company pays: what goes to its account,
-        and the credit check)
-     -> Payment (collect what is owed or refund what is due; a held
-        security deposit goes back through its own refund)
-     -> Guest moment (the property's SOP, optional)
-     -> Check out
-     -> Invoice (close each folio and issue its invoice, print links).
+/* Check-out on one sheet, one stay at a time: the bill on one side (with a
+   stay leaving early, missing room items and bills not on the folio yet),
+   the money on the other (company, payment or refund, group bill, the
+   property's own routine), and one Check out button that says what it is
+   still waiting for. Once the guest has left, the sheet shows the invoices.
    Every number and refusal comes from kamra.api.checkout_context, which
    writes nothing; each button calls the one existing endpoint for that
    action, and check_out stays the only write that departs the guest.
@@ -248,8 +245,6 @@ export interface CheckoutContext {
 type EarlyFee = "None" | "One Night" | "All Nights"
 const EARLY_FEES: EarlyFee[] = ["None", "One Night", "All Nights"]
 
-type StepKey = "early" | "review" | "late" | "company" | "settle" | "guest" | "confirm" | "invoice"
-
 const GROUP_ORDER = ["Room", "Restaurant", "Laundry", "Spa", "Damages", "Discounts", "Extras"]
 const EPS = 0.009
 
@@ -272,6 +267,28 @@ function Section(props: { title: string; tone?: "warn" | "info" | "ok"; children
       <h3 className="mb-2 text-sm font-semibold text-zinc-800">{translate(props.title)}</h3>
       {props.children}
     </section>
+  )
+}
+
+/** Details most guests never ask for: folded to a line. */
+function Fold(props: { title: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-xl border border-zinc-200 p-3 sm:px-4">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-zinc-700 [&::-webkit-details-marker]:hidden">
+        {props.title}
+        <ChevronDown className="size-3.5 text-zinc-400 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="mt-2">{props.children}</div>
+    </details>
+  )
+}
+
+function BillRow(props: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-zinc-500">{props.label}</dt>
+      <dd className="tabular-nums text-zinc-800">{props.value}</dd>
+    </div>
   )
 }
 
@@ -340,9 +357,9 @@ export default function CheckOutDialog(props: {
   const [changingCompany, setChangingCompany] = useState(false)
   const [override, setOverride] = useState("")
   const [groupReason, setGroupReason] = useState("")
-  const [skipped, setSkipped] = useState<Record<string, boolean>>({})
+  // leaving early, and every booked night stays on the bill
+  const [keepNights, setKeepNights] = useState(false)
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
-  const shown = useRef(new Set<StepKey>())
   const [roomWaiting, setRoomWaiting] = useState(false)
   const [roomSkip, setRoomSkip] = useState<string | null>(null)
 
@@ -393,11 +410,10 @@ export default function CheckOutDialog(props: {
   const fmt = (n: number) =>
     `${sym}${fmtAmount(n || 0)}`
   const folioLink = (f: string) => toFullPath(`/billing/${encodeURIComponent(f)}`)
-  const blockersFor = (step: StepKey) => (ctx?.blockers ?? []).filter((b) => b.step === step &&
+  const blockersFor = (step: string) => (ctx?.blockers ?? []).filter((b) => b.step === step &&
     !["owed", "refund", "group_bill_owed"].includes(b.code))
 
   const settleProblems = blockersFor("settle")
-  const reviewProblems = blockersFor("review")
   const credit = ctx?.credit
   const creditBlocked = Boolean(credit?.blocked)
   // the last room of a group in house settles the group bill with it; a
@@ -415,109 +431,35 @@ export default function CheckOutDialog(props: {
 
   const early = ctx?.early_departure ?? null
   const earlyProblems = blockersFor("early")
-  const need: Record<StepKey, boolean> = {
-    early: Boolean(inHouse && early),
-    review: true,
-    late: Boolean(inHouse && ctx?.late_checkout),
-    company: Boolean(inHouse && ((ctx?.city_ledger.length ?? 0) > 0 || credit)),
-    settle: Boolean(inHouse && ctx && (ctx.collect.length || ctx.refunds.length ||
-      settleProblems.length || !ctx.settled)),
-    guest: Boolean(inHouse && guestSteps.length),
-    confirm: true,
-    invoice: true,
-  }
-  for (const k of Object.keys(need) as StepKey[]) if (need[k]) shown.current.add(k)
-
+  // no money moves until it is clear which nights the guest pays for
+  const earlyOpen = Boolean(early && !early.applied && (earlyProblems.length > 0 || !keepNights))
+  const needLate = Boolean(inHouse && ctx?.late_checkout)
+  const needCompany = Boolean(inHouse && ((ctx?.city_ledger.length ?? 0) > 0 || credit))
   const settleDone = groupReleased || Boolean(ctx?.settled && !settleProblems.length)
-  const steps: FlowStep[] = useMemo(() => {
-    const done = (k: StepKey) => checkedOut && k !== "invoice"
-    const allInvoiced = Boolean(ctx && ctx.folios.filter((f) => f.side !== "group" && f.has_charges)
-      .every((f) => f.status === "Closed"))
-    const list: (FlowStep & { key: StepKey })[] = [
-      // first: shortening the stay changes the bill every later step shows
-      { key: "early", label: t("Leaving early"), optional: !earlyProblems.length,
-        status: done("early") || early?.applied ? "done"
-          : earlyProblems.length ? "blocked" : skipped.early ? "skipped" : undefined },
-      { key: "review", label: t("Bill"),
-        status: done("review") ? "done" : reviewProblems.length ? "blocked" : undefined },
-      { key: "late", label: t("Late check-out"), optional: true,
-        status: done("late") || ctx?.late_checkout?.already_charged ? "done"
-          : skipped.late ? "skipped" : undefined },
-      { key: "company", label: t("Company bill"),
-        status: done("company") || companyOk ? "done"
-          : creditBlocked && !credit?.can_override ? "blocked" : undefined },
-      { key: "settle", label: t("Payment"),
-        status: done("settle") || settleDone ? "done" : settleProblems.length ? "blocked" : undefined },
-      { key: "guest", label: t("Guest moment"), optional: true,
-        status: done("guest") ? "done" : skipped.guest ? "skipped" : undefined },
-      { key: "confirm", label: t("Check out"), status: checkedOut ? "done" : undefined },
-      { key: "invoice", label: t("Invoice"), status: allInvoiced && checkedOut ? "done" : undefined },
-    ]
-    return list.map((s) => ({ ...s, hidden: !shown.current.has(s.key) }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, checkedOut, skipped, companyOk, settleDone, creditBlocked, t])
+  // what stops this check-out and is not already said by its own part of the
+  // sheet: the amounts to settle, the company's credit, the till card
+  const problems = (ctx?.blockers ?? []).filter((b) =>
+    !["owed", "refund", "credit_blocked", "group_bill_owed"].includes(b.code) &&
+    !(b.code === "till_closed" && ctx?.till.can_open))
 
-  const flow = useStepFlow(steps)
-  const current = flow.current as StepKey
-  // the group bill speaks for itself on the Payment step, and once a manager
-  // has let the group go the "collect it" tip would contradict that
-  const groupTip = ctx?.blockers.find((b) => b.code === "group_bill_owed")?.message
-  const tipIsGroupNote = Boolean(groupTip && ctx?.sop.next_tip === groupTip &&
-    (groupReleased || current === "settle"))
-  // a deposit held elsewhere is listed as a problem on these steps: say it once
-  const tipIsDepositNote = (current === "settle" || current === "confirm") &&
-    Boolean(ctx?.blockers.some((b) => b.code === "deposit_held" && b.message === ctx.sop.next_tip))
-
-  // Guest moment: 1-9 toggles each routine item; A ticks all (desk keypad / till).
-  useEffect(() => {
-    if (current !== "guest" || guestSteps.length === 0) return
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement)?.isContentEditable)
-        return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      const k = e.key.toLowerCase()
-      if (k === "a") {
-        e.preventDefault()
-        setTicked((p) => {
-          const next = { ...p }
-          for (const s of guestSteps) if (s.step_key) next[s.step_key] = true
-          return next
-        })
-        return
-      }
-      const n = Number(e.key)
-      if (n >= 1 && n <= guestSteps.length) {
-        e.preventDefault()
-        const key = guestSteps[n - 1]?.step_key
-        if (!key) return
-        setTicked((p) => ({ ...p, [key]: !p[key] }))
-      }
+  /** 1-9 tick the routine's items and A ticks all, while the list has the
+   *  focus (desk keypad). */
+  function onGuestKey(e: KeyboardEvent) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key.toLowerCase() === "a") {
+      e.preventDefault()
+      tickAll()
+      return
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [current, guestSteps])
-  // a step the desk has moved past counts as done unless it says otherwise
-  const headerSteps = useMemo(() => {
-    const order = flow.visible.map((s) => s.key)
-    const at = order.indexOf(current)
-    return steps.map((s) =>
-      !s.status && order.indexOf(s.key) > -1 && order.indexOf(s.key) < at
-        ? { ...s, status: "done" as const } : s)
-  }, [steps, flow.visible, current])
-  // a stay leaving early opens on that step: it changes the bill
-  const earlyShown = useRef(false)
-  useEffect(() => {
-    if (!early || early.applied || earlyShown.current || checkedOut) return
-    earlyShown.current = true
-    flow.goTo("early")
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [early, checkedOut])
-  // a stay that is already checked out opens on its invoices
-  useEffect(() => {
-    if (checkedOut) flow.goTo("invoice")
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkedOut])
+    const key = guestSteps[Number(e.key) - 1]?.step_key
+    if (!key) return
+    e.preventDefault()
+    setTicked((p) => ({ ...p, [key]: !p[key] }))
+  }
+
+  function tickAll() {
+    setTicked((p) => ({ ...p, ...Object.fromEntries(guestSteps.filter((s) => s.step_key).map((s) => [s.step_key, true])) }))
+  }
 
   async function run(fn: () => Promise<unknown>, money = true) {
     setBusy(true)
@@ -705,7 +647,6 @@ export default function CheckOutDialog(props: {
       const msg = serverError(e)
       setError(msg.replace(/^CREDIT_BLOCKED:\s*/, ""))
       await load()
-      if (msg.includes("CREDIT_BLOCKED")) flow.goTo("company")
     } finally {
       setBusy(false)
     }
@@ -718,7 +659,6 @@ export default function CheckOutDialog(props: {
   async function finishCheckout() {
     if (tillBlocksInvoice) {
       setError(t("Open your till above to issue the invoice."))
-      flow.goTo("invoice")
       return
     }
     if (invoicesPending) {
@@ -731,68 +671,65 @@ export default function CheckOutDialog(props: {
   const close = checkedOut ? () => void finishCheckout() : props.onClose
   const r = ctx?.reservation
 
-  // ---- footer: what Continue means on each step ----------------------
-  let continueLabel: string | undefined
-  let continueDisabled = false
-  let disabledReason: string | undefined
-  let onContinue: (() => void) | undefined = flow.next
-  if (current === "review") continueDisabled = reviewProblems.length > 0
-  if (current === "early" && early && !early.applied) {
-    continueDisabled = earlyProblems.length > 0
-    if (continueDisabled) disabledReason = t("Shorten the stay above to continue.")
-  }
-  if (current === "company") {
-    continueDisabled = !companyOk || (creditBlocked && (!credit?.can_override || !override.trim()))
-    if (!companyOk) disabledReason = t("Tick the confirmation above to continue.")
-    else if (creditBlocked && credit?.can_override && !override.trim())
-      disabledReason = t("Write the reason for the override to continue.")
-  }
-  if (current === "settle") {
-    continueDisabled = !settleDone
-    if (!settleDone) continueLabel = t("Settle to continue")
-    if (!settleDone && ctx && !ctx.till.open)
-      disabledReason = t("Open your till above, then collect or refund.")
-    if (!settleDone && groupUnpaid && groupBill?.can_override && ctx?.till.open)
-      disabledReason = t("Collect the group bill, or write the reason to let the group leave.")
-  }
-  if (current === "confirm") {
-    continueLabel = busy ? t("Checking out…") : t("Check out")
-    const creditOverridden = Boolean(creditBlocked && credit?.can_override && override.trim())
-    continueDisabled = checkedOut || !ctx?.actions.can_checkout &&
-      !(creditOverridden && ctx?.settled) &&
-      !(groupReleased && (!creditBlocked || creditOverridden))
-    onContinue = () => void doCheckOut()
-    if (ctx && !ctx.actions.can_check_out_role) {
-      continueDisabled = true
-      disabledReason = t("Only Front Desk or a Hotel Admin can check the guest out.")
+  // ---- footer: one Check out, or Finish once the guest has left --------
+  const creditOverridden = Boolean(creditBlocked && credit?.can_override && override.trim())
+  const canCheckOut = Boolean(ctx?.actions.can_checkout) ||
+    (creditOverridden && Boolean(ctx?.settled)) ||
+    (groupReleased && (!creditBlocked || creditOverridden))
+  const waits = ctx && !checkedOut ? checkoutWaitsFor({
+    mayCheckOut: ctx.actions.can_check_out_role,
+    roomUnchecked: Boolean(roomWaiting && !roomSkip?.trim()),
+    leavingEarly: Boolean(early && !early.applied),
+    mayKeepNights: !earlyProblems.length,
+    keepNights,
+    lateFeeTyped: needLate && Number(lateAmt) > 0,
+    companyPays: needCompany,
+    companyOk,
+    creditBlocked,
+    mayOverrideCredit: Boolean(credit?.can_override),
+    overrideReason: Boolean(override.trim()),
+    settled: settleDone,
+    tillOpen: ctx.till.open,
+    serverSaysYes: canCheckOut,
+  }) : null
+
+  function waitText(w: CheckoutWait): string {
+    switch (w) {
+      case "role": return t("Only Front Desk or a Hotel Admin can check the guest out.")
+      case "room": return t("Check room {num} before departure.", { num: r?.room_number ?? "" })
+      case "early": return earlyProblems.length
+        ? t("Shorten the stay above to continue.")
+        : t("Shorten the stay, or keep the nights on the bill.")
+      case "late_fee": return t("Add the late check-out fee, or clear it.")
+      case "company": return t("Confirm with the guest that the company pays.")
+      case "override": return t("Write the reason for the override to continue.")
+      case "till": return t("Open your till above, then collect or refund.")
+      case "settle": return groupUnpaid && groupBill?.can_override
+        ? t("Collect the group bill, or write the reason to let the group leave.")
+        : collectTotal > EPS
+          ? t("Collect {amount} to check out.", { amount: fmt(collectTotal) })
+          : refundTotal > EPS
+            ? t("Refund {amount} to check out.", { amount: fmt(refundTotal) })
+            : t("Settle the bill to check out.")
+      case "blocked": return problems[0] ? translate(problems[0].message)
+        : creditBlocked ? t("Company credit is blocked") : t("Settle the bill to check out.")
     }
   }
-  if (current === "invoice") {
-    continueLabel = invoicesPending ? t("Generate invoices & finish") : t("Finish")
-    continueDisabled = !checkedOut || tillBlocksInvoice
-    onContinue = () => void finishCheckout()
-    if (tillBlocksInvoice)
-      disabledReason = t("Open your till above to issue the invoice.")
-  }
 
-  if (!checkedOut && roomWaiting && !roomSkip?.trim() && (current === "review" || current === "confirm")) {
-    continueDisabled = true // the banner at the top says why
-  }
+  const waitingFor = waits ? waitText(waits)
+    : tillBlocksInvoice ? t("Open your till above to issue the invoice.") : undefined
 
   const footer = (
     <StepFlowFooter
       start={<Button variant="outline" onClick={close}>{checkedOut ? t("Close") : t("Cancel")}</Button>}
       error={error}
       busy={busy || !ctx}
-      onBack={!flow.isFirst && !(checkedOut && current === "invoice") ? flow.back : undefined}
-      onSkip={flow.step?.optional && !checkedOut ? () => {
-        setSkipped((s) => ({ ...s, [current]: true }))
-        flow.next()
-      } : undefined}
-      onContinue={onContinue}
-      continueLabel={continueLabel}
-      continueDisabled={continueDisabled}
-      disabledReason={disabledReason}
+      onContinue={() => void (checkedOut ? finishCheckout() : doCheckOut())}
+      continueLabel={checkedOut
+        ? invoicesPending ? t("Generate invoices & finish") : t("Finish")
+        : busy ? t("Saving…") : t("Check out")}
+      continueDisabled={!ctx || Boolean(waitingFor)}
+      disabledReason={waitingFor}
     />
   )
 
@@ -803,7 +740,7 @@ export default function CheckOutDialog(props: {
       description={(r ? [
         r.room_number ? t("Room {n}", { n: r.room_number }) : null,
         r.room_type_name,
-        `${r.check_in_date} → ${r.check_out_date}`,
+        stayDates(r.check_in_date, r.check_out_date),
       ].filter(Boolean).join(" · ") : undefined)}
       onClose={close}
       footer={footer}
@@ -817,865 +754,757 @@ export default function CheckOutDialog(props: {
       {loadError && !ctx && <p role="alert" className="text-sm text-rose-700">{loadError}</p>}
       {ctx && r && (
         <div className="space-y-4">
-          <StepFlowHeader
-            steps={headerSteps}
-            current={current}
-            onSelect={(k) => {
-              if (checkedOut) return
-              if (k === "invoice") return
-              flow.goTo(k)
-            }}
-          />
-
-          {roomWaiting && !roomSkip?.trim() && !checkedOut && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-              <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
-              <p>{t("Check room {num} before departure.", { num: r.room_number ?? "" })}</p>
-            </div>
-          )}
-
-          {ctx.sop.next_tip && !checkedOut && !tipIsGroupNote && !tipIsDepositNote && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-              <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
-              <p>{t(ctx.sop.next_tip)}</p>
-            </div>
-          )}
-
-          {current === "review" && (
-            <div className="space-y-4">
-              <Problems items={reviewProblems} folioLink={folioLink} />
-              {/* paid up and nothing else to do: the one-step way out (the server re-checks) */}
-              {deskFeatures?.express_checkout && inHouse && ctx.settled && ctx.actions.can_checkout &&
-                !ctx.blockers.length && !ctx.city_ledger.length && !ctx.refunds.length &&
-                Math.abs(ctx.totals.balance) <= EPS && !(early && !early.applied) && !roomWaiting && (
-                <ExpressCheckout reservation={props.reservation} onDone={() => props.onDone()} />
-              )}
-              {inHouse && (
-                <RoomItemsCheck reservation={props.reservation} onCharged={() => void load()}
-                  skipReason={roomSkip} onSkipReason={setRoomSkip} onWaiting={setRoomWaiting} />
-              )}
-              {ctx.notices.length > 0 && (
-                <ul className="space-y-1 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
-                  {ctx.notices.map((n) => <li key={n.code}>{translate(n.message)}</li>)}
-                </ul>
-              )}
-
-              {ctx.bill_split && (
-                <Section title={t("Who pays")} tone={ctx.bill_split.company ? "info" : undefined}>
-                  {ctx.bill_split.company ? (
-                    <div className="space-y-2 text-sm">
-                      <p className="font-medium text-sky-950">
-                        {t("Corporate billing: {name}", {
-                          name: ctx.bill_split.company_name || ctx.bill_split.company,
-                        })}
+          {!checkedOut && (
+            <>
+              <Problems items={problems} folioLink={folioLink} />
+              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-4">
+                  {early && (
+                    <Section title={t("Leaving early")} tone={early.applied ? "ok" : "warn"}>
+                      {early.applied ? (
+                        <p className="text-sm text-zinc-700">
+                          {t("The stay now ends {date} (booked to {booked}).", {
+                            date: early.new_check_out, booked: early.booked_check_out })}
+                          {early.reason ? ` ${early.reason}` : ""}
+                        </p>
+                      ) : (
+                        <div className="space-y-3 text-sm text-zinc-700">
+                          <p className="font-medium text-zinc-900">
+                            {t("Leaving early: {n} nights unused", { n: early.unused_nights ?? 0 })}
+                          </p>
+                          <p>
+                            {t("Booked to {booked}. Shortening ends the stay {date}: only the nights stayed are billed, and the room goes back on sale.", {
+                              booked: early.booked_check_out, date: early.new_check_out })}
+                          </p>
+                          <label className="block text-xs">
+                            <span className="mb-1 block text-zinc-500">
+                              {t("Charge for the unused nights")}
+                              {!early.can_override && ` · ${t("property policy")}`}
+                            </span>
+                            <select className={inputCls} value={earlyFee || early.policy}
+                              disabled={!early.can_override}
+                              onChange={(e) => setEarlyFee(e.target.value as EarlyFee)}>
+                              {EARLY_FEES.map((f) => (
+                                <option key={f} value={f}>
+                                  {t(f === "None" ? "No charge" : f === "One Night" ? "One night" : "All unused nights")}
+                                  {` (${fmt(early.fees?.[f] ?? 0)})`}
+                                  {f === early.policy ? ` · ${t("policy")}` : ""}
+                                </option>
+                              ))}
+                            </select>
+                            {early.can_override && earlyFee && earlyFee !== early.policy && (
+                              <span className="mt-1 block text-amber-700">
+                                {t("Differs from the property policy: the reason below is logged.")}
+                              </span>
+                            )}
+                          </label>
+                          <label className="block text-xs">
+                            <span className="mb-1 block text-zinc-500">{t("Reason")}</span>
+                            <input className={inputCls} value={earlyReason}
+                              placeholder={t("Flight changed, family emergency…")}
+                              onChange={(e) => setEarlyReason(e.target.value)} />
+                          </label>
+                          <Button disabled={busy || !earlyReason.trim()} onClick={() => void shortenStay()}>
+                            {t("Shorten the stay")}
+                          </Button>
+                          {!earlyProblems.length && (
+                            <label className="flex items-center gap-2 text-sm">
+                              <input type="checkbox" className="size-4 accent-brand-600" checked={keepNights}
+                                onChange={(e) => setKeepNights(e.target.checked)} />
+                              {t("Keep every booked night on the bill")}
+                            </label>
+                          )}
+                        </div>
+                      )}
+                    </Section>
+                  )}
+                  {inHouse && (
+                    <RoomItemsCheck reservation={props.reservation} onCharged={() => void load()}
+                      skipReason={roomSkip} onSkipReason={setRoomSkip} onWaiting={setRoomWaiting} />
+                  )}
+                  {ctx.notices.length > 0 && (
+                    <ul className="space-y-1 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+                      {ctx.notices.map((n) => <li key={n.code}>{translate(n.message)}</li>)}
+                    </ul>
+                  )}
+                  <section className="rounded-xl border border-zinc-200 p-3 sm:p-4">
+                    <h3 className="text-sm font-semibold text-zinc-800">{t("Bill")}</h3>
+                    <div className="mt-1 divide-y divide-zinc-100">
+                      {GROUP_ORDER.filter((g) => ctx.groups[g]).map((g) => {
+                        const grp = ctx.groups[g]
+                        return (
+                          <details key={g} className="group py-2 text-sm">
+                            <summary className="flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+                              <span className="text-zinc-800">{t(g)}</span>
+                              {grp.lines.length > 1 && <span className="text-xs text-zinc-400">× {grp.lines.length}</span>}
+                              <ChevronDown className="size-3.5 text-zinc-400 transition-transform group-open:rotate-180" aria-hidden />
+                              <span className="ms-auto tabular-nums text-zinc-900">{fmt(grp.amount)}</span>
+                            </summary>
+                            <ul className="mt-1 space-y-1 text-xs text-zinc-500">
+                              {grp.lines.map((line) => (
+                                <li key={line.name} className="flex items-start justify-between gap-3">
+                                  <span className="min-w-0">
+                                    {t(line.charge_type)}
+                                    {line.description ? `: ${line.description}` : null}
+                                    {line.is_alcohol ? (
+                                      <span className="ms-1 font-semibold uppercase text-rose-600">{t("Guest only")}</span>
+                                    ) : null}
+                                    {line.posts_at_checkout ? (
+                                      <span className="ms-1 font-semibold uppercase text-amber-700">{t("At check-out")}</span>
+                                    ) : null}
+                                    <span className="ms-1 text-zinc-400">({t(line.folio_type)})</span>
+                                  </span>
+                                  <span className="shrink-0 tabular-nums">{fmt(line.amount + line.gst_amount)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )
+                      })}
+                    </div>
+                    <dl className="space-y-1.5 border-t border-dashed border-zinc-300 pt-3 text-sm">
+                      <BillRow label={t("Charges")} value={fmt(ctx.totals.charges)} />
+                      <BillRow label={t("Paid so far")} value={fmt(ctx.totals.paid)} />
+                      {ctx.totals.to_city_ledger > EPS && (
+                        <BillRow label={t("Company pays at check-out")} value={fmt(ctx.totals.to_city_ledger)} />
+                      )}
+                      <div className="flex items-baseline justify-between gap-3 pt-1">
+                        <dt className="font-semibold text-zinc-900">
+                          {ctx.totals.refund_due > EPS && ctx.totals.owed <= EPS ? t("Owed to guest") : t("Guest owes")}
+                        </dt>
+                        <dd className="text-2xl font-semibold tabular-nums tracking-tight text-zinc-900">
+                          {fmt(ctx.totals.refund_due > EPS && ctx.totals.owed <= EPS ? ctx.totals.refund_due : ctx.totals.owed)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </section>
+                  {ctx.bill_split && (ctx.bill_split.will_post > EPS
+                    || ctx.bill_split.pending_not_on_folio > EPS
+                    || Math.abs(ctx.bill_split.at_checkout - ctx.bill_split.on_folio_now) > EPS) && (
+                    <Fold title={t("Why this total")}>
+                      <p className="mb-2 text-sm text-zinc-700">
+                        {t("Folio View shows what is posted today. Check-out uses the full stay once remaining nights are posted.")}
                       </p>
-                      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        <div>
-                          <dt className="text-xs text-zinc-500">{t("Company pays at check-out")}</dt>
-                          <dd className="font-medium tabular-nums text-sky-900">
-                            {fmt(ctx.bill_split.company_pays)}
-                          </dd>
+                      <dl className="space-y-1.5 text-sm">
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-zinc-600">{t("Already on the folio")}</dt>
+                          <dd className="font-medium tabular-nums">{fmt(ctx.bill_split.on_folio_now)}</dd>
                         </div>
-                        <div>
-                          <dt className="text-xs text-zinc-500">{t("Guest pays")}</dt>
-                          <dd className="font-medium tabular-nums">{fmt(ctx.bill_split.guest_pays)}</dd>
+                        {ctx.bill_split.will_post > EPS && (
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-zinc-600">
+                              {t("Posts at check-out")}
+                              <span className="ms-1 text-xs text-amber-800">
+                                ({ctx.bill_split.will_post_lines.length === 1
+                                  ? t("1 night / charge")
+                                  : t("{n} nights / charges", { n: ctx.bill_split.will_post_lines.length })})
+                              </span>
+                            </dt>
+                            <dd className="font-medium tabular-nums text-amber-900">
+                              +{fmt(ctx.bill_split.will_post)}
+                            </dd>
+                          </div>
+                        )}
+                        <div className="flex justify-between gap-3 border-t border-amber-200/80 pt-1.5">
+                          <dt className="font-medium text-zinc-800">{t("Check-out total")}</dt>
+                          <dd className="font-semibold tabular-nums">{fmt(ctx.bill_split.at_checkout)}</dd>
                         </div>
+                        {ctx.bill_split.pending_not_on_folio > EPS && (
+                          <div className="flex justify-between gap-3 text-rose-800">
+                            <dt>
+                              {t("Restaurant / laundry not on folio yet")}
+                              <span className="ms-1 text-xs font-normal">
+                                ({t("post to room or settle separately")})
+                              </span>
+                            </dt>
+                            <dd className="font-medium tabular-nums">
+                              {fmt(ctx.bill_split.pending_not_on_folio)}
+                            </dd>
+                          </div>
+                        )}
                       </dl>
-                      {ctx.bill_split.rules.length > 0 ? (
-                        <ul className="space-y-0.5 text-xs text-zinc-600">
-                          {ctx.bill_split.rules.map((rule) => (
-                            <li key={rule.charge_type}>
-                              {t(rule.charge_type)} →{" "}
-                              {rule.pay_by === "Company"
-                                ? t("Company")
-                                : t("Guest")}
+                      {ctx.bill_split.will_post_lines.length > 0 && (
+                        <ul className="mt-2 space-y-1 border-t border-amber-200/80 pt-2 text-xs text-zinc-600">
+                          {ctx.bill_split.will_post_lines.map((l, i) => (
+                            <li key={`${l.folio}-${l.posting_date}-${i}`} className="flex justify-between gap-2">
+                              <span>
+                                {t(l.charge_type)}
+                                {l.description ? `: ${l.description}` : ""}
+                                {l.posting_date ? ` · ${l.posting_date}` : ""}
+                              </span>
+                              <span className="shrink-0 tabular-nums">
+                                {fmt(l.amount + l.gst_amount)}
+                              </span>
                             </li>
                           ))}
-                          {sellsAlcohol() && (
-                            <li className="text-zinc-500">
-                              {t("Alcohol always stays with the guest.")}
-                            </li>
-                          )}
                         </ul>
+                      )}
+                    </Fold>
+                  )}
+                  {ctx.pending_bills.length > 0 && (
+                    <Section title={t("Restaurant & other bills to check")} tone="warn">
+                      <ul className="space-y-3 text-sm">
+                        {ctx.pending_bills.map((b) => (
+                          <li key={b.name} className="space-y-2" data-testid="pending-bill">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                              <span>
+                                <span className="font-medium">{translate(b.label)}</span>{" "}
+                                <span className="text-zinc-500">· {b.name} · {t(b.status)}</span>
+                                {b.complimentary ? (
+                                  <span className="ms-1 text-xs text-zinc-500">({t("complimentary")})</span>
+                                ) : null}
+                                <span className="ms-2 font-medium tabular-nums">{fmt(b.amount)}</span>
+                              </span>
+                              <span className="flex flex-wrap items-center gap-2">
+                                {b.can_mark_ready && (
+                                  <Button variant="outline" disabled={busy} onClick={() => void markReady(b)}>
+                                    {t("Bag is back: mark ready")}
+                                  </Button>
+                                )}
+                                {b.can_post_to_room && (
+                                  <Button variant="outline" disabled={busy} onClick={() => void postToRoom(b)}>
+                                    {b.kind === "laundry" ? t("Hand back and post to room") : t("Post to room")}
+                                  </Button>
+                                )}
+                                {b.pay_modes.length > 0 && (
+                                  <>
+                                    <select
+                                      aria-label={t("Payment mode")}
+                                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                                      value={outletModes[b.name] || b.pay_modes[0]}
+                                      onChange={(e) => setOutletModes((m) => ({ ...m, [b.name]: e.target.value }))}
+                                    >
+                                      {b.pay_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+                                    </select>
+                                    {isCard(outletModes[b.name] || b.pay_modes[0]) && (
+                                      <CardNetworkPicker network={outletCards[b.name]?.network} last4={outletCards[b.name]?.last4}
+                                        onChange={(patch) => setOutletCards((c) => ({ ...c, [b.name]: { ...c[b.name], ...patch } }))} />
+                                    )}
+                                    <Button variant="ghost"
+                                      disabled={busy || !ctx.till.open || !!cardProblem(outletModes[b.name] || b.pay_modes[0], outletCards[b.name]?.network)}
+                                      onClick={() => void payAtOutlet(b)}>
+                                      {t("Settle separately")}
+                                    </Button>
+                                  </>
+                                )}
+                              </span>
+                            </div>
+                            <p className="text-xs text-zinc-600">
+                              {t(b.hint)}
+                              {!b.can_act && (
+                                <>
+                                  {" "}
+                                  {t("Your role can't change this bill. Ask {who}.", {
+                                    who: b.act_roles.map((r) => t(r)).join(", "),
+                                  })}
+                                </>
+                              )}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </Section>
+                  )}
+                  {ctx.bill_split && !needCompany && (ctx.bill_split.company || ctx.folios.some((f) => f.side === "group")) && (
+                    <Section title={t("Who pays")} tone={ctx.bill_split.company ? "info" : undefined}>
+                      {ctx.bill_split.company ? (
+                        <div className="space-y-2 text-sm">
+                          <p className="font-medium text-sky-950">
+                            {t("Corporate billing: {name}", {
+                              name: ctx.bill_split.company_name || ctx.bill_split.company,
+                            })}
+                          </p>
+                          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            <div>
+                              <dt className="text-xs text-zinc-500">{t("Company pays at check-out")}</dt>
+                              <dd className="font-medium tabular-nums text-sky-900">
+                                {fmt(ctx.bill_split.company_pays)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-zinc-500">{t("Guest pays")}</dt>
+                              <dd className="font-medium tabular-nums">{fmt(ctx.bill_split.guest_pays)}</dd>
+                            </div>
+                          </dl>
+                          {ctx.bill_split.rules.length > 0 ? (
+                            <ul className="space-y-0.5 text-xs text-zinc-600">
+                              {ctx.bill_split.rules.map((rule) => (
+                                <li key={rule.charge_type}>
+                                  {t(rule.charge_type)} →{" "}
+                                  {rule.pay_by === "Company"
+                                    ? t("Company")
+                                    : t("Guest")}
+                                </li>
+                              ))}
+                              {sellsAlcohol() && (
+                                <li className="text-zinc-500">
+                                  {t("Alcohol always stays with the guest.")}
+                                </li>
+                              )}
+                            </ul>
+                          ) : (
+                            <p className="text-xs text-zinc-500">
+                              {t("No charge-type rules on this company - check the Company folio before collecting.")}
+                            </p>
+                          )}
+                        </div>
                       ) : (
-                        <p className="text-xs text-zinc-500">
-                          {t("No charge-type rules on this company - check the Company folio before collecting.")}
+                        <p className="text-sm text-zinc-700">
+                          {groupBill
+                            ? t("Last room of the group in house: the group bill is settled with this check-out.")
+                            : t("Part of a group: this guest pays only what is on their own bill. The rest is on the group bill.")}
                         </p>
                       )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-zinc-700">
-                      {groupBill
-                        ? t("Last room of the group in house: the group bill is settled with this check-out.")
-                        : ctx.folios.some((f) => f.side === "group")
-                          ? t("Part of a group: this guest pays only what is on their own bill. The rest is on the group bill.")
-                          : t("No corporate account on this stay - the guest pays the full bill.")}
-                    </p>
+                    </Section>
                   )}
-                </Section>
-              )}
-              {inHouse && (changingCompany ? (
-                <ChangeCompany reservation={props.reservation} current={ctx.reservation.company}
-                  onCancel={() => setChangingCompany(false)}
-                  onDone={() => { setChangingCompany(false); setCompanyOk(false); void load() }} />
-              ) : (
-                <Button variant="outline" onClick={() => setChangingCompany(true)}>
-                  {t("Change company")}
-                </Button>
-              ))}
-
-              {ctx.bill_split && (ctx.bill_split.will_post > EPS
-                || ctx.bill_split.pending_not_on_folio > EPS
-                || Math.abs(ctx.bill_split.at_checkout - ctx.bill_split.on_folio_now) > EPS) && (
-                <Section title={t("Why this total")} tone="warn">
-                  <p className="mb-2 text-sm text-zinc-700">
-                    {t("Folio View shows what is posted today. Check-out uses the full stay once remaining nights are posted.")}
-                  </p>
-                  <dl className="space-y-1.5 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-zinc-600">{t("Already on the folio")}</dt>
-                      <dd className="font-medium tabular-nums">{fmt(ctx.bill_split.on_folio_now)}</dd>
-                    </div>
-                    {ctx.bill_split.will_post > EPS && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-zinc-600">
-                          {t("Posts at check-out")}
-                          <span className="ms-1 text-xs text-amber-800">
-                            ({ctx.bill_split.will_post_lines.length === 1
-                              ? t("1 night / charge")
-                              : t("{n} nights / charges", { n: ctx.bill_split.will_post_lines.length })})
-                          </span>
-                        </dt>
-                        <dd className="font-medium tabular-nums text-amber-900">
-                          +{fmt(ctx.bill_split.will_post)}
-                        </dd>
-                      </div>
-                    )}
-                    <div className="flex justify-between gap-3 border-t border-amber-200/80 pt-1.5">
-                      <dt className="font-medium text-zinc-800">{t("Check-out total")}</dt>
-                      <dd className="font-semibold tabular-nums">{fmt(ctx.bill_split.at_checkout)}</dd>
-                    </div>
-                    {ctx.bill_split.pending_not_on_folio > EPS && (
-                      <div className="flex justify-between gap-3 text-rose-800">
-                        <dt>
-                          {t("Restaurant / laundry not on folio yet")}
-                          <span className="ms-1 text-xs font-normal">
-                            ({t("post to room or settle separately")})
-                          </span>
-                        </dt>
-                        <dd className="font-medium tabular-nums">
-                          {fmt(ctx.bill_split.pending_not_on_folio)}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                  {ctx.bill_split.will_post_lines.length > 0 && (
-                    <ul className="mt-2 space-y-1 border-t border-amber-200/80 pt-2 text-xs text-zinc-600">
-                      {ctx.bill_split.will_post_lines.map((l, i) => (
-                        <li key={`${l.folio}-${l.posting_date}-${i}`} className="flex justify-between gap-2">
-                          <span>
-                            {t(l.charge_type)}
-                            {l.description ? `: ${l.description}` : ""}
-                            {l.posting_date ? ` · ${l.posting_date}` : ""}
-                          </span>
-                          <span className="shrink-0 tabular-nums">
-                            {fmt(l.amount + l.gst_amount)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Section>
-              )}
-
-              <Section title={t("Stay summary")}>
-                <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                  {[
-                    [t("Charges"), ctx.totals.charges, ""],
-                    [t("Paid"), ctx.totals.paid, ""],
-                    [t("Guest owes"), ctx.totals.owed, "text-rose-700"],
-                    [t("Owed to guest"), ctx.totals.refund_due, "text-amber-700"],
-                  ].map(([label, n, tone]) => (
-                    <div key={String(label)}>
-                      <dt className="text-xs text-zinc-500">{translate(label)}</dt>
-                      <dd className={cn("font-medium tabular-nums", String(tone))}>{fmt(Number(n))}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {ctx.totals.to_city_ledger > EPS && (
-                  <p className="mt-2 text-xs text-sky-800">
-                    {t("{amount} is billed to the company.", { amount: fmt(ctx.totals.to_city_ledger) })}
-                  </p>
-                )}
-              </Section>
-
-              {ctx.pending_bills.length > 0 && (
-                <Section title={t("Restaurant & other bills to check")} tone="warn">
-                  <ul className="space-y-3 text-sm">
-                    {ctx.pending_bills.map((b) => (
-                      <li key={b.name} className="space-y-2" data-testid="pending-bill">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                          <span>
-                            <span className="font-medium">{translate(b.label)}</span>{" "}
-                            <span className="text-zinc-500">· {b.name} · {t(b.status)}</span>
-                            {b.complimentary ? (
-                              <span className="ms-1 text-xs text-zinc-500">({t("complimentary")})</span>
-                            ) : null}
-                            <span className="ms-2 font-medium tabular-nums">{fmt(b.amount)}</span>
-                          </span>
-                          <span className="flex flex-wrap items-center gap-2">
-                            {b.can_mark_ready && (
-                              <Button variant="outline" disabled={busy} onClick={() => void markReady(b)}>
-                                {t("Bag is back: mark ready")}
-                              </Button>
-                            )}
-                            {b.can_post_to_room && (
-                              <Button variant="outline" disabled={busy} onClick={() => void postToRoom(b)}>
-                                {b.kind === "laundry" ? t("Hand back and post to room") : t("Post to room")}
-                              </Button>
-                            )}
-                            {b.pay_modes.length > 0 && (
-                              <>
-                                <select
-                                  aria-label={t("Payment mode")}
-                                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-                                  value={outletModes[b.name] || b.pay_modes[0]}
-                                  onChange={(e) => setOutletModes((m) => ({ ...m, [b.name]: e.target.value }))}
-                                >
-                                  {b.pay_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-                                </select>
-                                {isCard(outletModes[b.name] || b.pay_modes[0]) && (
-                                  <CardNetworkPicker network={outletCards[b.name]?.network} last4={outletCards[b.name]?.last4}
-                                    onChange={(patch) => setOutletCards((c) => ({ ...c, [b.name]: { ...c[b.name], ...patch } }))} />
-                                )}
-                                <Button variant="ghost"
-                                  disabled={busy || !ctx.till.open || !!cardProblem(outletModes[b.name] || b.pay_modes[0], outletCards[b.name]?.network)}
-                                  onClick={() => void payAtOutlet(b)}>
-                                  {t("Settle separately")}
-                                </Button>
-                              </>
-                            )}
-                          </span>
-                        </div>
-                        <p className="text-xs text-zinc-600">
-                          {t(b.hint)}
-                          {!b.can_act && (
-                            <>
-                              {" "}
-                              {t("Your role can't change this bill. Ask {who}.", {
-                                who: b.act_roles.map((r) => t(r)).join(", "),
-                              })}
-                            </>
+                  {needLate && ctx.late_checkout && (
+                    <Section title={t("Late check-out")} tone="warn">
+                      <p className="text-sm text-zinc-700">
+                        {t("Check-out time is {time}; it is now {now}.", {
+                          time: ctx.late_checkout.checkout_time, now: ctx.late_checkout.now,
+                        })}{" "}
+                        {ctx.late_checkout.already_charged
+                          ? t("A late check-out charge is already on the bill.")
+                          : t("Add the late check-out fee your property charges, or leave it empty to waive it.")}
+                      </p>
+                      {!ctx.late_checkout.already_charged && (ctx.late_checkout.folio ? (
+                        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                          <label className="block text-xs">
+                            <span className="mb-1 block text-zinc-500">{t("Amount")}</span>
+                            <input className={inputCls} type="number" min="0" inputMode="decimal"
+                              value={lateAmt} onChange={(e) => setLateAmt(e.target.value)} />
+                          </label>
+                          <label className="block text-xs">
+                            <span className="mb-1 block text-zinc-500">{t("Tax rate")}</span>
+                            <select className={inputCls} value={lateRate} onChange={(e) => setLateRate(e.target.value)}>
+                              {Array.from(new Set([...(loc.tax_rates ?? []), ctx.late_checkout.tax_rate])).map((n) => (
+                                <option key={n} value={String(n)}>{n}%</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="block text-xs">
+                            <span className="mb-1 block text-zinc-500">{t("Description")}</span>
+                            <input className={inputCls} value={lateDesc} onChange={(e) => setLateDesc(e.target.value)} />
+                          </label>
+                          {ctx.late_checkout.levy && (
+                            <label className="flex items-center gap-1.5 text-xs text-zinc-600 sm:col-span-3">
+                              <input type="checkbox" className="size-4 accent-brand-600"
+                                checked={lateLevy} onChange={(e) => setLateLevy(e.target.checked)} />
+                              {t("Add {levy}", { levy: ctx.late_checkout.levy })}
+                            </label>
                           )}
+                          <div className="sm:col-span-3">
+                            <Button disabled={busy || !(Number(lateAmt) > 0)} onClick={() => void addLateFee()}>
+                              {t("Add late check-out fee")}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-sm text-rose-700">
+                          {t("The guest folio is closed, so a charge can't be added here. Open the folio.")}
                         </p>
-                      </li>
-                    ))}
-                  </ul>
-                  {!ctx.till.open && ctx.pending_bills.some((b) => b.pay_modes.length > 0) && (
-                    <p className="mt-2 text-xs text-zinc-500">
-                      {t("Settling a bill separately takes money: open your till on the Payment step first.")}
-                    </p>
+                      ))}
+                    </Section>
                   )}
-                </Section>
-              )}
-
-              {GROUP_ORDER.filter((g) => ctx.groups[g]).map((g) => {
-                const grp = ctx.groups[g]
-                return (
-                  <Section key={g} title={(`${t(g)} · ${fmt(grp.amount)}`)}>
-                    <ul className="divide-y divide-zinc-100 text-sm">
-                      {grp.lines.map((line) => (
-                        <li key={line.name} className="flex items-start justify-between gap-3 py-1.5">
-                          <span className="min-w-0 text-zinc-700">
-                            <span className="font-medium">{t(line.charge_type)}</span>
-                            {line.description ? <span className="text-zinc-500">: {line.description}</span> : null}
-                            {line.is_alcohol ? (
-                              <span className="ms-1 text-xs font-semibold uppercase text-rose-600">{t("Guest only")}</span>
-                            ) : null}
-                            {line.posts_at_checkout ? (
-                              <span className="ms-1 text-xs font-semibold uppercase text-amber-700">
-                                {t("At check-out")}
+                  {guestSteps.length > 0 && (
+                    <div className="space-y-2" onKeyDown={onGuestKey}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm text-zinc-600">
+                          {t("Your property's check-out routine. Tick each one as you go.")}
+                          <span className="ms-1 text-zinc-400">
+                            {t("Keys {range} · {all} all", {
+                              range: `1-${Math.min(guestSteps.length, 9)}`,
+                              all: "A",
+                            })}
+                          </span>
+                        </p>
+                        <Button type="button" variant="outline" className="h-8 shrink-0 text-xs"
+                          onClick={tickAll}>
+                          {t("Tick all")}
+                          <kbd className="ms-1.5 rounded border border-zinc-300 bg-zinc-50 px-1 py-0.5 text-xs font-semibold text-zinc-500">A</kbd>
+                        </Button>
+                      </div>
+                      {guestSteps.map((s, i) => {
+                        const done = ticked[s.step_key] || s.state === "done"
+                        const hotkey = i < 9 ? String(i + 1) : null
+                        return (
+                          <button key={s.step_key || s.title} type="button"
+                            onClick={() => setTicked((p) => ({ ...p, [s.step_key]: !p[s.step_key] }))}
+                            className={cn(
+                              "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-start",
+                              done ? "border-emerald-200 bg-emerald-50/60" : "border-zinc-200 hover:border-brand-300",
+                            )}>
+                            <span className={cn(
+                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+                              done ? "border-emerald-500 bg-emerald-500 text-white" : "border-zinc-300",
+                            )}>
+                              {done ? <Check className="size-3" aria-hidden /> : null}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-2">
+                                <span className="block text-sm font-semibold text-zinc-800">{t(s.title)}</span>
+                                {hotkey && (
+                                  <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-500"
+                                    title={t("Press {key} to tick", { key: hotkey })}>
+                                    {hotkey}
+                                  </kbd>
+                                )}
                               </span>
-                            ) : null}
-                            <span className="ms-1 text-xs text-zinc-400">({t(line.folio_type)})</span>
-                          </span>
-                          <span className="shrink-0 tabular-nums text-zinc-800">
-                            {fmt(line.amount + line.gst_amount)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </Section>
-                )
-              })}
-
-              <ul className="space-y-1 text-xs text-zinc-500">
-                {ctx.folios.map((f) => (
-                  <li key={f.folio} className="flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      {t("{type} folio", { type: t(f.folio_type) })} · {f.folio}
-                      {f.invoice_number ? ` · ${f.invoice_number}` : ""}
-                      {" · "}
-                      {f.side === "company"
-                        ? t("Billed to {name}", {
-                            name: f.city_ledger_company_name || f.city_ledger_company || t("Company"),
-                          })
-                        : f.side === "group"
-                          ? f.status === "Open"
-                            ? t("Group bill stays open until the group is settled")
-                            : t("Group bill")
-                          : t("Billed to guest")}
-                      {" · "}{f.balance < 0 ? t("Advance") : t("Balance")} {fmt(Math.abs(f.balance))}
-                    </span>
-                    <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
-                      {t("Open folio")}
-                      <ExternalLink className="size-3" aria-hidden />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {current === "early" && early && (
-            <Section title={t("Leaving early")} tone={early.applied ? "ok" : "warn"}>
-              {early.applied ? (
-                <p className="text-sm text-zinc-700">
-                  {t("The stay now ends {date} (booked to {booked}).", {
-                    date: early.new_check_out, booked: early.booked_check_out })}
-                  {early.reason ? ` ${early.reason}` : ""}
-                </p>
-              ) : (
-                <div className="space-y-3 text-sm text-zinc-700">
-                  <p className="font-medium text-zinc-900">
-                    {t("Leaving early: {n} nights unused", { n: early.unused_nights ?? 0 })}
-                  </p>
-                  <p>
-                    {t("Booked to {booked}. Shortening ends the stay {date}: only the nights stayed are billed, and the room goes back on sale.", {
-                      booked: early.booked_check_out, date: early.new_check_out })}
-                  </p>
-                  <label className="block text-xs">
-                    <span className="mb-1 block text-zinc-500">
-                      {t("Charge for the unused nights")}
-                      {!early.can_override && ` · ${t("property policy")}`}
-                    </span>
-                    <select className={inputCls} value={earlyFee || early.policy}
-                      disabled={!early.can_override}
-                      onChange={(e) => setEarlyFee(e.target.value as EarlyFee)}>
-                      {EARLY_FEES.map((f) => (
-                        <option key={f} value={f}>
-                          {t(f === "None" ? "No charge" : f === "One Night" ? "One night" : "All unused nights")}
-                          {` (${fmt(early.fees?.[f] ?? 0)})`}
-                          {f === early.policy ? ` · ${t("policy")}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                    {early.can_override && earlyFee && earlyFee !== early.policy && (
-                      <span className="mt-1 block text-amber-700">
-                        {t("Differs from the property policy: the reason below is logged.")}
-                      </span>
-                    )}
-                  </label>
-                  <label className="block text-xs">
-                    <span className="mb-1 block text-zinc-500">{t("Reason")}</span>
-                    <input className={inputCls} value={earlyReason}
-                      placeholder={t("Flight changed, family emergency…")}
-                      onChange={(e) => setEarlyReason(e.target.value)} />
-                  </label>
-                  <Button disabled={busy || !earlyReason.trim()} onClick={() => void shortenStay()}>
-                    {t("Shorten the stay")}
-                  </Button>
-                  {!earlyProblems.length && (
-                    <p className="text-xs text-zinc-500">
-                      {t("Or skip: every booked night stays on the bill.")}
-                    </p>
-                  )}
-                </div>
-              )}
-            </Section>
-          )}
-
-          {current === "late" && ctx.late_checkout && (
-            <div className="space-y-4">
-              <Section title={t("Late check-out")} tone="warn">
-                <p className="text-sm text-zinc-700">
-                  {t("Check-out time is {time}; it is now {now}.", {
-                    time: ctx.late_checkout.checkout_time, now: ctx.late_checkout.now,
-                  })}{" "}
-                  {ctx.late_checkout.already_charged
-                    ? t("A late check-out charge is already on the bill.")
-                    : t("Add the late check-out fee your property charges, or skip to waive it.")}
-                </p>
-                {!ctx.late_checkout.already_charged && (ctx.late_checkout.folio ? (
-                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                    <label className="block text-xs">
-                      <span className="mb-1 block text-zinc-500">{t("Amount")}</span>
-                      <input className={inputCls} type="number" min="0" inputMode="decimal"
-                        value={lateAmt} onChange={(e) => setLateAmt(e.target.value)} />
-                    </label>
-                    <label className="block text-xs">
-                      <span className="mb-1 block text-zinc-500">{t("Tax rate")}</span>
-                      <select className={inputCls} value={lateRate} onChange={(e) => setLateRate(e.target.value)}>
-                        {Array.from(new Set([...(loc.tax_rates ?? []), ctx.late_checkout.tax_rate])).map((n) => (
-                          <option key={n} value={String(n)}>{n}%</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="block text-xs">
-                      <span className="mb-1 block text-zinc-500">{t("Description")}</span>
-                      <input className={inputCls} value={lateDesc} onChange={(e) => setLateDesc(e.target.value)} />
-                    </label>
-                    {ctx.late_checkout.levy && (
-                      <label className="flex items-center gap-1.5 text-xs text-zinc-600 sm:col-span-3">
-                        <input type="checkbox" className="size-4 accent-brand-600"
-                          checked={lateLevy} onChange={(e) => setLateLevy(e.target.checked)} />
-                        {t("Add {levy}", { levy: ctx.late_checkout.levy })}
-                      </label>
-                    )}
-                    <div className="sm:col-span-3">
-                      <Button disabled={busy || !(Number(lateAmt) > 0)} onClick={() => void addLateFee()}>
-                        {t("Add late check-out fee")}
-                      </Button>
+                              <span className="block text-xs text-zinc-500">
+                                {s.prompt_to_guest ? `"${t(s.prompt_to_guest)}"` : s.tip || t(s.instruction)}
+                              </span>
+                            </span>
+                          </button>
+                        )
+                      })}
                     </div>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm text-rose-700">
-                    {t("The guest folio is closed, so a charge can't be added here. Open the folio.")}
-                  </p>
-                ))}
-              </Section>
-            </div>
-          )}
-
-          {current === "company" && (
-            <div className="space-y-4">
-              <Problems items={blockersFor("company")} />
-              <Section title={t("What the company pays")} tone="info">
-                {ctx.city_ledger.length ? (
-                  <ul className="space-y-1 text-sm text-sky-900">
-                    {ctx.city_ledger.map((c) => (
-                      <li key={c.folio} className="flex flex-wrap justify-between gap-2">
-                        <span>{t("{type} folio", { type: t(c.folio_type ?? "Company") })} · {c.folio} → {c.company_name}</span>
-                        <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-zinc-600">{t("Nothing moves to the company's account.")}</p>
-                )}
-                {ctx.billing.rules.length > 0 && (
-                  <ul className="mt-2 space-y-0.5 text-xs text-zinc-600">
-                    {ctx.billing.rules.map((rule) => (
-                      <li key={rule.charge_type}>{t(rule.charge_type)}: {t(rule.pay_by)}</li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-2 text-xs text-zinc-500">
-                  {sellsAlcohol()
-                    ? t("At check-out this moves to the company's account (city ledger). Alcohol always stays with the guest.")
-                    : t("At check-out this moves to the company's account (city ledger).")}
-                </p>
-              </Section>
-              {credit && !credit.ok && (
-                <Section title={(creditBlocked ? t("Company credit is blocked") : t("Company credit warning"))} tone="warn">
-                  <ul className="list-disc space-y-1 ps-5 text-sm text-zinc-700">
-                    {credit.checks.filter((c) => !c.ok).flatMap((c) =>
-                      c.reasons.map((reason) => <li key={c.company + reason}>{translate(reason)}</li>))}
-                  </ul>
-                  {creditBlocked && credit.can_override && (
-                    <label className="mt-3 block">
-                      <span className="mb-1 block text-sm text-zinc-600">
-                        {t("Reason for the override (logged with your name)")}
-                      </span>
-                      <textarea className={inputCls} rows={3} maxLength={500} value={override}
-                        onChange={(e) => setOverride(e.target.value)} />
-                    </label>
                   )}
-                  {creditBlocked && !credit.can_override && (
-                    <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                      {t("Ask Finance or a Hotel Admin to override it, take payment from the guest, or have the company settle its account first.")}
-                    </p>
-                  )}
-                </Section>
-              )}
-              <label className="flex items-start gap-2 text-sm text-zinc-800">
-                <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={companyOk}
-                  onChange={(e) => setCompanyOk(e.target.checked)} />
-                {t("I confirmed with the guest that the company pays this part of the bill.")}
-              </label>
-              {inHouse && (changingCompany ? (
-                <ChangeCompany reservation={props.reservation} current={ctx.reservation.company}
-                  onCancel={() => setChangingCompany(false)}
-                  onDone={() => { setChangingCompany(false); setCompanyOk(false); void load() }} />
-              ) : (
-                <Button variant="outline" onClick={() => setChangingCompany(true)}>
-                  {t("Change company")}
-                </Button>
-              ))}
-            </div>
-          )}
-
-          {current === "settle" && (
-            <div className="space-y-4">
-              <Problems items={settleProblems.filter((b) => !(b.code === "till_closed" && ctx.till.can_open))}
-                folioLink={folioLink} />
-              {(ctx.collect.length > 0 || ctx.refunds.length > 0) && (
-                <TillCard till={ctx.till} onOpened={() => void load()}
-                  purpose={ctx.refunds.length && !ctx.collect.length
-                    ? t("to give the money back") : t("to take the payment")} />
-              )}
-              {settleDone && !groupReleased && (
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                  <Check className="me-1 inline size-4" aria-hidden />
-                  {t("The guest's bill is settled.")}
-                </p>
-              )}
-
-              {groupBill && groupUnpaid && (
-                <Section title={t("The group bill is still open")} tone="warn">
-                  <p className="text-sm text-amber-900">
-                    {t("{guest} is the last room of {group} in house, so the group bill is settled with this check-out. {amount} is still to pay.", {
-                      guest: r?.guest_name ?? "",
-                      group: groupBill.group_name || groupBill.group_booking,
-                      amount: fmt(groupOwed),
-                    })}
-                    {groupBill.folios[0] && (
-                      <>
-                        {" "}
-                        <a href={folioLink(groupBill.folios[0])} target="_blank" rel="noreferrer"
-                          className="font-medium underline">
+                  <ul className="space-y-1 text-xs text-zinc-500">
+                    {ctx.folios.map((f) => (
+                      <li key={f.folio} className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          {t("{type} folio", { type: t(f.folio_type) })} · {f.folio}
+                          {f.invoice_number ? ` · ${f.invoice_number}` : ""}
+                          {" · "}
+                          {f.side === "company"
+                            ? t("Billed to {name}", {
+                                name: f.city_ledger_company_name || f.city_ledger_company || t("Company"),
+                              })
+                            : f.side === "group"
+                              ? f.status === "Open"
+                                ? t("Group bill stays open until the group is settled")
+                                : t("Group bill")
+                              : t("Billed to guest")}
+                          {" · "}{f.balance < 0 ? t("Advance") : t("Balance")} {fmt(Math.abs(f.balance))}
+                        </span>
+                        <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                           {t("Open folio")}
+                          <ExternalLink className="size-3" aria-hidden />
                         </a>
-                      </>
-                    )}
-                  </p>
-                  {groupBill.can_override ? (
-                    <label className="mt-3 block">
-                      <span className="mb-1 block text-sm text-zinc-600">
-                        {t("Or let the group leave without paying: the reason (logged with your name)")}
-                      </span>
-                      <textarea className={inputCls} rows={3} maxLength={500} value={groupReason}
-                        onChange={(e) => setGroupReason(e.target.value)} />
-                    </label>
-                  ) : (
-                    <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                      {t("Collect it below, or ask a Hotel Admin to let the group leave without paying.")}
-                    </p>
-                  )}
-                </Section>
-              )}
-
-              {ctx.collect.length > 0 && (
-                <Section title={ctx.collect.every((c) => c.group_bill)
-                  ? t("The group bill owes {amount}", { amount: fmt(collectTotal) })
-                  : ctx.collect.some((c) => c.group_bill)
-                    ? t("To collect {amount}, including the group bill", { amount: fmt(collectTotal) })
-                    : t("The guest owes {amount}", { amount: fmt(collectTotal) })}>
-                  <ul className="mb-3 space-y-1 text-sm text-zinc-700">
-                    {ctx.collect.map((c) => (
-                      <li key={c.folio} className="flex justify-between gap-2">
-                        <span>{t("{type} folio", { type: t(c.folio_type) })} · {c.folio}</span>
-                        <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
                       </li>
                     ))}
                   </ul>
-                  {!ctx.collect.some((c) => !c.group_bill) ? null : discountOn ? (
-                    <div className="mb-3 rounded-lg border border-zinc-200 p-3">
-                      <FolioDiscount folio={ctx.collect.find((c) => !c.group_bill)?.folio ?? ctx.collect[0].folio}
-                        act={async (fn) => {
-                          setError(null)
-                          try { await fn() } catch (e) { setError(serverError(e)) }
-                        }}
-                        onPosted={() => { setDiscountOn(false); void load() }} />
-                    </div>
-                  ) : (
-                    <button type="button" className="mb-3 text-xs font-medium text-brand-700 hover:underline"
-                      onClick={() => setDiscountOn(true)}>
-                      {t("Give a discount before collecting")}
-                    </button>
+                </div>
+                <div className="min-w-0 space-y-4">
+                  {deskFeatures?.express_checkout && inHouse && ctx.settled && ctx.actions.can_checkout &&
+                    !ctx.blockers.length && !ctx.city_ledger.length && !ctx.refunds.length &&
+                    Math.abs(ctx.totals.balance) <= EPS && !(early && !early.applied) && !roomWaiting && (
+                    <ExpressCheckout reservation={props.reservation} onDone={() => props.onDone()} />
                   )}
-                  <div className="space-y-2">
-                    {payLines.map((l, i) => (
-                      <div key={l.id} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2 sm:grid-cols-[10rem_8rem_1fr_auto]">
-                        <label className="block text-xs">
-                          <span className="mb-1 block text-zinc-500">{t("Payment mode")}</span>
-                          <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>
-                            {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-                          </select>
-                        </label>
-                        <label className="block text-xs">
-                          <span className="mb-1 block text-zinc-500">{t("Amount")}</span>
-                          <input className={cn(inputCls, "tabular-nums")} type="number" min="0" inputMode="decimal"
-                            value={l.amount} onChange={(e) => updateLine(l.id, { amount: e.target.value })} />
-                        </label>
-                        <label className="col-span-2 block text-xs sm:col-span-1">
-                          <span className="mb-1 block text-zinc-500">
-                            {isCash(l.mode) ? t("Reference (optional)") : t("Reference (required)")}
+                  {needCompany && (
+                    <>
+                      <Section title={t("What the company pays")} tone="info">
+                        {ctx.city_ledger.length ? (
+                          <ul className="space-y-1 text-sm text-sky-900">
+                            {ctx.city_ledger.map((c) => (
+                              <li key={c.folio} className="flex flex-wrap justify-between gap-2">
+                                <span>{t("{type} folio", { type: t(c.folio_type ?? "Company") })} · {c.folio} → {c.company_name}</span>
+                                <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-sm text-zinc-600">{t("Nothing moves to the company's account.")}</p>
+                        )}
+                        {ctx.billing.rules.length > 0 && (
+                          <ul className="mt-2 space-y-0.5 text-xs text-zinc-600">
+                            {ctx.billing.rules.map((rule) => (
+                              <li key={rule.charge_type}>{t(rule.charge_type)}: {t(rule.pay_by)}</li>
+                            ))}
+                          </ul>
+                        )}
+                        <p className="mt-2 text-xs text-zinc-500">
+                          {sellsAlcohol()
+                            ? t("At check-out this moves to the company's account (city ledger). Alcohol always stays with the guest.")
+                            : t("At check-out this moves to the company's account (city ledger).")}
+                        </p>
+                      </Section>
+                      {credit && !credit.ok && (
+                        <Section title={(creditBlocked ? t("Company credit is blocked") : t("Company credit warning"))} tone="warn">
+                          <ul className="list-disc space-y-1 ps-5 text-sm text-zinc-700">
+                            {credit.checks.filter((c) => !c.ok).flatMap((c) =>
+                              c.reasons.map((reason) => <li key={c.company + reason}>{translate(reason)}</li>))}
+                          </ul>
+                          {creditBlocked && credit.can_override && (
+                            <label className="mt-3 block">
+                              <span className="mb-1 block text-sm text-zinc-600">
+                                {t("Reason for the override (logged with your name)")}
+                              </span>
+                              <textarea className={inputCls} rows={3} maxLength={500} value={override}
+                                onChange={(e) => setOverride(e.target.value)} />
+                            </label>
+                          )}
+                          {creditBlocked && !credit.can_override && (
+                            <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                              {t("Ask Finance or a Hotel Admin to override it, take payment from the guest, or have the company settle its account first.")}
+                            </p>
+                          )}
+                        </Section>
+                      )}
+                      <label className="flex items-start gap-2 text-sm text-zinc-800">
+                        <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={companyOk}
+                          onChange={(e) => setCompanyOk(e.target.checked)} />
+                        {t("I confirmed with the guest that the company pays this part of the bill.")}
+                      </label>
+                    </>
+                  )}
+                  {(ctx.collect.length > 0 || ctx.refunds.length > 0 || ctx.pending_bills.some((b) => b.pay_modes.length > 0)) && (
+                    <TillCard till={ctx.till} onOpened={() => void load()}
+                      purpose={ctx.refunds.length && !ctx.collect.length
+                        ? t("to give the money back") : t("to take the payment")} />
+                  )}
+                  {settleDone && !groupReleased && (
+                    <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                      <Check className="me-1 inline size-4" aria-hidden />
+                      {t("The guest's bill is settled.")}
+                    </p>
+                  )}
+
+                  {groupBill && groupUnpaid && (
+                    <Section title={t("The group bill is still open")} tone="warn">
+                      <p className="text-sm text-amber-900">
+                        {t("{guest} is the last room of {group} in house, so the group bill is settled with this check-out. {amount} is still to pay.", {
+                          guest: r?.guest_name ?? "",
+                          group: groupBill.group_name || groupBill.group_booking,
+                          amount: fmt(groupOwed),
+                        })}
+                        {groupBill.folios[0] && (
+                          <>
+                            {" "}
+                            <a href={folioLink(groupBill.folios[0])} target="_blank" rel="noreferrer"
+                              className="font-medium underline">
+                              {t("Open folio")}
+                            </a>
+                          </>
+                        )}
+                      </p>
+                      {groupBill.can_override ? (
+                        <label className="mt-3 block">
+                          <span className="mb-1 block text-sm text-zinc-600">
+                            {t("Or let the group leave without paying: the reason (logged with your name)")}
                           </span>
-                          <input className={inputCls} value={l.reference}
-                            onChange={(e) => updateLine(l.id, { reference: e.target.value })} />
+                          <textarea className={inputCls} rows={3} maxLength={500} value={groupReason}
+                            onChange={(e) => setGroupReason(e.target.value)} />
                         </label>
-                        <button type="button" aria-label={t("Remove payment line")}
-                          className="mb-1 rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100 disabled:opacity-30"
-                          disabled={payLines.length < 2} onClick={() => removeLine(l.id)}>
-                          &times;<span className="sr-only">{i + 1}</span>
+                      ) : (
+                        <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                          {t("Collect it below, or ask a Hotel Admin to let the group leave without paying.")}
+                        </p>
+                      )}
+                    </Section>
+                  )}
+
+                  {ctx.collect.length > 0 && (
+                    <Section title={ctx.collect.every((c) => c.group_bill)
+                      ? t("The group bill owes {amount}", { amount: fmt(collectTotal) })
+                      : ctx.collect.some((c) => c.group_bill)
+                        ? t("To collect {amount}, including the group bill", { amount: fmt(collectTotal) })
+                        : t("The guest owes {amount}", { amount: fmt(collectTotal) })}>
+                      <ul className="mb-3 space-y-1 text-sm text-zinc-700">
+                        {ctx.collect.map((c) => (
+                          <li key={c.folio} className="flex justify-between gap-2">
+                            <span>{t("{type} folio", { type: t(c.folio_type) })} · {c.folio}</span>
+                            <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {!ctx.collect.some((c) => !c.group_bill) ? null : discountOn ? (
+                        <div className="mb-3 rounded-lg border border-zinc-200 p-3">
+                          <FolioDiscount folio={ctx.collect.find((c) => !c.group_bill)?.folio ?? ctx.collect[0].folio}
+                            act={async (fn) => {
+                              setError(null)
+                              try { await fn() } catch (e) { setError(serverError(e)) }
+                            }}
+                            onPosted={() => { setDiscountOn(false); void load() }} />
+                        </div>
+                      ) : (
+                        <button type="button" className="mb-3 text-xs font-medium text-brand-700 hover:underline"
+                          onClick={() => setDiscountOn(true)}>
+                          {t("Give a discount before collecting")}
                         </button>
-                        {isCard(l.mode) && (
-                          <div className="col-span-full">
-                            <CardNetworkPicker network={l.network} last4={l.last4} onChange={(patch) => updateLine(l.id, patch)} />
-                            {ctx.collect?.[0]?.folio && (
-                              <div className="mt-2">
-                                <CardSurcharge folio={ctx.collect[0].folio} amount={Number(l.amount) || 0}
-                                  checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })} />
+                      )}
+                      <div className="space-y-2">
+                        {payLines.map((l, i) => (
+                          <div key={l.id} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2 lg:grid-cols-[1fr_7rem_auto]">
+                            <label className="block text-xs">
+                              <span className="mb-1 block text-zinc-500">{t("Payment mode")}</span>
+                              <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>
+                                {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+                              </select>
+                            </label>
+                            <label className="block text-xs">
+                              <span className="mb-1 block text-zinc-500">{t("Amount")}</span>
+                              <input className={cn(inputCls, "tabular-nums")} type="number" min="0" inputMode="decimal"
+                                value={l.amount} onChange={(e) => updateLine(l.id, { amount: e.target.value })} />
+                            </label>
+                            <label className="order-1 col-span-full block text-xs">
+                              <span className="mb-1 block text-zinc-500">
+                                {isCash(l.mode) ? t("Reference (optional)") : t("Reference (required)")}
+                              </span>
+                              <input className={inputCls} value={l.reference}
+                                onChange={(e) => updateLine(l.id, { reference: e.target.value })} />
+                            </label>
+                            <button type="button" aria-label={t("Remove payment line")}
+                              className="mb-1 rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100 disabled:opacity-30"
+                              disabled={payLines.length < 2} onClick={() => removeLine(l.id)}>
+                              &times;<span className="sr-only">{i + 1}</span>
+                            </button>
+                            {isCard(l.mode) && (
+                              <div className="col-span-full">
+                                <CardNetworkPicker network={l.network} last4={l.last4} onChange={(patch) => updateLine(l.id, patch)} />
+                                {ctx.collect?.[0]?.folio && (
+                                  <div className="mt-2">
+                                    <CardSurcharge folio={ctx.collect[0].folio} amount={Number(l.amount) || 0}
+                                      checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })} />
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
-                        )}
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <button type="button" className="font-medium text-brand-700 hover:underline disabled:opacity-40"
-                      disabled={payLines.length >= MAX_LINES} onClick={addLine}>
-                      {t("+ Add another payment mode")}
-                    </button>
-                    <span className="tabular-nums text-zinc-600">
-                      {t("Entered {entered} · Left {left}", { entered: fmt(splitTotal.entered), left: fmt(splitTotal.left) })}
-                    </span>
-                  </div>
-                  {splitIssue && payLines.length > 0 && (
-                    <p className="mt-1 text-xs text-amber-700">{splitIssue}</p>
-                  )}
-                  <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue)} onClick={() => void collect()}>
-                    {t("Collect {amount}", { amount: fmt(collectTotal) })}
-                  </Button>
-                </Section>
-              )}
-
-              {ctx.refunds.length > 0 && (
-                <Section title={t("The guest is owed {amount}", { amount: fmt(refundTotal) })}>
-                  <ul className="mb-3 space-y-2 text-sm text-zinc-700">
-                    {ctx.refunds.map((rf) => (
-                      <li key={rf.kind + rf.folio} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <span>
-                          {rf.source === "security_deposit"
-                            ? t("Security deposit held")
-                            : t("Paid more than the bill")}
-                          <span className="ms-2 font-medium tabular-nums">{fmt(rf.amount)}</span>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <button type="button" className="font-medium text-brand-700 hover:underline disabled:opacity-40"
+                          disabled={payLines.length >= MAX_LINES} onClick={addLine}>
+                          {t("+ Add another payment mode")}
+                        </button>
+                        <span className="tabular-nums text-zinc-600">
+                          {t("Entered {entered} · Left {left}", { entered: fmt(splitTotal.entered), left: fmt(splitTotal.left) })}
                         </span>
-                        <select
-                          aria-label={t("Refund by")}
-                          className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-                          value={refundModes[rf.kind + rf.folio] || rf.mode}
-                          onChange={(e) => setRefundModes((m) => ({ ...m, [rf.kind + rf.folio]: e.target.value }))}
-                        >
-                          {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-                        </select>
-                      </li>
-                    ))}
-                  </ul>
-                  <label className="block text-xs">
-                    <span className="mb-1 block text-zinc-500">{t("Reason (required, goes on the record)")}</span>
-                    <input className={inputCls} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} />
-                  </label>
-                  <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || !refundReason.trim()}
-                    onClick={() => void refund()}>
-                    {t("Refund {amount}", { amount: fmt(refundTotal) })}
-                  </Button>
-                </Section>
-              )}
+                      </div>
+                      {splitIssue && payLines.length > 0 && (
+                        <p className="mt-1 text-xs text-amber-700">{splitIssue}</p>
+                      )}
+                      <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue) || earlyOpen} onClick={() => void collect()}>
+                        {t("Collect {amount}", { amount: fmt(collectTotal) })}
+                      </Button>
+                    </Section>
+                  )}
 
-              {ctx.deposit && ctx.deposit.held > EPS && ctx.actions.can_withhold_deposit && (
-                <Section title={t("Damage to the room?")}>
-                  <p className="mb-2 text-xs text-zinc-500">
-                    {t("Keep part of the security deposit ({held} held) against damage before refunding the rest.", {
-                      held: fmt(ctx.deposit.held),
-                    })}
+                  {ctx.refunds.length > 0 && (
+                    <Section title={t("The guest is owed {amount}", { amount: fmt(refundTotal) })}>
+                      <ul className="mb-3 space-y-2 text-sm text-zinc-700">
+                        {ctx.refunds.map((rf) => (
+                          <li key={rf.kind + rf.folio} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <span>
+                              {rf.source === "security_deposit"
+                                ? t("Security deposit held")
+                                : t("Paid more than the bill")}
+                              <span className="ms-2 font-medium tabular-nums">{fmt(rf.amount)}</span>
+                            </span>
+                            <select
+                              aria-label={t("Refund by")}
+                              className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                              value={refundModes[rf.kind + rf.folio] || rf.mode}
+                              onChange={(e) => setRefundModes((m) => ({ ...m, [rf.kind + rf.folio]: e.target.value }))}
+                            >
+                              {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+                            </select>
+                          </li>
+                        ))}
+                      </ul>
+                      <label className="block text-xs">
+                        <span className="mb-1 block text-zinc-500">{t("Reason (required, goes on the record)")}</span>
+                        <input className={inputCls} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} />
+                      </label>
+                      <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || !refundReason.trim() || earlyOpen}
+                        onClick={() => void refund()}>
+                        {t("Refund {amount}", { amount: fmt(refundTotal) })}
+                      </Button>
+                    </Section>
+                  )}
+
+                  {ctx.deposit && ctx.deposit.held > EPS && ctx.actions.can_withhold_deposit && (
+                    <Section title={t("Damage to the room?")}>
+                      <p className="mb-2 text-xs text-zinc-500">
+                        {t("Keep part of the security deposit ({held} held) against damage before refunding the rest.", {
+                          held: fmt(ctx.deposit.held),
+                        })}
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <input className={inputCls} type="number" min="0" inputMode="decimal"
+                          placeholder={t("Amount")} value={withholdAmt}
+                          onChange={(e) => setWithholdAmt(e.target.value)} />
+                        <input className={cn(inputCls, "sm:col-span-2")} placeholder={t("What was damaged")}
+                          value={withholdReason} onChange={(e) => setWithholdReason(e.target.value)} />
+                      </div>
+                      <Button className="mt-2" variant="outline"
+                        disabled={busy || !(Number(withholdAmt) > 0) || !withholdReason.trim()}
+                        onClick={() => void withhold()}>
+                        {t("Withhold for damage")}
+                      </Button>
+                    </Section>
+                  )}
+
+                  <p className="text-xs text-zinc-500">
+                    {t("Anything unusual (a split, an allowance, a correction)? Open the folio, then come back here.")}{" "}
+                    {ctx.folios[0] && (
+                      <a href={folioLink(ctx.folios[0].folio)} target="_blank" rel="noreferrer"
+                        className="font-medium text-brand-700 hover:underline">
+                        {t("Open folio")}
+                      </a>
+                    )}
                   </p>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <input className={inputCls} type="number" min="0" inputMode="decimal"
-                      placeholder={t("Amount")} value={withholdAmt}
-                      onChange={(e) => setWithholdAmt(e.target.value)} />
-                    <input className={cn(inputCls, "sm:col-span-2")} placeholder={t("What was damaged")}
-                      value={withholdReason} onChange={(e) => setWithholdReason(e.target.value)} />
-                  </div>
-                  <Button className="mt-2" variant="outline"
-                    disabled={busy || !(Number(withholdAmt) > 0) || !withholdReason.trim()}
-                    onClick={() => void withhold()}>
-                    {t("Withhold for damage")}
-                  </Button>
-                </Section>
-              )}
-
-              <p className="text-xs text-zinc-500">
-                {t("Anything unusual (a split, an allowance, a correction)? Open the folio, then come back here.")}{" "}
-                {ctx.folios[0] && (
-                  <a href={folioLink(ctx.folios[0].folio)} target="_blank" rel="noreferrer"
-                    className="font-medium text-brand-700 hover:underline">
-                    {t("Open folio")}
-                  </a>
-                )}
-              </p>
-            </div>
-          )}
-
-          {current === "guest" && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-zinc-600">
-                  {t("Your property's check-out routine. Tick each one as you go.")}
-                  <span className="ms-1 text-zinc-400">
-                    {t("Keys {range} · {all} all", {
-                      range: `1-${Math.min(guestSteps.length, 9)}`,
-                      all: "A",
-                    })}
-                  </span>
-                </p>
-                <Button type="button" variant="outline" className="h-8 shrink-0 text-xs"
-                  onClick={() => setTicked((p) => {
-                    const next = { ...p }
-                    for (const s of guestSteps) if (s.step_key) next[s.step_key] = true
-                    return next
-                  })}>
-                  {t("Tick all")}
-                  <kbd className="ms-1.5 rounded border border-zinc-300 bg-zinc-50 px-1 py-0.5 text-xs font-semibold text-zinc-500">A</kbd>
-                </Button>
+                  {inHouse && (changingCompany ? (
+                    <ChangeCompany reservation={props.reservation} current={ctx.reservation.company}
+                      onCancel={() => setChangingCompany(false)}
+                      onDone={() => { setChangingCompany(false); setCompanyOk(false); void load() }} />
+                  ) : (
+                    <Button variant="outline" onClick={() => setChangingCompany(true)}>
+                      {t("Change company")}
+                    </Button>
+                  ))}
+                  {groupReleased && (
+                    <Section title={t("The group bill stays unpaid")} tone="warn">
+                      <p className="text-sm text-amber-900">
+                        {t("{amount} stays open on the group bill: you are letting {group} leave without paying it. This is logged with your name.", {
+                          amount: fmt(groupOwed),
+                          group: groupBill?.group_name || groupBill?.group_booking || "",
+                        })}
+                      </p>
+                    </Section>
+                  )}
+                  {ctx.companions.length > 0 && (
+                    <Section title={t("Others from this group still in house")} tone="warn">
+                      <p className="mb-2 text-xs text-amber-800">
+                        {t("This checks out {name} only. Check out the others one at a time when they leave.", { name: r.guest_name })}
+                      </p>
+                      <ul className="space-y-1.5 text-sm">
+                        {ctx.companions.map((c) => (
+                          <li key={c.name} className="flex items-center justify-between gap-2">
+                            <span>
+                              {c.guest_name}
+                              {c.room_number ? ` · ${t("Room {n}", { n: c.room_number })}` : ""}
+                            </span>
+                            {props.onOpenReservation && (
+                              <button type="button" className="text-sm font-medium text-brand-700 hover:underline"
+                                onClick={() => props.onOpenReservation?.(c.name)}>
+                                {t("Check out")}
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </Section>
+                  )}
+                </div>
               </div>
-              {guestSteps.map((s, i) => {
-                const done = ticked[s.step_key] || s.state === "done"
-                const hotkey = i < 9 ? String(i + 1) : null
-                return (
-                  <button key={s.step_key || s.title} type="button"
-                    onClick={() => setTicked((p) => ({ ...p, [s.step_key]: !p[s.step_key] }))}
-                    className={cn(
-                      "flex w-full items-start gap-3 rounded-xl border p-3 text-start",
-                      done ? "border-emerald-200 bg-emerald-50/60" : "border-zinc-200 hover:border-brand-300",
-                    )}>
-                    <span className={cn(
-                      "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
-                      done ? "border-emerald-500 bg-emerald-500 text-white" : "border-zinc-300",
-                    )}>
-                      {done ? <Check className="size-3" aria-hidden /> : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="block text-sm font-semibold text-zinc-800">{t(s.title)}</span>
-                        {hotkey && (
-                          <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-500"
-                            title={t("Press {key} to tick", { key: hotkey })}>
-                            {hotkey}
-                          </kbd>
-                        )}
-                      </span>
-                      <span className="mt-1 block text-sm text-zinc-600">
-                        {s.prompt_to_guest ? `"${t(s.prompt_to_guest)}"` : s.tip || t(s.instruction)}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+            </>
           )}
 
-          {current === "confirm" && (
+          {checkedOut && (
             <div className="space-y-4">
-              <Problems items={ctx.blockers.filter((b) => !["owed", "refund", "credit_blocked", "group_bill_owed"].includes(b.code))}
-                folioLink={folioLink} />
-              <Section title={t("Ready to check out")}>
-                <ul className="space-y-1 text-sm text-zinc-700">
-                  <li>
-                    {r.guest_name}
-                    {r.room_number ? ` · ${t("Room {n}", { n: r.room_number })}` : ""}
-                  </li>
-                  <li>{t("Guest's balance")}: {fmt(ctx.totals.owed - ctx.totals.refund_due)}</li>
-                  {groupUnpaid && (
-                    <li>{t("Group bill still to pay")}: {fmt(groupOwed)}</li>
-                  )}
-                  {ctx.totals.to_city_ledger > EPS && (
-                    <li className="text-sky-800">
-                      {t("{amount} moves to the company's account.", { amount: fmt(ctx.totals.to_city_ledger) })}
-                    </li>
-                  )}
-                </ul>
-              </Section>
-              {groupReleased && (
-                <Section title={t("The group bill stays unpaid")} tone="warn">
-                  <p className="text-sm text-amber-900">
-                    {t("{amount} stays open on the group bill: you are letting {group} leave without paying it. This is logged with your name.", {
-                      amount: fmt(groupOwed),
-                      group: groupBill?.group_name || groupBill?.group_booking || "",
-                    })}
-                  </p>
-                </Section>
-              )}
-              {!ctx.settled && !groupReleased && (
-                <p className="text-sm text-rose-700">
-                  {groupUnpaid && ctx.totals.owed <= EPS && ctx.totals.refund_due <= EPS
-                    ? t("Settle the group bill first (Payment step).")
-                    : t("Settle the guest's bill first (Payment step).")}
-                </p>
-              )}
-              {ctx.pending_bills.some((b) => b.billable) && (
-                <Section title={t("Still not on the bill")} tone="warn">
-                  <ul className="space-y-1 text-sm text-zinc-700">
-                    {ctx.pending_bills.filter((b) => b.billable).map((b) => (
-                      <li key={b.name} className="flex justify-between gap-2">
-                        <span>{translate(b.label)} · {b.name} · {t(b.status)}</span>
-                        <span className="font-medium tabular-nums">{fmt(b.amount)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-2 text-xs text-amber-800">
-                    {t("Check-out waits for these. Go back to the Bill step and post them to the room, or settle them at the outlet.")}
-                  </p>
-                </Section>
-              )}
-              {ctx.companions.length > 0 && (
-                <Section title={t("Others from this group still in house")} tone="warn">
-                  <p className="mb-2 text-xs text-amber-800">
-                    {t("This checks out {name} only. Check out the others one at a time when they leave.", { name: r.guest_name })}
-                  </p>
-                  <ul className="space-y-1.5 text-sm">
-                    {ctx.companions.map((c) => (
-                      <li key={c.name} className="flex items-center justify-between gap-2">
-                        <span>
-                          {c.guest_name}
-                          {c.room_number ? ` · ${t("Room {n}", { n: c.room_number })}` : ""}
-                        </span>
-                        {props.onOpenReservation && (
-                          <button type="button" className="text-sm font-medium text-brand-700 hover:underline"
-                            onClick={() => props.onOpenReservation?.(c.name)}>
-                            {t("Check out")}
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </Section>
-              )}
-              <p className="text-xs text-zinc-500">
-                {t("Checking out frees the room for housekeeping and records who checked the guest out.")}
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <Check className="me-1 inline size-4" aria-hidden />
+                {t("{name} is checked out.", { name: r.guest_name })}
               </p>
-            </div>
-          )}
-
-          {current === "invoice" && (
-            <div className="space-y-4">
-              {checkedOut ? (
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                  <Check className="me-1 inline size-4" aria-hidden />
-                  {t("{name} is checked out.", { name: r.guest_name })}
-                </p>
-              ) : (
-                <p className="text-sm text-zinc-600">{t("Invoices are issued once the guest is checked out.")}</p>
-              )}
               {creditWarnings.length > 0 && (
                 <Section title={t("Checked out with a company credit warning")} tone="warn">
                   <ul className="list-disc ps-5 text-sm">{creditWarnings.map((w) => <li key={w}>{translate(w)}</li>)}</ul>
                 </Section>
               )}
-              {checkedOut && (() => {
+              {(() => {
                 const own = ctx.folios.filter((f) => f.side !== "group")
                 return (
                   <>

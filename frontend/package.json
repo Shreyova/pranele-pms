@@ -33,6 +33,7 @@
     "nav:check": "node scripts/nav-check.mjs",
     "menu:check": "node scripts/menu-check.mjs",
     "checkin-sheet:check": "node scripts/checkin-sheet-check.mjs",
+    "checkout-sheet:check": "node scripts/checkout-sheet-check.mjs",
     "rooms-ready:check": "node scripts/rooms-ready-check.mjs",
     "icons": "node scripts/icons.mjs",
     "pos-prices:check": "node scripts/pos-prices-check.mjs",
