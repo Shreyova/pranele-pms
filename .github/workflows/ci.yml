@@ -177,8 +177,13 @@ jobs:
       - name: Check the room board's rules
         run: npm run room-board:check
         working-directory: frontend
+
       - name: Settings cards (which pages and cards each role gets)
         run: npm run settings-cards:check
+        working-directory: frontend
+
+      - name: Check a rental's turnovers
+        run: npm run turnovers:check
         working-directory: frontend
 
   contract:

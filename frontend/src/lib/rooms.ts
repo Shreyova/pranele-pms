@@ -29,6 +29,8 @@ export interface BoardRoom {
     check_out_date: string
     departing_today: boolean
     day_use: boolean
+    /** when they said they leave, HH:MM (older servers omit it) */
+    etd?: string | null
   } | null
   arrival: {
     reservation: string
@@ -43,17 +45,25 @@ export interface BoardRoom {
     to_date: string
     note: string | null
   } | null
-  task: {
-    name: string
-    type: string
-    status: string
-    priority: string
-    assignee: string | null
-  } | null
+  /** its oldest open task, of any kind */
+  task: BoardTask | null
+  /** the open checkout clean or inspection (older servers omit it) */
+  turnover?: BoardTask | null
+}
+
+export interface BoardTask {
+  name: string
+  type: string
+  status: string
+  priority: string
+  assignee: string | null
 }
 
 export interface RoomsBoard {
   date: string
+  /** the property's usual times, HH:MM (older servers omit them) */
+  checkin_time?: string | null
+  checkout_time?: string | null
   rooms: BoardRoom[]
   room_types: { name: string; room_type_name: string }[]
   /** the Floor master's order (older servers omit it) */

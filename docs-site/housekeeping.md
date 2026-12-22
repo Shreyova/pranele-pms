@@ -300,6 +300,23 @@ is on). From the phone app, **Done** on an inspection counts as
 **Done** here closes the task without changing the room. Use the
 **Status** filter to show one status.
 
+## See a rental's turnovers today
+
+A Short Term Rental has **Calendar → Turnovers** instead of the cleaning
+list alone. Above the tasks it shows a card for every room a guest leaves or
+arrives in today, and every room still to be cleaned or inspected. The room
+needed first comes first; rooms that are ready come last.
+
+- **Out** and **In** are the two guests and their times: the time each guest
+  gave, else the property's check-out and check-in times (**Settings → Stay
+  policies**).
+- The time between them is how long there is to clean. **No time to clean**
+  in red means the next guest is due before the last one leaves.
+- The button is the next step: **Check out**, **Mark clean**, **Mark ready**
+  (where every clean is inspected) or **Check in**. You get only the steps
+  your role allows. **Mark clean** and **Mark ready** finish the cleaning or
+  inspection task too, so a checklist must be ticked first.
+
 ## Late tasks and escalation
 
 Every 15 minutes Kamra looks for open tasks past their deadline:

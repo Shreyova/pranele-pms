@@ -19,6 +19,7 @@ from frappe.utils import add_days, cint, date_diff, get_datetime, getdate, nowda
 
 from kamra.api import HK_SUPERVISOR, _is_room_supervisor, _stay_balances
 from kamra.authz import ADMIN, assert_property_access, require_perm
+from kamra.day_use import hhmm
 from kamra.floors import floors_for
 from kamra.turnover import requires_inspection
 
@@ -98,13 +99,14 @@ def rooms_board(property: str):
 		"Reservation",
 		filters={"property": property, "status": "Checked In", "room": ("is", "set")},
 		fields=["name", "room", "guest_name", "check_in_date", "check_out_date",
-		        "is_day_use"])}
+		        "is_day_use", "planned_check_out_time"])}
 	arrivals = {}
 	for r in frappe.get_all(
 			"Reservation",
 			filters={"property": property, "status": "Confirmed",
 			         "room": ("is", "set"), "check_in_date": today},
-			fields=["name", "room", "guest_name", "eta"], order_by="creation asc"):
+			fields=["name", "room", "guest_name", "eta", "planned_check_in_time"],
+			order_by="creation asc"):
 		arrivals.setdefault(r.room, r)
 	blocks = {}
 	for b in frappe.get_all(
@@ -115,6 +117,7 @@ def rooms_board(property: str):
 			order_by="from_date asc"):
 		blocks.setdefault(b.room, b)
 	tasks = {}
+	turnovers = {}  # what readies a room for the next guest, whatever else is open
 	for t in frappe.get_all(
 			"Housekeeping Task",
 			filters={"property": property, "status": ("in", ["Pending", "In Progress"])},
@@ -122,7 +125,17 @@ def rooms_board(property: str):
 			        "assigned_to_user", "due_by"],
 			order_by="creation asc"):
 		tasks.setdefault(t.room, t)
-	names = _user_names(t.assigned_to_user for t in tasks.values())
+		if t.task_type in ("Checkout Clean", "Inspection"):
+			turnovers.setdefault(t.room, t)
+	names = _user_names(t.assigned_to_user for t in (*tasks.values(), *turnovers.values()))
+
+	def task_row(t):
+		return {
+			"name": t.name, "type": t.task_type, "status": t.status,
+			"priority": t.priority,
+			"assignee": names.get(t.assigned_to_user) or t.assigned_to_user,
+		} if t else None
+
 	for r in rooms:
 		r["room_type_name"] = rt_names.get(r.room_type, r.room_type)
 		stay = in_house.get(r.name)
@@ -133,12 +146,13 @@ def rooms_board(property: str):
 			"check_out_date": str(stay.check_out_date),
 			"departing_today": getdate(stay.check_out_date) <= today,
 			"day_use": bool(stay.is_day_use),
+			"etd": hhmm(stay.planned_check_out_time),
 		} if stay else None
 		arr = arrivals.get(r.name)
 		r["arrival"] = {
 			"reservation": arr.name, "guest_name": arr.guest_name,
 			"surname": _surname(arr.guest_name),
-			"eta": str(arr.eta)[:5] if arr.eta else None,
+			"eta": str(arr.eta)[:5] if arr.eta else hhmm(arr.planned_check_in_time),
 		} if arr else None
 		blk = blocks.get(r.name)
 		r["block"] = {
@@ -146,14 +160,14 @@ def rooms_board(property: str):
 			"from_date": str(blk.from_date), "to_date": str(blk.to_date),
 			"note": blk.note,
 		} if blk else None
-		t = tasks.get(r.name)
-		r["task"] = {
-			"name": t.name, "type": t.task_type, "status": t.status,
-			"priority": t.priority,
-			"assignee": names.get(t.assigned_to_user) or t.assigned_to_user,
-		} if t else None
+		r["task"] = task_row(tasks.get(r.name))
+		r["turnover"] = task_row(turnovers.get(r.name))
+	times = frappe.db.get_value("Property", property, ["checkin_time", "checkout_time"], as_dict=True) or {}
 	return {
 		"date": str(today),
+		# the property's usual times, for a guest who gave none
+		"checkin_time": hhmm(times.get("checkin_time")),
+		"checkout_time": hhmm(times.get("checkout_time")),
 		"rooms": rooms,
 		"room_types": [{"name": k, "room_type_name": v} for k, v in
 		               sorted(rt_names.items(), key=lambda kv: kv[1] or "")],
