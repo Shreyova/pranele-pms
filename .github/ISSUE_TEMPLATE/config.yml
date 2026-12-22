@@ -1,8 +1,6 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: Question / discussion
-    url: https://github.com/Kamra-PMS/kamra-pms/discussions
-    about: Questions ("How do I…?"), ideas, and anything that isn't a concrete bug or feature request.
-  - name: Security vulnerability
-    url: https://github.com/Kamra-PMS/kamra-pms/security/advisories/new
-    about: Report privately — please never open a public issue for security problems.
+  - name: Report a security problem
+    url: https://github.com/Shreyova/pranelle-pms/security/advisories/new
+    about: Report it privately. Please never open a public issue for a security problem.
+
