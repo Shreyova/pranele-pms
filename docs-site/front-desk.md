@@ -101,23 +101,21 @@ its own panels.
 
 ## Check a guest in
 
-Check-in is a short list of steps, one screen each, in the order your
-property set. The same steps open from every **Check in** button: the
+Check-in is one sheet with a section for each step, in the order your
+property set. The same sheet opens from every **Check in** button: the
 arrival on **Today**, the booking under **Reservations**, a stay on the
-**Tape Chart**, an arrival in **Night Audit**, and a walk-in.
+**Room plan**, an arrival in **Daily close**, and a walk-in.
 
 1. On **Today**, find the guest under **Arrivals** and click **Check in**.
-2. Work through the steps at the top of the panel. Each step says what to
-   do. A **Required** step has no **Skip** button. An **Optional** step
-   does.
-3. Click **Done, continue** when a step is finished. Kamra checks it: for
-   example, it will not move on from **Guest and IDs** while an ID is
-   still missing.
-4. On the last screen, read the summary and click **Check in to room 205**
-   (the button names the room). A red step in the summary is required and
-   not done yet: click **Go to step** to finish it.
+2. Go down the sheet and fill in what is missing. A section with nothing
+   left to do is ticked and folded to one line: click its title to open it.
+3. Click **Check in to room 205** (the button names the room). This saves
+   everything on the sheet and checks the guest in. Only the room is
+   needed: anything else still open is named above the button and can be
+   finished later from the booking, with **Finish check-in**.
 
-![The check-in panel for Nikhil Rao: the steps along the top, open on Guest and IDs](/img/front-desk/checkin-sheet.png)
+Guest not at the desk yet? **Save for later** keeps what you filled in
+without checking anyone in.
 
 The room turns occupied, the guest folio opens, and any deposit taken
 before arrival moves onto the stay's bill. The last screen links to the
@@ -129,12 +127,9 @@ registration card to print.
 | --- | --- | --- |
 | **Guest and IDs** | Check the name and phone, then the ID for the guest and everyone staying. You get one card per person on the booking (adults plus children): take each person's **Photo**, an **ID picture**, and the ID details, or press **Scan ID** to fill them from a scanner. Every adult needs an ID; a child only where your country's register asks for it. If the guest checked in online you see **Done online**: check what they sent against the person. | Yes |
 | **Who pays** | Pick who pays: the OTA (already paid, or guest pays here), the guest, the company, or the group. You see the stay total, what is paid and what is left. When the OTA already collected the room and the booking has no company, Kamra offers the OTA's company account: pick it, or open it in one click. See [OTA collected the room](#ota-collected-the-room). | Yes |
-| **Room** | Keep the assigned room, or pick a free room of the booked type. Clean rooms come first. **Upgrade or another type** shows the new price before you confirm. | Always |
+| **Room** | Keep the assigned room, or pick a free room of the booked type. Clean rooms come first. **Upgrade or another type** shows the new price before you confirm. Tick **Give room keys** to note how many keys you gave and, if you like, the card numbers. | Always |
 | **Deposit and advance** | Take the security deposit, or waive it with a reason, and any advance still owed. Shown only when your property asks for a deposit or the booking owes an advance. | Yes |
 | **Registration card** | Open the card to show or print. The guest signs on the screen, or on the printed card. | Yes in India, optional elsewhere |
-| **Keys** | Note how many keys you gave and, if you like, the card numbers. | No |
-| **Wi-Fi and stay info** | Tell the guest the Wi-Fi, breakfast and check-out times. **Print** it or **Send on WhatsApp**. Shown once you fill in **Settings → Front Desk → Guest info at check-in**. | No |
-| **Anything needed?** | Tap what the guest asks for: extra bed, wake-up call, airport drop, dietary needs, special occasion. Each one becomes a task for the right team. | No |
 | **Charges to the room** | Allow or block charges to the room. Blocked: the restaurant, laundry and minibar cannot put anything on this room, and the guest pays at the outlet. For an OTA prepaid stay with nothing held for extras, Kamra suggests blocking. | Yes |
 
 Kamra records who did each step and when. The booking shows who assigned
@@ -172,10 +167,10 @@ OTA's price at the desk, keep **OTA booking, guest pays here**.
 ### Choose which steps are required
 
 **Settings → Front Desk → Check-in steps** (Hotel Admin). Tick
-**Required** for each step your staff must never skip. **Room** is always
-required. A required step cannot be skipped at the desk, and Kamra will not
-check the guest in until it is done, whoever asks: the desk, the API or an
-AI agent.
+**Required** for each step your staff must not forget. **Room** is always
+required: nobody is checked in without one. Another required step that is
+still open does not stop the check-in, but the booking keeps asking for it
+with **Finish check-in**.
 
 ### Small things at the desk
 
@@ -272,7 +267,7 @@ in Settings → Stay policies → Check-in & check-out (off by default).
   as the property's check-in time has passed (on the property's own clock).
   A stay without a room is left as it is.
 - A missing ID, registration card or payment does not block it. They stay
-  open on the stay as check-in steps to finish later.
+  open on the stay to finish later.
 - The night audit does not mark No Shows for this property. Mark the few
   guests who never came with **No Show** on the stay; the dates go back on
   sale from then on.
@@ -731,7 +726,7 @@ happens to those nights:
 | Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. Store keeps them. |
 | When a stay's rate changes after nights are charged | Settings → Stay policies → Rate changes in house | Keep charged nights | See [Change the rate of a guest in house](#change-the-rate-of-a-guest-in-house). |
 | Security deposit | Settings → Stay policies → Deposits | 0 | A refundable amount to hold during the stay. When set, check-in has a **Deposit and advance** step. While it is held, the booking warns you before check-out. |
-| Check-in steps | Settings → Front Desk → Check-in steps | See [The steps](#the-steps) | Which check-in steps are required. Required steps cannot be skipped and block the check-in until done. |
+| Check-in steps | Settings → Front Desk → Check-in steps | See [The steps](#the-steps) | Which check-in steps are required. Only the room blocks the check-in; the others can be finished after it. |
 | Early departure charge | Settings → Stay policies → Cancellation & no-show | All Nights | What a guest leaving before the booked date pays for the unused nights: None, One Night or All Nights (room rate). Finance or a Hotel Admin can change it for one stay, with a reason. |
 | Thank-you and come-back messages / Send the come-back message after | Settings → Front Desk → After the stay | Off / 6 months | See [Thank guests after the stay](#thank-guests-after-the-stay). |
 | WhatsApp the guest when a charge is posted to the room | Settings → Front Desk → Guest alerts | Off | Sends the room charge template (see [WhatsApp](/whatsapp)) when a restaurant, laundry, minibar or desk charge reaches an in-house guest's bill. |

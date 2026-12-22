@@ -162,6 +162,9 @@ jobs:
       - name: Check the count of rooms ready
         run: npm run rooms-ready:check
         working-directory: frontend
+      - name: Check the check-in sheet's rules
+        run: npm run checkin-sheet:check
+        working-directory: frontend
 
   contract:
     # Fails a PR that breaks what connected apps rely on (MCP tools, REST

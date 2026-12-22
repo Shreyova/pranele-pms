@@ -6,7 +6,7 @@
     details, typed or read by a scanner (IdScan). A child is kept by name
     and age only, unless the country's register needs their ID. */
 
-import { useState } from "react"
+import { useEffect, useState, type ReactNode, type RefObject } from "react"
 import { Camera, Check, IdCard, Loader2, ScanLine, Trash2, UserRound } from "lucide-react"
 import { call } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -70,7 +70,7 @@ const inputCls =
 type Shot = { who: "main" } | { who: number; kind: "id" | "photo" }
 
 export default function CheckInGuests({ reservation, guest, guestName, guestPhone, onlineCheckIn, guestHasPhoto,
-  mainAge, mainGender, onMainChange, adults, children, occupants, idTypes, onChanged, onMainRead: fillMain }: {
+  mainAge, mainGender, onMainChange, adults, children, occupants, idTypes, onChanged, onMainRead: fillMain, saveRef, mainDetails }: {
   reservation: string
   guest: string | null
   guestName: string
@@ -79,6 +79,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
   guestHasPhoto: boolean
   /** the main guest's age and gender; they save with the details form */
   mainAge: string
+  /** contact and ID fields, shown on the main guest's card */
+  mainDetails?: ReactNode
   mainGender: string
   onMainChange: (patch: { age?: string; gender?: string }) => void
   adults: number
@@ -88,6 +90,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
   onChanged: () => void
   /** a scan of the main guest's ID fills the details form; it saves with it */
   onMainRead: (r: IdRead) => void
+  /** lets the sheet's own button save these cards; false when they do not save */
+  saveRef?: RefObject<(() => Promise<boolean>) | null>
 }) {
   const { t, tn } = useT()
   const loc = useLocale()
@@ -145,6 +149,25 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
     onChanged()
     return ids
   }
+
+  // no dependency list: the sheet must always save the cards as they are now
+  useEffect(() => {
+    if (!saveRef) return
+    saveRef.current = async () => {
+      if (!dirty) return true
+      setErr(null)
+      try {
+        await save()
+        return true
+      } catch (e) {
+        setErr(serverError(e))
+        return false
+      }
+    }
+    return () => {
+      saveRef.current = null
+    }
+  })
 
   function onMainRead(r: IdRead) {
     setScanning(null)
@@ -291,8 +314,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
         </span>
       </div>
 
-      {/* main guest: the details form above edits them; here the photo, scan,
-          age and gender (saved with that form) */}
+      {/* main guest: the sheet's own contact and ID fields sit on this card and
+          save with its button, as do the age and gender */}
       <div className="rounded-xl border border-zinc-200 bg-white p-3">
         <div className="flex flex-wrap items-center gap-2">
           <UserRound className="size-4 text-zinc-400" aria-hidden />
@@ -304,6 +327,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
             <ScanLine className="size-4" />{t("Scan ID")}
           </Button>
         </div>
+        {mainDetails && <div className="mt-2 space-y-2">{mainDetails}</div>}
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric"
             value={mainAge}

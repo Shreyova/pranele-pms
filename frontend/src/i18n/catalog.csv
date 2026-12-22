@@ -2838,6 +2838,10 @@ Find the reservation for room 101 and show me the folio.,Find the reservation fo
 Finish,Finish,إنهاء,Finalizar,Concluir,完成,components/CheckOutDialog.tsx; components/GroupControl.tsx,,translated
 finish after check-in,finish after check-in,أكمل بعد تسجيل الوصول,completar después del registro de entrada,concluir após o check-in,入住后完成,components/CheckInDialog.tsx,,translated
 Finish check-in,Finish check-in,إكمال تسجيل الوصول,Finalizar el registro de entrada,Concluir check-in,完成入住,components/BookingDialog.tsx,,translated
+Save for later,Save for later,حفظ لوقت لاحق,Guardar para después,Guardar para depois,保存，稍后继续,,,translated
+Give room keys,Give room keys,تسليم مفاتيح الغرفة,Entregar llaves,Entregar chaves,发放房间钥匙,,,translated
+Left for after check-in: {steps},Left for after check-in: {steps},يُستكمل بعد تسجيل الوصول: {steps},Queda para después del check-in: {steps},Fica para depois do check-in: {steps},入住后补办：{steps},,steps,translated
+Check the other guests' details.,Check the other guests' details.,راجع بيانات النزلاء الآخرين.,Revisa los datos de los demás huéspedes.,Verifique os dados dos outros hóspedes.,请检查其他客人的信息。,,,translated
 Finish setting up,Finish setting up,إكمال الإعداد,Finalizar la configuración,Concluir a configuração,完成初始化,screens/FinishSetup.tsx,,translated
 Finish setting up: {done} of {total} done.,Finish setting up: {done} of {total} done.,أكمل الإعداد: {done} من {total} مكتملة.,Complete la configuración: {done} de {total} pasos completados.,Conclua a configuração: {done} de {total} concluído.,完成初始化：已完成 {done}/{total}。,components/SetupNag.tsx,done total,translated
 Finish setup,Finish setup,إكمال الإعداد,Completar configuración,Concluir configuração,完成初始化,,,translated
