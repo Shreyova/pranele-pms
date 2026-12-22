@@ -151,6 +151,14 @@ jobs:
         run: npm run group-payment:check
         working-directory: frontend
 
+      - name: Check every page has a place in the menu
+        run: npm run nav:check
+        working-directory: frontend
+
+      - name: Check the rental, hotel and resort menus
+        run: npm run menu:check
+        working-directory: frontend
+
   contract:
     # Fails a PR that breaks what connected apps rely on (MCP tools, REST
     # methods, scopes, webhooks). No bench: the contract is read from source.

@@ -1148,7 +1148,7 @@ export default function FolioView() {
                     })
                   return (
                     /* stays in view while payments further down are ticked */
-                    <div className="sticky top-[4.5rem] z-10 mb-3 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm shadow-sm print:hidden">
+                    <div className="sticky top-[6.5rem] z-10 mb-3 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm shadow-sm print:hidden">
                       <div className="flex flex-wrap items-center gap-2">
                         {sel.length > 0 && (
                           <span className="font-medium">

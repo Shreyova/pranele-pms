@@ -22,9 +22,14 @@ const SUGGESTIONS = [
   "Where do I manage users?",
 ]
 
-/** `besidePanel`: the Kamra Agent panel is open on the right, so the help
- *  bubble moves to its left instead of covering the agent's Send button. */
-export default function HelpPanel({ besidePanel = false }: { besidePanel?: boolean } = {}) {
+/** Opened from the account menu (the kamra:open-help event).
+ *  `besidePanel`: the right-hand panel is open, so help sits to its left
+ *  instead of covering the agent's Send button. `onAvailable` tells the
+ *  shell help is switched on here, so the menu can offer it. */
+export default function HelpPanel({
+  besidePanel = false,
+  onAvailable,
+}: { besidePanel?: boolean; onAvailable?: (on: boolean) => void } = {}) {
   useUILanguage()
   const [enabled, setEnabled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -38,8 +43,15 @@ export default function HelpPanel({ besidePanel = false }: { besidePanel?: boole
     call<{ enabled: boolean }>("kamra.assistant.assistant_status", {
       property: getCurrentProperty(),
     })
-      .then((s) => setEnabled(s.enabled))
+      .then((s) => {
+        setEnabled(s.enabled)
+        onAvailable?.(s.enabled)
+      })
       .catch(() => setEnabled(false))
+    const show = () => setOpen(true)
+    window.addEventListener("kamra:open-help", show)
+    return () => window.removeEventListener("kamra:open-help", show)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -107,20 +119,15 @@ export default function HelpPanel({ besidePanel = false }: { besidePanel?: boole
 
   return (
     <>
-      <button
-        aria-label={translate("Open help")}
-        onClick={() => setOpen((o) => !o)}
-        className={cn("fixed bottom-5 right-5 z-40 flex size-12 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-lg hover:text-brand-700 print:hidden", besidePanel && "lg:right-[25rem] xl:right-[27rem]")}
-      >
-        {open ? <X className="size-5" /> : <HelpCircle className="size-5" />}
-      </button>
-
       {open && (
-        <div className={cn("fixed bottom-20 right-5 z-40 flex h-[520px] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl print:hidden", besidePanel && "lg:right-[25rem] xl:right-[27rem]")}>
+        <div className={cn("fixed bottom-5 right-5 z-50 flex h-[520px] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl print:hidden", besidePanel && "min-[1180px]:right-[24rem]")}>
           <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-3">
             <HelpCircle className="size-4 text-brand-600" />
             <span className="text-sm font-semibold">{translate("How-to help")}</span>
             <span className="ml-auto text-xs uppercase tracking-wider text-zinc-400">{translate("explains, doesn't act")}</span>
+            <button type="button" aria-label={translate("Close")} onClick={() => setOpen(false)} className="grid size-7 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100">
+              <X className="size-4" aria-hidden />
+            </button>
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">

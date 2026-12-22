@@ -572,7 +572,7 @@ export default function TapeChart() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold">{t("Tape chart")}</h1>
+        <h1 className="text-lg font-semibold">{t("Room plan")}</h1>
         <select
           className={cn(inputCls, "w-auto py-1.5")}
           value={rtFilter}

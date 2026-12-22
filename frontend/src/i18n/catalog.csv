@@ -7614,3 +7614,27 @@ Room Assets,Room Assets,محتويات الغرف,Artículos de la habitación,I
 Early-bird and last-minute,Early-bird and last-minute,الحجز المبكر وآخر لحظة,Reserva anticipada y última hora,Antecipada e última hora,早鸟与最后一刻,lib/apps.ts,,translated
 Cleaning Checklists,Cleaning Checklists,قوائم التنظيف,Listas de limpieza,Checklists de limpeza,清洁清单,lib/apps.ts,,translated
 Calendar sync (iCal),Calendar sync (iCal),مزامنة التقويم (iCal),Sincronización de calendario (iCal),Sincronização de calendário (iCal),日历同步 (iCal),lib/apps.ts,,translated
+All bookings,All bookings,كل الحجوزات,Todas las reservas,Todas as reservas,全部预订,,,translated
+Briefing,Briefing,ملخص اليوم,Resumen del día,Resumo do dia,今日概览,,,translated
+Cleaning tasks,Cleaning tasks,مهام التنظيف,Tareas de limpieza,Tarefas de limpeza,清洁任务,,,translated
+Company accounts,Company accounts,حسابات الشركات,Cuentas de empresa,Contas de empresas,公司账户,,,translated
+Daily close,Daily close,الإقفال اليومي,Cierre diario,Fechamento diário,每日结账,screens/EndOfDay.tsx,,translated
+Housekeeping board,Housekeeping board,لوحة التدبير المنزلي,Panel de limpieza,Quadro da governança,客房部看板,,,translated
+Lost & found,Lost & found,المفقودات,Objetos perdidos y encontrados,Perdidos e Achados,失物招领,,,translated
+Messages,Messages,الرسائل,Mensajes,Mensagens,消息,screens/GuestInbox.tsx,,translated
+Money owed to us,Money owed to us,المبالغ المستحقة لنا,Dinero por cobrar,Valores a receber,应收款项,,,translated
+My tasks,My tasks,مهامي,Mis tareas,Minhas tarefas,我的任务,,,translated
+Past bills,Past bills,الفواتير السابقة,Facturas anteriores,Contas anteriores,历史账单,screens/FolioHistory.tsx,,translated
+Prices by date,Prices by date,الأسعار حسب التاريخ,Precios por fecha,Preços por data,按日期定价,,,translated
+Rental,Rental,تأجير,Alquiler,Aluguel,租赁,AppShell.tsx,,translated
+Resort,Resort,منتجع,Resort,Resort,度假村,AppShell.tsx,,translated
+Room blocks,Room blocks,حجب الغرف,Bloqueos de habitaciones,Bloqueio de Quartos,封房,,,translated
+Room plan,Room plan,مخطط الغرف,Plano de habitaciones,Mapa de quartos,房态图,screens/TapeChart.tsx,,translated
+"Search guests, rooms, bookings or type a command","Search guests, rooms, bookings or type a command",ابحث عن الضيوف أو الغرف أو الحجوزات أو اكتب أمرًا,"Busque huéspedes, habitaciones, reservas o escriba un comando","Busque hóspedes, quartos, reservas ou digite um comando",搜索客人、房间、预订或输入命令,AppShell.tsx,,translated
+"Search guests, units, bookings or type a command","Search guests, units, bookings or type a command",ابحث عن الضيوف أو الوحدات أو الحجوزات أو اكتب أمرًا,"Busque huéspedes, unidades, reservas o escriba un comando","Busque hóspedes, unidades, reservas ou digite um comando",搜索客人、单元、预订或输入命令,AppShell.tsx,,translated
+Till sessions,Till sessions,جلسات الصندوق,Sesiones de caja,Sessões de caixa,收银班次,,,translated
+Turnovers,Turnovers,تجهيز الوحدات,Cambios de huésped,Trocas de hóspede,换客清洁,,,translated
+Who's in,Who's in,المقيمون الآن,Quién está alojado,Quem está hospedado,在住客人,,,translated
+"Bookings by date, turnovers and prices.","Bookings by date, turnovers and prices.",,,,,lib/apps.ts,,needs_translation
+Cleaning and inspections assigned to you.,Cleaning and inspections assigned to you.,,,,,lib/apps.ts,,needs_translation
+"Occupancy, bookings and revenue for the units you own.","Occupancy, bookings and revenue for the units you own.",,,,,lib/apps.ts,,needs_translation

@@ -626,10 +626,14 @@ export interface PropertyRow {
   name: string
   property_name: string
   city: string | null
+  /** "Hotel" or "Short Term Rental": which menu the property gets */
+  property_kind?: string | null
+  /** how many rooms (units) it has; missing on an older server */
+  rooms?: number
 }
 
 export const myProperties = () =>
-  call<PropertyRow[]>("kamra.api.my_properties")
+  call<PropertyRow[]>("kamra.api.my_properties", { with_rooms: 1 })
 
 /** The desk's shell takes one of the user's hotels as it loads. A screen
  *  outside it has to do the same, or a device that has only opened that screen

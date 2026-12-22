@@ -743,7 +743,7 @@ export const companiesConfig: ScreenConfig = {
 
 export const housekeepingConfig: ScreenConfig = {
   doctype: "Housekeeping Task",
-  title: "Housekeeping Tasks",
+  title: "Cleaning tasks",
   recordName: "Housekeeping Task",
   bulk: { edit: ["priority", "status"] },
   description: "Cleans and inspections. Completing a task updates the room's live status.",

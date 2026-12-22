@@ -6,6 +6,7 @@ surface serves the React console today and the MCP layer next.
 
 import json
 import math
+from collections import Counter
 from contextlib import contextmanager
 
 import frappe
@@ -5574,15 +5575,24 @@ def _property_scope():
 
 
 @frappe.whitelist()
-def my_properties():
+def my_properties(with_rooms: bool = False):
 	"""Properties the current user may work with. frappe.get_list applies
-	User Permissions, so a property-restricted user sees only theirs."""
-	return frappe.get_list(
+	User Permissions, so a property-restricted user sees only theirs.
+	``with_rooms`` adds how many rooms each has (the app's header); access
+	checks call this on every request and leave it off."""
+	props = frappe.get_list(
 		"Property",
 		filters={"disabled": 0},
-		fields=["name", "property_name", "city"],
+		fields=["name", "property_name", "city", "property_kind"],
 		order_by="property_name asc",
 	)
+	if cint(with_rooms) and props:
+		rooms = Counter(frappe.get_all(
+			"Room", filters={"property": ("in", [p.name for p in props])},
+			pluck="property"))
+		for p in props:
+			p["rooms"] = rooms[p.name]
+	return props
 
 
 def _stay_balances(names: list) -> dict:

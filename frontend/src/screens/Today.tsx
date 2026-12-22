@@ -968,8 +968,8 @@ export default function Today() {
   // order (Customize). The built-in layout is the classic Today.
   const widgets: Record<WidgetId, React.ReactNode> = {
     kpis: (
-      <div className="mb-6 space-y-3">
-      <div className={cn("grid grid-cols-2 gap-3 md:grid-cols-3", figures ? "xl:grid-cols-6" : "xl:grid-cols-5")}>
+      <div className="@container mb-6 space-y-3">
+      <div className={cn("grid grid-cols-2 gap-3 @2xl:grid-cols-3", figures ? "@6xl:grid-cols-6" : "@5xl:grid-cols-5")}>
         <StatCard
           icon={<LogIn className="size-4" />}
           label={t("Arrivals")}
@@ -1059,7 +1059,7 @@ export default function Today() {
         </div>
       )}
       {kpi && figures && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @5xl:grid-cols-6">
           {moneyTiles.map((m) => (
             <Link
               key={m.label}

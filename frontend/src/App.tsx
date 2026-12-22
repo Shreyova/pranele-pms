@@ -144,7 +144,7 @@ function Home() {
   if (roles.some((r) => TODAY_ROLES.includes(r))) return <Today />
   const first = visibleApps(roles)
     .flatMap((a) => a.items)
-    .find((i) => i.to && i.to !== "/" && (!i.roles || i.roles.some((r) => roles.includes(r))))
+    .find((i) => i.to && i.to !== "/" && !i.to.includes("?") && (!i.roles || i.roles.some((r) => roles.includes(r))))
   return first?.to ? <Navigate to={first.to} replace /> : <Today />
 }
 

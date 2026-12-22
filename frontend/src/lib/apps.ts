@@ -1,10 +1,11 @@
 /*  The Kamra navigation registry. One PMS, laid out as rail modules -
-    Home, Front Desk, Bookings, Guests, Rooms, F&B, Events, Revenue,
-    Finance and Reports, plus Settings at the rail's foot - every module's
+    Today, Front desk, Bookings, Guests, Rooms, F&B, Events, Revenue,
+    Money and Reports, plus Settings at the rail's foot - every module's
     settings and setup in one place. The left rail moves between modules, the
     sidebar is the active module's grouped sub-menu, the /apps launcher is
     the fallback, and Search (Ctrl/Cmd+K) jumps anywhere and the sidebar
-    follows. Every screen has exactly one home here.
+    follows. Every screen has exactly one home here. What a rental, a hotel
+    and a resort each list from it is worked out in lib/menu.ts.
 
     Every app is open and included - Kamra is fully open source. */
 
@@ -73,6 +74,10 @@ import {
   Lock,
   LayoutDashboard,
   Wallet,
+  Sun,
+  CalendarCheck,
+  LogIn,
+  LogOut,
   BookOpen,
   History,
   Banknote,
@@ -96,64 +101,67 @@ import { NON_INDIA_PAGES, indiaOnly } from "./indiaOnly"
 import { hasPerm, type Can } from "./can"
 
 /** "Night audit" is what most hotels call End of Day; EOD is what they type. */
-const EOD_KEYWORDS = ["End of day", "EOD", "Close the day", "Roll the date"]
+const EOD_KEYWORDS = ["Night Audit", "End of day", "EOD", "Close the day", "Roll the date"]
 
 /** Shared tile treatment for the launcher. One quiet system, not a rainbow. */
 export const APP_TILE =
   "border border-zinc-200 bg-zinc-50 text-zinc-700"
 
-/** Left-rail colour per module, as in the wireframe (Sri Ranjan's call,
- *  replacing the one-grey rule): a pale tile with a coloured icon, and a
- *  solid tile with a white icon for the active module. Written out in full
- *  so Tailwind sees every class. */
+/** Left-rail colour per module: a coloured icon, and for the active module
+ *  a pale tile that glows in the same colour. Written out in full so
+ *  Tailwind sees every class. */
 export interface RailTone {
-  tile: string
+  icon: string
   active: string
 }
 const RAIL_GREY: RailTone = {
-  tile: "bg-zinc-100 text-zinc-600 dark:bg-zinc-500/15 dark:text-zinc-400",
-  active: "bg-zinc-700 text-white dark:bg-zinc-500",
+  icon: "text-zinc-600 dark:text-zinc-400",
+  active: "bg-zinc-100 text-zinc-800 shadow-[0_0_0_1px_rgba(113,113,122,0.2),0_4px_14px_-2px_rgba(113,113,122,0.4)]",
 }
 export const RAIL_TONES: Record<string, RailTone> = {
   home: {
-    tile: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400",
-    active: "bg-blue-600 text-white dark:bg-blue-500",
+    icon: "text-amber-700 dark:text-amber-400",
+    active: "bg-amber-50 text-amber-700 shadow-[0_0_0_1px_rgba(245,158,11,0.18),0_4px_14px_-2px_rgba(245,158,11,0.45)] dark:bg-amber-500/20 dark:text-amber-300",
   },
   "front-desk": {
-    tile: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400",
-    active: "bg-indigo-600 text-white dark:bg-indigo-500",
+    icon: "text-blue-600 dark:text-blue-400",
+    active: "bg-blue-50 text-blue-600 shadow-[0_0_0_1px_rgba(37,99,235,0.18),0_4px_14px_-2px_rgba(37,99,235,0.45)] dark:bg-blue-500/20 dark:text-blue-300",
+  },
+  calendar: {
+    icon: "text-blue-600 dark:text-blue-400",
+    active: "bg-blue-50 text-blue-600 shadow-[0_0_0_1px_rgba(37,99,235,0.18),0_4px_14px_-2px_rgba(37,99,235,0.45)] dark:bg-blue-500/20 dark:text-blue-300",
   },
   bookings: {
-    tile: "bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-400",
-    active: "bg-cyan-700 text-white dark:bg-cyan-500",
+    icon: "text-violet-600 dark:text-violet-400",
+    active: "bg-violet-50 text-violet-600 shadow-[0_0_0_1px_rgba(124,58,237,0.18),0_4px_14px_-2px_rgba(124,58,237,0.45)] dark:bg-violet-500/20 dark:text-violet-300",
   },
   guests: {
-    tile: "bg-pink-50 text-pink-600 dark:bg-pink-500/15 dark:text-pink-400",
-    active: "bg-pink-600 text-white dark:bg-pink-500",
+    icon: "text-pink-600 dark:text-pink-400",
+    active: "bg-pink-50 text-pink-600 shadow-[0_0_0_1px_rgba(219,39,119,0.18),0_4px_14px_-2px_rgba(219,39,119,0.45)] dark:bg-pink-500/20 dark:text-pink-300",
   },
   rooms: {
-    tile: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-    active: "bg-amber-600 text-white dark:bg-amber-500",
+    icon: "text-teal-700 dark:text-teal-400",
+    active: "bg-teal-50 text-teal-700 shadow-[0_0_0_1px_rgba(13,148,136,0.18),0_4px_14px_-2px_rgba(13,148,136,0.45)] dark:bg-teal-500/20 dark:text-teal-300",
   },
   fnb: {
-    tile: "bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400",
-    active: "bg-orange-600 text-white dark:bg-orange-500",
+    icon: "text-rose-600 dark:text-rose-400",
+    active: "bg-rose-50 text-rose-600 shadow-[0_0_0_1px_rgba(225,29,72,0.18),0_4px_14px_-2px_rgba(225,29,72,0.45)] dark:bg-rose-500/20 dark:text-rose-300",
   },
   events: {
-    tile: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400",
-    active: "bg-violet-600 text-white dark:bg-violet-500",
+    icon: "text-indigo-600 dark:text-indigo-400",
+    active: "bg-indigo-50 text-indigo-600 shadow-[0_0_0_1px_rgba(79,70,229,0.18),0_4px_14px_-2px_rgba(79,70,229,0.45)] dark:bg-indigo-500/20 dark:text-indigo-300",
   },
   revenue: {
-    tile: "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400",
-    active: "bg-green-700 text-white dark:bg-green-600",
+    icon: "text-cyan-700 dark:text-cyan-400",
+    active: "bg-cyan-50 text-cyan-700 shadow-[0_0_0_1px_rgba(8,145,178,0.18),0_4px_14px_-2px_rgba(8,145,178,0.45)] dark:bg-cyan-500/20 dark:text-cyan-300",
   },
   finance: {
-    tile: "bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400",
-    active: "bg-teal-700 text-white dark:bg-teal-600",
+    icon: "text-green-700 dark:text-green-400",
+    active: "bg-green-50 text-green-700 shadow-[0_0_0_1px_rgba(22,163,74,0.18),0_4px_14px_-2px_rgba(22,163,74,0.45)] dark:bg-green-500/20 dark:text-green-300",
   },
   reports: {
-    tile: "bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400",
-    active: "bg-slate-700 text-white dark:bg-slate-500",
+    icon: "text-orange-600 dark:text-orange-400",
+    active: "bg-orange-50 text-orange-600 shadow-[0_0_0_1px_rgba(234,88,12,0.18),0_4px_14px_-2px_rgba(234,88,12,0.45)] dark:bg-orange-500/20 dark:text-orange-300",
   },
   admin: RAIL_GREY,
 }
@@ -216,6 +224,9 @@ export const APP_GATES: AppGate[] = [
     roles: ["Owner"] },
 ]
 
+/** How the menu is laid out for a property - see propertyMode in menu.ts. */
+export type PropertyMode = "rental" | "hotel" | "resort"
+
 /** One more way to reach an item: through another gate, with its own gate. */
 export interface NavAccess {
   app: string
@@ -242,10 +253,15 @@ export interface AppNavItem {
   keywords?: string[]
   /** Drawn as a highlighted entry in the sidebar (Kamra Agent). */
   featured?: boolean
-  /** Left out of the module's sub-menu in Focus mode (on by default),
-   *  unless it is the page you are on. Menu only: search, links, breadcrumbs and
-   *  who may open it are unchanged. */
+  /** An advanced page: only a resort lists it in the sub-menu. Short for
+   *  modes: ["resort"]. */
   advanced?: boolean
+  /** The kinds of property that list this page in the menu (default: all);
+   *  none = search only. Menu only: search, links, breadcrumbs and who may
+   *  open it are unchanged, and the page you are on always shows. */
+  modes?: PropertyMode[]
+  /** Set by menuApps (lib/menu.ts): not listed for this property. */
+  tucked?: boolean
   /** Listed only where the property has it, as the Settings hub lists
    *  the page: "verify" with Kamra Verify on, "zatca" in Saudi Arabia. */
   when?: "verify" | "zatca"
@@ -260,6 +276,8 @@ export interface AppDef {
   description: string
   /** the gate most of this module's items sit behind */
   gate: string
+  /** The kinds of property with this module on the rail (default: all). */
+  modes?: PropertyMode[]
   items: AppNavItem[]
   /** extra route prefixes that belong to this module (detail pages etc.) */
   extraPrefixes?: string[]
@@ -278,68 +296,78 @@ const DESK = import.meta.env.PROD ? "" : "http://localhost:8000"
 export const APPS: AppDef[] = [
   {
     id: "home",
-    name: "Home",
-    icon: Home,
+    name: "Today",
+    icon: Sun,
     tint: APP_TILE,
     description: "Today's board and the Pranele Agent.",
     gate: "front-desk",
     items: [
-      { to: "/", label: "Today", icon: Home, group: "Today" },
+      { to: "/", label: "Briefing", icon: Sun, group: "Today",
+        keywords: ["Today", "Home", "Morning", "Day board"] },
+      { to: "/housekeeping?mine=1", label: "My tasks", icon: ListChecks, group: "Today", app: "housekeeping",
+        keywords: ["My rooms", "Assigned to me", "To do"] },
       { to: "/assistant", label: "Pranele Agent", icon: Sparkles, featured: true, group: "Today",
         // the right-side panel (Ctrl/Cmd+J) is the everyday way in
-        advanced: true,
+        modes: [],
         keywords: ["AI", "Assistant", "Copilot", "Ask"] },
     ],
     extraPrefixes: ["/agents"],
   },
   {
     id: "front-desk",
-    name: "Front Desk",
-    icon: Building2,
+    name: "Front desk",
+    icon: ConciergeBell,
     tint: APP_TILE,
     description: "Arrivals, departures, bookings and guests - the day's work.",
     gate: "front-desk",
+    modes: ["hotel", "resort"],
     items: [
-      { to: "/in-house", label: "In House", icon: BedDouble, group: "Desk",
-        keywords: ["Arrivals", "Departures", "In-house guests", "Who is in", "Due out"] },
-      { to: "/tape", label: "Tape Chart", icon: LayoutGrid, group: "Desk", perm: ["Room", "view_tape"] },
+      { to: "/in-house?tab=arrivals", label: "Arrivals", icon: LogIn, group: "Desk",
+        keywords: ["Due in", "Check in", "Expected today"] },
+      { to: "/in-house?tab=in-house", label: "Who's in", icon: BedDouble, group: "Desk",
+        keywords: ["In House", "In-house guests", "Who is in", "Staying"] },
+      { to: "/in-house?tab=departures", label: "Departures", icon: LogOut, group: "Desk",
+        keywords: ["Due out", "Check out", "Leaving today"] },
+      { to: "/tape", label: "Room plan", icon: LayoutGrid, group: "Desk", perm: ["Room", "view_tape"],
+        keywords: ["Tape Chart", "Room chart", "Stay chart"] },
       { to: "/calendar", label: "Calendar", icon: CalendarDays, group: "Desk", perm: ["Room", "view_tape"] },
       // today's arrivals and one reservation list across the user's hotels
       { to: "/all-properties", label: "All properties", icon: Building2, group: "Desk", advanced: true,
         perm: ["Unit Owner", "read"], roles: ADMIN_ROLES,
         keywords: ["Owner", "Portfolio", "Arrivals", "Reservations"] },
-      // Night Audit - also in Finance (Billing). This entry is for whoever
-      // opens Front Desk; Finance's is for whoever opens Finance, so
+      // Daily close - also in Money (Billing). This entry is for whoever
+      // opens Front Desk; Money's is for whoever opens Money, so
       // together they reach the same people as the old finance + also
       // front-desk entry, and a Finance-only user gets no Front Desk.
-      { to: "/end-of-day", label: "Night Audit", icon: MoonStar, group: "Close the day", app: "front-desk",
+      { to: "/end-of-day", label: "Daily close", icon: MoonStar, group: "Close the day", app: "front-desk",
         keywords: EOD_KEYWORDS },
     ],
     // the night audit's wizard and pack stay in Front Desk or Finance,
     // whichever you came from (both list Night Audit)
-    extraPrefixes: ["/grc", "/arrivals", "/departures", "/end-of-day", "/night-audit"],
+    extraPrefixes: ["/grc", "/in-house", "/arrivals", "/departures", "/end-of-day", "/night-audit"],
   },
   {
     id: "bookings",
     name: "Bookings",
-    icon: ClipboardList,
+    icon: CalendarCheck,
     tint: APP_TILE,
     description: "Reservations, central reservations, room blocks and groups.",
     gate: "front-desk",
     items: [
-      { to: "/reservations", label: "Reservations", icon: ClipboardList, group: "Reservations" },
+      { to: "/reservations", label: "All bookings", icon: ClipboardList, group: "Reservations",
+        keywords: ["Reservations"] },
       { to: "/enquiries", label: "Enquiries", icon: PhoneIncoming, group: "Reservations", app: "front-desk",
         perm: ["Room Enquiry", "read"],
         keywords: ["Enquiry", "Inquiry", "Leads", "Call back", "Not booked yet"] },
-      { to: "/crs", label: "Central Reservations", icon: Search, group: "Reservations", advanced: true,
+      { to: "/crs", label: "Central reservations", icon: Search, group: "Reservations", advanced: true,
         perm: ["Itinerary", "view_trips"] },
-      { to: "/room-blocks", label: "Room Blocks", icon: Lock, group: "Reservations", advanced: true,
+      { to: "/room-blocks", label: "Room blocks", icon: Lock, group: "Reservations", advanced: true,
         perm: ["Room Block", "manage_blocks"] },
-      { to: "/groups", label: "Group Booking", icon: Users, group: "Group bookings",
+      { to: "/groups", label: "Group bookings", icon: Users, modes: ["hotel", "resort"], group: "Group bookings",
         perm: ["Group Booking", "book_group"],
         // was also "Groups & Blocks" in Banquets & Groups, with no extra gate
         also: [{ app: "events" }],
-        keywords: ["Groups", "Group bookings", "Rooming list", "Blocks", "Groups & Blocks"] },
+        keywords: ["Group Booking", "Groups", "Group bookings", "Rooming list", "Blocks", "Groups & Blocks"] },
     ],
     extraPrefixes: ["/cancelled", "/trip", "/group-quote"],
   },
@@ -351,15 +379,16 @@ export const APPS: AppDef[] = [
     description: "Guest requests and ops workflows.",
     gate: "operations",
     items: [
-      { to: "/guests", label: "Guest History", icon: Users, group: "Guests", app: "front-desk",
+      { to: "/guests", label: "All guests", icon: Users, group: "Guests", app: "front-desk",
         perm: ["Guest", "handle_guests"],
-        keywords: ["Guests", "Guest profiles", "Past guests"] },
+        keywords: ["Guest History", "Guests", "Guest profiles", "Past guests"] },
       { to: "/recreation", label: "Recreation", icon: Dumbbell, group: "Guests", app: "front-desk",
         advanced: true,
         keywords: ["Gym", "Pool", "Spa", "Membership", "Walk-in"] },
-      { to: "/tickets", label: "Guest Requests (Tickets)", icon: Ticket, group: "Guest requests",
-        keywords: ["tickets", "service ticket", "complaint", "sla", "request"] },
-      { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle, group: "Guest requests" },
+      { to: "/tickets", label: "Guest requests", icon: Ticket, group: "Guest requests",
+        keywords: ["Guest Requests (Tickets)", "tickets", "service ticket", "complaint", "sla", "request"] },
+      { to: "/whatsapp", label: "Messages", icon: MessageCircle, group: "Guest requests",
+        keywords: ["WhatsApp"] },
       { to: "/channel-inbox", label: "Channel inbox", icon: Inbox, group: "Guest requests", advanced: true,
         keywords: ["reviews", "OTA messages", "Booking.com messages", "Airbnb messages", "guest reviews"] },
     ],
@@ -367,12 +396,13 @@ export const APPS: AppDef[] = [
   {
     id: "rooms",
     name: "Rooms",
-    icon: DoorOpen,
+    icon: BedDouble,
     tint: APP_TILE,
     description: "Room status board, tasks, lost & found, and the phone app.",
     gate: "housekeeping",
+    modes: ["hotel", "resort"],
     items: [
-      { to: "/room-board", label: "Room Board", icon: DoorOpen, group: "Room status",
+      { to: "/room-board", label: "Room board", icon: DoorOpen, group: "Room status",
         app: "front-desk",
         // the Housekeeping copy was for supervisors and the desk only
         also: [{ app: "housekeeping", perm: ["Room", "view_board"],
@@ -380,7 +410,7 @@ export const APPS: AppDef[] = [
         keywords: ["Rooms", "Room status", "Out of order", "Room history", "Who cleaned", "Room insights"] },
       // the board is oversight - supervisors and the desk; attendants work
       // from their task list and the phone app
-      { to: "/housekeeping-board", label: "Housekeeping Board", icon: LayoutGrid, group: "Room status",
+      { to: "/housekeeping-board", label: "Housekeeping board", icon: LayoutGrid, group: "Room status",
         perm: ["Room", "view_board"],
         keywords: ["Room status", "Dirty rooms", "Assign rooms", "HK board"],
         roles: ["Housekeeping Supervisor", "Front Desk", ...ADMIN_ROLES] },
@@ -391,14 +421,15 @@ export const APPS: AppDef[] = [
           { app: "housekeeping", perm: ["Room", "view_board"],
             roles: ["Housekeeping Supervisor", "Front Desk", ...ADMIN_ROLES] }],
         keywords: ["Hotel status", "TV", "Wall screen", "Live board"] },
-      { to: "/housekeeping", label: "Tasks", icon: ListChecks, group: "Housekeeping" },
+      { to: "/housekeeping", label: "Cleaning tasks", icon: ListChecks, group: "Housekeeping",
+        keywords: ["Tasks"] },
       // the admin's list per room: housekeeping views it and ticks a room once
       // a guest has checked in; only Settings > Room Assets changes it
       { to: "/hk-room-assets", label: "Room Assets", icon: Boxes, group: "Housekeeping", advanced: true,
         perm: ["Housekeeping Task", "do_housekeeping"],
         keywords: ["Room items", "Check room items", "Missing items", "Asset check"] },
       { to: "/laundry", label: "Laundry", icon: Shirt, group: "Housekeeping" },
-      { to: "/lost-found", label: "Lost & Found", icon: PackageSearch, group: "Housekeeping" },
+      { to: "/lost-found", label: "Lost & found", icon: PackageSearch, group: "Housekeeping", advanced: true },
       { href: "/pranele/hk", label: "Phone App", icon: Smartphone, group: "Housekeeping", advanced: true },
     ],
   },
@@ -409,11 +440,13 @@ export const APPS: AppDef[] = [
     tint: APP_TILE,
     description: "Restaurant POS, kitchen display, the menu and kitchen stock.",
     gate: "fnb",
+    modes: ["hotel", "resort"],
     items: [
       { to: "/pos-dashboard", label: "F&B Dashboard", icon: TrendingUp, group: "Overview" },
       { to: "/pos", label: "Restaurant POS", icon: UtensilsCrossed, group: "Service" },
       { to: "/kitchen", label: "Kitchen Display", icon: ConciergeBell, group: "Service" },
-      { to: "/inventory", label: "Kitchen Inventory", icon: PackageSearch, group: "Stock", advanced: true },
+      { to: "/inventory", label: "Kitchen stock", icon: PackageSearch, group: "Stock", advanced: true,
+        keywords: ["Kitchen Inventory"] },
     ],
   },
   {
@@ -424,6 +457,7 @@ export const APPS: AppDef[] = [
     description:
       "Function prospecting, quotations and event orders - plus room blocks and pickup.",
     gate: "events",
+    modes: ["hotel", "resort"],
     items: [
       { to: "/banquet", label: "Banquets", icon: CalendarRange, group: "Functions" },
       { to: "/events", label: "All Functions", icon: ListChecks, group: "Functions", perm: ["Venue", "read"] },
@@ -440,6 +474,7 @@ export const APPS: AppDef[] = [
     tint: APP_TILE,
     description: "Rates, seasons, offers and the partners who sell you.",
     gate: "revenue",
+    modes: ["hotel", "resort"],
     items: [
       { to: "/dashboard", label: "Revenue Dashboard", icon: LayoutDashboard, group: "Overview",
         keywords: ["Dashboard", "KPIs", "ADR", "RevPAR", "Portfolio"] },
@@ -455,37 +490,39 @@ export const APPS: AppDef[] = [
   },
   {
     id: "finance",
-    name: "Finance",
-    icon: Landmark,
+    name: "Money",
+    icon: Wallet,
     tint: APP_TILE,
     description: "Cashier till, folios, ledgers, night audit and books export.",
     gate: "finance",
     items: [
       // Cashier
-      { to: "/cashier", label: "My Till", icon: Wallet, group: "Cashier" },
-      { to: "/cashier/board", label: "All Tills", icon: Landmark, group: "Cashier" },
-      { to: "/cashier/sessions", label: "Sessions", icon: Clock, group: "Cashier" },
+      { to: "/cashier", label: "My till", icon: Wallet, group: "Cashier" },
+      { to: "/cashier/board", label: "All tills", icon: Landmark, modes: ["hotel", "resort"], group: "Cashier" },
+      { to: "/cashier/sessions", label: "Till sessions", icon: Clock, modes: ["hotel", "resort"], group: "Cashier",
+        keywords: ["Sessions"] },
       { to: "/cashier/petty-cash", label: "Petty Cash", icon: Banknote, group: "Cashier", advanced: true },
-      { to: "/shifts", label: "Shift Handover", icon: Clock, group: "Cashier" },
+      { to: "/shifts", label: "Shift handover", icon: Clock, modes: ["hotel", "resort"], group: "Cashier" },
       { to: "/cashier/fx", label: "Currency Desk", icon: Calculator, group: "Cashier", advanced: true,
         perm: ["Exchange Rate", "use_currency_desk"] },
       // Billing - Night Audit is also in Front Desk (its own front-desk-gated
       // entry); Billing was also on the Front Desk menu
-      { to: "/end-of-day", label: "Night Audit", icon: MoonStar, group: "Billing", app: "finance",
+      { to: "/end-of-day", label: "Daily close", icon: MoonStar, group: "Billing", app: "finance",
         keywords: EOD_KEYWORDS },
-      { to: "/billing", label: "Billing", icon: Receipt, group: "Billing",
-        also: [{ app: "front-desk" }], keywords: ["Folios", "Bills", "Invoices"] },
-      { to: "/folio-history", label: "Folio History", icon: History, group: "Billing" },
-      { to: "/allowances", label: "Allowances to approve", icon: ListChecks, group: "Billing",
+      { to: "/billing", label: "Bills", icon: Receipt, group: "Billing",
+        also: [{ app: "front-desk" }], keywords: ["Billing", "Folios", "Bills", "Invoices"] },
+      { to: "/folio-history", label: "Past bills", icon: History, group: "Billing",
+        keywords: ["Folio History"] },
+      { to: "/allowances", label: "Allowances to approve", icon: ListChecks, modes: ["hotel", "resort"], group: "Billing",
         perm: ["Folio", "bill"],
         keywords: ["Allowance approval", "Write-off", "Manager approval"] },
       // Books
-      { to: "/receivables", label: "Receivables", icon: Building2, group: "Books",
+      { to: "/receivables", label: "Money owed to us", icon: Building2, group: "Books",
         perm: ["City Ledger Account", "view_account"],
-        keywords: ["AR", "Accounts receivable", "City ledger", "Direct bill", "Company invoice"] },
+        keywords: ["Receivables", "AR", "Accounts receivable", "City ledger", "Direct bill", "Company invoice"] },
       // company accounts - moved from Revenue, behind the Revenue gate it had there
-      { to: "/companies", label: "Accounts Receivable", icon: Building2, group: "Books", app: "revenue",
-        keywords: ["Companies", "Corporate accounts", "Credit", "AR"] },
+      { to: "/companies", label: "Company accounts", icon: Building2, modes: ["hotel", "resort"], group: "Books", app: "revenue",
+        keywords: ["Accounts Receivable", "Companies", "Corporate accounts", "Credit", "AR"] },
       { to: "/ledgers", label: "Books check", icon: BookOpen, group: "Books", advanced: true,
         keywords: ["Ledgers", "Trial balance", "Journal", "Reconciliation"] },
       { to: "/payables", label: "Payables", icon: HandCoins, group: "Books", advanced: true,
@@ -500,11 +537,11 @@ export const APPS: AppDef[] = [
       { to: "/accounting-export", label: "Accounting Export", icon: FileSpreadsheet, group: "Books", advanced: true,
         perm: ["Folio Ledger Entry", "export_books"] },
       // Owners - Owner view was in Revenue (open) and Finance (by role)
-      { to: "/owner", label: "Owner view", icon: Smartphone, group: "Owners", app: "revenue", advanced: true,
+      { to: "/owner", label: "Owner view", icon: Smartphone, group: "Owners", app: "revenue", modes: ["rental"],
         also: [{ app: "finance", roles: ["Finance", "Night Auditor", ...ADMIN_ROLES] }],
         keywords: ["Phone", "Mobile", "Owner", "Flash", "MTD"] },
       // Unit owners: managed from Admin, and the owner's own "My units"
-      { to: "/unit-owners", label: "Unit owners", icon: Building2, group: "Owners", app: "admin", advanced: true,
+      { to: "/unit-owners", label: "Unit owners", icon: Building2, group: "Owners", app: "admin", modes: ["rental"],
         also: [{ app: "unit-owners" }],
         keywords: ["Owner", "Landlord", "Owner login", "Owner portal", "My units", "Occupancy"] },
     ],
@@ -525,7 +562,7 @@ export const APPS: AppDef[] = [
       // Reports sat in six apps; anyone who had it in one still has it
       { to: "/reports", label: "All reports", icon: ChartLine, group: "Reports",
         also: ["housekeeping", "operations", "fnb", "revenue", "finance"].map((app) => ({ app })) },
-      { to: "/reports/packs", label: "Department packs", icon: ClipboardCheck, group: "Your reports",
+      { to: "/reports/packs", label: "Department packs", icon: ClipboardCheck, modes: ["hotel", "resort"], group: "Your reports",
         roles: BUILDER_ROLES,
         also: ["housekeeping", "operations", "fnb", "revenue", "finance"].map((app) => ({ app, roles: BUILDER_ROLES })) },
       { to: "/reports/custom", label: "Custom reports", icon: FileSpreadsheet, group: "Your reports",
@@ -537,7 +574,7 @@ export const APPS: AppDef[] = [
       { to: "/revenue-reports", label: "Revenue reports", icon: TrendingUp, group: "Revenue", app: "revenue" },
       { to: "/voids-allowances", label: "Voids and allowances", icon: FileX2, group: "Finance", app: "finance",
         perm: ["Folio", "audit_voids"], roles: MONEY_ROLES },
-      { to: "/ops-sla", label: "SLA report", icon: Timer, group: "Operations", app: "operations" },
+      { to: "/ops-sla", label: "SLA report", icon: Timer, modes: ["hotel", "resort"], group: "Operations", app: "operations" },
       // who did what - was under Admin, behind the same gate
       { to: "/activity", label: "Activity Log", icon: ScrollText, group: "Audit", app: "admin" },
     ],
@@ -683,34 +720,51 @@ export const APPS: AppDef[] = [
   },
 ]
 
+/** The path of a menu link, without its query ("/in-house?tab=arrivals"). */
+export const pathOf = (to: string) => to.split("?")[0]
+
+/** Does the address carry everything the link's query asks for? A link with
+ *  no query always does. */
+function queryMet(to: string, search: string): boolean {
+  const want = to.split("?")[1]
+  if (!want) return true
+  const have = new URLSearchParams(search)
+  return [...new URLSearchParams(want)].every(([k, v]) => have.get(k) === v)
+}
+
 /** Which module owns a path? Longest matching item route wins; "/" only exact.
  *  Pass the user's visible modules so the page opens inside one they can
- *  actually see. */
-export function appForPath(pathname: string, among: AppDef[] = APPS, keep?: string): AppDef {
+ *  actually see, and the address's query for pages listed more than once
+ *  (a tab, or "my" tasks). */
+export function appForPath(pathname: string, among: AppDef[] = APPS, keep?: string, search = ""): AppDef {
   const pool = among.length ? among : APPS
   // The module you are in stays put for a drill-in (a folio, a GRC, a
   // guest) it has no menu page for. Only another module's own menu page
   // switches modules.
   const under = (p: string) =>
     p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(p.endsWith("/") ? p : p + "/")
-  const owns = (a: AppDef) =>
-    [...a.items.filter((i) => i.to).map((i) => i.to!), ...(a.extraPrefixes ?? [])].some(under)
+  const prefixesOf = (a: AppDef) => [
+    ...a.items.filter((i) => i.to && queryMet(i.to, search)).map((i) => pathOf(i.to!)),
+    ...(a.extraPrefixes ?? []),
+  ]
+  const owns = (a: AppDef) => prefixesOf(a).some(under)
   // Settings claims its pages and everything under them, from anywhere
   const claimer = pool.find((a) => a.claims && owns(a))
   if (claimer) return claimer
+  // a link that names its view ("my tasks") beats the plain page's module
+  const named = pool.find((a) =>
+    a.items.some((i) => i.to?.includes("?") && pathOf(i.to) === pathname && queryMet(i.to, search)))
+  if (named) return named
   const kept = keep ? pool.find((a) => a.id === keep) : undefined
   if (kept) {
     if (owns(kept)) return kept
-    const menuApp = pool.find((a) => a.items.some((i) => i.to === pathname))
+    const menuApp = pool.find((a) =>
+      a.items.some((i) => i.to && pathOf(i.to) === pathname && queryMet(i.to, search)))
     return menuApp ?? kept
   }
   let best: { app: AppDef; len: number } | null = null
   for (const app of pool) {
-    const prefixes = [
-      ...app.items.filter((i) => i.to).map((i) => i.to!),
-      ...(app.extraPrefixes ?? []),
-    ]
-    for (const p of prefixes) {
+    for (const p of prefixesOf(app)) {
       const hit =
         p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(p + "/") || pathname.startsWith(p)
       if (hit && (!best || p.length > best.len))
@@ -720,16 +774,19 @@ export function appForPath(pathname: string, among: AppDef[] = APPS, keep?: stri
   return best?.app ?? pool[0] ?? APPS[0]
 }
 
-/** The menu item a path shows, within one module: exact route first, then
- *  the longest item route the path sits under (a folio under Billing). */
-export function itemForPath(pathname: string, app: AppDef | undefined): AppNavItem | undefined {
+/** The menu item a path shows, within one module: exact route first (the
+ *  one whose query matches, else the first), then the longest item route
+ *  the path sits under (a folio under Bills). */
+export function itemForPath(pathname: string, app: AppDef | undefined, search = ""): AppNavItem | undefined {
   if (!app) return undefined
   const items = app.items.filter((i) => i.to)
-  const exact = items.find((i) => i.to === pathname)
-  if (exact) return exact
+  const exact = items.filter((i) => pathOf(i.to!) === pathname)
+  if (exact.length)
+    return exact.find((i) => i.to!.includes("?") && queryMet(i.to!, search)) ??
+      exact.find((i) => !i.to!.includes("?")) ?? exact[0]
   let best: AppNavItem | undefined
   for (const i of items) {
-    if (i.to === "/") continue
+    if (i.to === "/" || i.to!.includes("?")) continue
     if (pathname.startsWith(i.to! + "/") && (!best || i.to!.length > best.to!.length)) best = i
   }
   return best
@@ -788,15 +845,6 @@ function shownHere(item: AppNavItem): boolean {
     return !!(loc.integrations?.verify_tax_id || loc.integrations?.verify_guest_id)
   if (indiaOnly(loc.country) && NON_INDIA_PAGES.has(item.when)) return false
   return loc.country === "Saudi Arabia"
-}
-
-/** The sub-menu's entries: everything when Focus mode is off;
- *  otherwise the advanced pages are left out, except the one you are on.
- *  A module with only advanced pages keeps its first. */
-export function menuItems(items: AppNavItem[], showAll: boolean, current?: AppNavItem): AppNavItem[] {
-  if (showAll) return items
-  const shown = items.filter((i) => !i.advanced || (!!current?.to && i.to === current.to))
-  return shown.length ? shown : items.slice(0, 1)
 }
 
 /** Is this menu item for this user? Its permission, else its role list -
