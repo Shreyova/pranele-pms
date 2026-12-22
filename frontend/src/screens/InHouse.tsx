@@ -46,11 +46,10 @@ const iso = (d: Date) => {
 const shift = shiftDate
 const money = (n: number) =>
   `${cur()}${fmtAmount(n || 0)}`
-const short = (d: string) =>
-  new Date(d + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), {
-    day: "numeric",
-    month: "short",
-  })
+/** "22 – 24 Dec" (in the language's own order): the month once when shared. */
+const stayDates = (from: string, to: string) =>
+  new Intl.DateTimeFormat(uiDateLocale(undefined), { day: "numeric", month: "short" })
+    .formatRange(new Date(from + "T00:00:00"), new Date(to + "T00:00:00"))
 
 function Balance({ row, quiet }: { row: ReservationRow; quiet?: boolean }) {
   const { t } = useT()
@@ -376,7 +375,6 @@ export default function InHouse() {
                   <th className="px-4 py-2.5">{t("Guest")}</th>
                   <th className="px-3 py-2.5">{t("Room")}</th>
                   <th className="hidden px-3 py-2.5 sm:table-cell">{t("Stay")}</th>
-                  <th className="hidden px-3 py-2.5 md:table-cell">{t("Source")}</th>
                   <th className="px-3 py-2.5 text-right">{t("Due")}</th>
                   <th className="px-4 py-2.5 text-right">{t("Actions")}</th>
                 </tr>
@@ -411,14 +409,9 @@ export default function InHouse() {
                     <td className="px-3 py-2.5 tabular-nums">
                       {row.room ? row.room.split("-").pop() : <span className="text-zinc-400">{t("Unassigned")}</span>}
                     </td>
-                    <td className="hidden px-3 py-2.5 text-zinc-600 sm:table-cell">
-                      {short(row.check_in_date)} - {short(row.check_out_date)}
+                    <td className="hidden whitespace-nowrap px-3 py-2.5 text-zinc-600 sm:table-cell">
+                      {stayDates(row.check_in_date, row.check_out_date)}
                       <span className="text-zinc-400"> · {tn(row.nights, "{n} night", "{n} nights")}</span>
-                    </td>
-                    <td className="hidden px-3 py-2.5 md:table-cell">
-                      <Badge tone={row.source === "OTA" ? "indigo" : row.source === "AI Agent" ? "brand" : "zinc"}>
-                        {row.source === "OTA" ? row.channel || t("OTA") : t(row.source)}
-                      </Badge>
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <Balance row={row} />

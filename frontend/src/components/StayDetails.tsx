@@ -76,6 +76,7 @@ export default function StayDetails({ name, refreshKey, rental }: {
       ? <><span className="font-semibold">{money(d.money.due)}</span>{" "}
           <span className="text-zinc-500">{t("of {total}", { total: money(d.money.total) })}</span></>
       : <span className="font-medium text-emerald-700">{t("Paid")}</span>],
+    [t("Source"), d.source ? (d.source === "OTA" ? d.channel || t("OTA") : t(d.source)) : null],
     [t("Pre-check-in"), d.precheckin_status ? t(d.precheckin_status) : null],
   ]
   const link =
@@ -94,7 +95,6 @@ export default function StayDetails({ name, refreshKey, rental }: {
       </div>
       <div className="flex flex-wrap gap-1.5">
         <Badge tone={STATUS_TONE[d.status] ?? "zinc"}>{t(d.status)}</Badge>
-        {d.source ? <Badge>{d.source === "OTA" ? d.channel || t("OTA") : t(d.source)}</Badge> : null}
         {d.guest?.vip ? <Badge tone="indigo">{t("VIP")}</Badge> : null}
       </div>
       <div className="grid grid-cols-2 gap-2">
