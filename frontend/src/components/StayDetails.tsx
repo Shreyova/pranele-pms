@@ -64,6 +64,7 @@ export default function StayDetails({ name, refreshKey, rental }: {
     [t("Guests"), tn(d.adults, "{n} adult", "{n} adults") +
       (d.children ? ` + ${tn(d.children, "{n} child", "{n} children")}` : "")],
     [t("Phone"), d.guest?.phone],
+    [t("Booked by"), d.booker ? [d.booker.name, d.booker.phone].filter(Boolean).join(" · ") : null],
     [t("Stay"), `${day(d.check_in_date)} - ${day(d.check_out_date)}`],
     [t("Expected"), d.status === "Confirmed" && d.eta ? arrivalTime(d.eta, uiDateLocale(undefined)) : null],
     [t("Rate"), rate ? [t("{amount} per night", { amount: money(rate) }), d.meal_plan_name].filter(Boolean).join(" · ") : null],

@@ -157,6 +157,8 @@ jobs:
 
       - name: Check the rental, hotel and resort menus
         run: npm run menu:check
+      - name: Check the count of rooms ready
+        run: npm run rooms-ready:check
         working-directory: frontend
 
   contract:

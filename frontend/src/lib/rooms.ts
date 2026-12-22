@@ -277,9 +277,12 @@ export const getRoomInsights = (days: number, from_date?: string, to_date?: stri
 
 export type WidgetId =
   | "kpis"
+  | "more_numbers"
   | "booking_requests"
   | "arrivals"
   | "departures"
+  | "occupancy"
+  | "checks"
   | "room_board"
   | "in_house"
   | "housekeeping"
@@ -300,12 +303,12 @@ export interface TodayLayoutInfo {
   can_set_default: boolean
 }
 
-/** The classic Today, used until the server answers (and if it can't). */
+/** The built-in Today, used until the server answers (and if it can't). */
 export const DEFAULT_TODAY_LAYOUT: TodayLayout = {
-  top: ["kpis"],
+  top: ["kpis", "more_numbers"],
   left: ["booking_requests", "arrivals", "departures"],
-  right: ["room_board", "in_house", "housekeeping", "open_tasks"],
-  hidden: ["open_tasks"],
+  right: ["occupancy", "checks", "room_board", "in_house", "housekeeping", "open_tasks"],
+  hidden: ["more_numbers", "room_board", "in_house", "housekeeping", "open_tasks"],
 }
 
 const LS_KEY = "kamra_today_layout"

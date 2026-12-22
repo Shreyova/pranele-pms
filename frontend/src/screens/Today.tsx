@@ -15,6 +15,7 @@ import {
   CalendarPlus,
   CalendarX,
   UserX,
+  Ellipsis,
 } from "lucide-react"
 import { Link, useNavigate, useLocation, useOutletContext } from "react-router-dom"
 import {
@@ -26,6 +27,7 @@ import {
   type RoomRow,
   type Snapshot,
 } from "../lib/api"
+import { PageTitle } from "../components/ui/page-title"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import {
@@ -44,11 +46,16 @@ import NoShowDialog from "../components/NoShowDialog"
 import BookingRequests from "../components/BookingRequests"
 import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
+import { useAuth } from "../lib/auth"
+import { roomsReady } from "../lib/roomsReady"
+import { arrivalTime } from "../lib/timeChoices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import CheckOutDialog from "../components/CheckOutDialog"
 import RoomDrawer, { type RoomTab } from "../components/RoomDrawer"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 import CustomizeToday from "../components/CustomizeToday"
+import OccupancyCard from "../components/OccupancyCard"
+import TodayChecks from "../components/TodayChecks"
 import OpenTasksCard from "../components/OpenTasksCard"
 import {
   cachedLayout,
@@ -72,131 +79,6 @@ const hkTone: Record<RoomRow["housekeeping_status"], string> = HK_TILE
 
 const inr0 = (n: number) =>
   fmtAmount(n)
-
-/** Group rooms held but not picked up: a lighter step of the brand ramp. */
-const HELD_SHADE = "color-mix(in oklab, var(--color-brand-600) 35%, var(--color-brand-50))"
-
-/** One night on the books: kamra.dashboards.occupancy_forecast. */
-interface ForecastDay {
-  date: string
-  booked: number
-  /** group block rooms not yet picked up (released blocks left out) */
-  held: number
-  available: number
-  occupancy_pct: number
-  occupancy_with_holds_pct: number
-}
-
-/** The next 90 nights as a heat strip (one cell a night, darker = fuller),
- * with 30/60/90 day averages and a weekly table for screen readers. Rooms
- * only: the desk sees it, so no money. */
-function OccupancyForecast({ days }: { days: ForecastDay[] }) {
-  const { t } = useT()
-  const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
-    new Date(d + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), o)
-  const avg = (xs: ForecastDay[]) => {
-    const rooms = xs.reduce((a, x) => a + x.booked + x.held + x.available, 0)
-    return rooms ? Math.round((100 * xs.reduce((a, x) => a + x.booked, 0)) / rooms) : 0
-  }
-  const spans = [30, 60, 90].map((n) => ({ n, pct: avg(days.slice(0, n)) }))
-  const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, i) =>
-    days.slice(i * 7, i * 7 + 7),
-  )
-  // sequential, one hue: the brand ramp from its light end to its dark end
-  // (both flip with the theme, so the fuller night always has more contrast)
-  const fill = (pct: number) =>
-    `color-mix(in oklab, var(--color-brand-700) ${Math.max(6, Math.min(100, pct))}%, var(--color-brand-50))`
-  // booked fills from the bottom; group holds sit on top in a lighter shade
-  const stack = (d: ForecastDay) => {
-    const b = d.occupancy_pct
-    const h = d.occupancy_with_holds_pct
-    return `linear-gradient(to top, ${fill(b)} ${b}%, ${HELD_SHADE} ${b}% ${h}%, var(--color-brand-50) ${h}%)`
-  }
-  const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }
-  const summary = spans.map((s) => t("{n} days {pct}%", s)).join(", ")
-  return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2.5">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div className="text-xs font-medium text-zinc-700">
-          {t("Occupancy on the books, next 90 days")}
-        </div>
-        <div className="flex gap-3 text-xs text-zinc-500">
-          {spans.map((s) => (
-            <span key={s.n}>
-              {t("{n} days", { n: s.n })}{" "}
-              <span className="font-semibold tabular-nums text-zinc-900">{s.pct}%</span>
-            </span>
-          ))}
-        </div>
-      </div>
-      <div
-        role="img"
-        aria-label={t("Occupancy on the books: {summary}", { summary })}
-        className="grid gap-px"
-        style={cols}
-      >
-        {days.map((d) => (
-          <div
-            key={d.date}
-            className="h-6 rounded-[2px]"
-            style={{ background: stack(d) }}
-            title={t(
-              "{date}: {booked} booked, {held} held for groups, of {total} rooms ({pct}%, {pctHolds}% with holds)",
-              {
-                date: fmt(d.date, { weekday: "short", day: "numeric", month: "short" }),
-                booked: d.booked,
-                held: d.held,
-                total: d.booked + d.held + d.available,
-                pct: Math.round(d.occupancy_pct),
-                pctHolds: Math.round(d.occupancy_with_holds_pct),
-              },
-            )}
-          />
-        ))}
-      </div>
-      <div aria-hidden className="mt-1 grid text-xs text-zinc-400" style={cols}>
-        {days.map((d, i) => (
-          <div key={d.date} className="whitespace-nowrap">
-            {i === 0 || d.date.endsWith("-01") ? fmt(d.date, { month: "short" }) : ""}
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 flex gap-3 text-xs text-zinc-500">
-        <span className="flex items-center gap-1">
-          <span aria-hidden className="size-2 rounded-[2px] bg-brand-700 dark:bg-blue-700" />
-          {t("Booked")}
-        </span>
-        <span className="flex items-center gap-1">
-          <span aria-hidden className="size-2 rounded-[2px]" style={{ background: HELD_SHADE }} />
-          {t("Held for groups")}
-        </span>
-      </div>
-      <details className="mt-1 text-xs text-zinc-500">
-        <summary className="cursor-pointer select-none">{t("By week")}</summary>
-        <table className="mt-1 w-full tabular-nums">
-          <thead>
-            <tr className="text-zinc-400">
-              <th className="py-0.5 text-start font-medium">{t("Week of")}</th>
-              <th className="py-0.5 text-end font-medium">{t("Room nights booked")}</th>
-              <th className="py-0.5 text-end font-medium">{t("Held for groups")}</th>
-              <th className="py-0.5 text-end font-medium">{t("Occ %")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {weeks.map((w) => (
-              <tr key={w[0].date} className="text-zinc-700">
-                <td className="py-0.5">{fmt(w[0].date, { day: "numeric", month: "short" })}</td>
-                <td className="py-0.5 text-end">{w.reduce((a, x) => a + x.booked, 0)}</td>
-                <td className="py-0.5 text-end">{w.reduce((a, x) => a + x.held, 0)}</td>
-                <td className="py-0.5 text-end">{avg(w)}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </div>
-  )
-}
 
 /** Paid / due / unpaid at a glance - the folio is the source of truth,
  * this chip just saves the trip to Billing. */
@@ -227,11 +109,11 @@ function EmailCheckinLink({ reservation }: { reservation: string }) {
   }
   return (
     <button
-      className="ml-2 font-medium text-brand-700 hover:underline disabled:opacity-60"
+      type="button"
+      className={MENU_ITEM}
       disabled={state === "sending" || state === "sent"}
       title={why || t("Email the self check-in link to the guest")}
-      onClick={async (e) => {
-        e.stopPropagation()
+      onClick={async () => {
         setState("sending")
         try {
           const out = await call<{ sent: boolean; reason?: string | null }>(
@@ -265,14 +147,91 @@ function SourceBadge({ row }: { row: ReservationRow }) {
   return <Badge tone="zinc">{t(row.source)}</Badge>
 }
 
-// Illustrative micro-trend for the KPI sparklines until a history endpoint
-// lands; the headline value itself is always real.
-const mkTrend = (n: number, up = true) =>
-  Array.from({ length: 8 }, (_, i) => {
-    const b = Math.max(1, Math.abs(n))
-    const t = i / 7
-    return b * (0.78 + (up ? t : 1 - t) * 0.3 + Math.sin(i * 1.6) * 0.05)
-  })
+/** One of the day's four numbers: the figure, a quiet line, and a chip for
+ *  what still needs doing. */
+function DayCard({ tint, icon, label, value, sub, chip, to }: {
+  tint: string
+  icon: React.ReactNode
+  label: string
+  value: React.ReactNode
+  sub?: string
+  chip?: string
+  to: string
+}) {
+  return (
+    <Link to={to} className={cn("flex min-w-0 flex-col gap-1 rounded-xl p-4 transition-shadow hover:shadow-md", tint)}>
+      <span className="flex items-center gap-2 text-[13px] font-medium text-zinc-600">
+        {icon}
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="truncate text-xl font-semibold tracking-tight tabular-nums @md:text-2xl @3xl:text-3xl text-zinc-900">{value}</span>
+      {sub ? <span className="text-xs text-zinc-600">{sub}</span> : null}
+      {chip ? (
+        <span className="mt-auto self-start rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium text-zinc-700">{chip}</span>
+      ) : null}
+    </Link>
+  )
+}
+
+const MENU_ITEM = "block w-full px-3 py-2 text-start text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+
+/** What the desk does now and then for one stay, behind a "..." button. */
+function RowMenu({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false) }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open])
+  return (
+    <div className="relative shrink-0">
+      <button type="button" aria-label={label} title={label} aria-expanded={open}
+        className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+        onClick={() => setOpen((o) => !o)}>
+        <Ellipsis className="size-4" aria-hidden />
+      </button>
+      {open ? (
+        <>
+          <div className="fixed inset-0 z-30" aria-hidden onClick={() => setOpen(false)} />
+          <div className="absolute end-0 top-full z-40 mt-1 w-60 overflow-hidden rounded-lg border border-zinc-200 bg-white py-1 shadow-lg">
+            {children}
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+/** Copy the guest's self check-in link, saying who to send it to. */
+function CopyCheckinLink({ row }: { row: ReservationRow }) {
+  const { t } = useT()
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      className={MENU_ITEM}
+      onClick={() => {
+        void navigator.clipboard.writeText(`${window.location.origin}/checkin/${row.precheckin_token}`)
+          .then(() => setCopied(true))
+      }}
+      title={
+        (row.contact_preference === "Booker" && row.booked_by_name
+          ? t("Copy the self check-in link - send to the booker, {name}{phone}", {
+              name: row.booked_by_name,
+              phone: row.booked_by_phone ? ` (${row.booked_by_phone})` : "",
+            })
+          : row.contact_preference === "Both" && row.booked_by_name
+            ? t("Copy the self check-in link - send to the guest and the booker ({name})", {
+                name: row.booked_by_name,
+              })
+            : t("Copy the self check-in link - send to the guest"))
+      }
+    >
+      {copied ? t("Copied") : t("copy check-in link")}
+    </button>
+  )
+}
 
 function ReservationList(props: {
   rows: ReservationRow[]
@@ -281,6 +240,9 @@ function ReservationList(props: {
   /** pick stays for a bulk action (BulkStays) */
   selected?: string[]
   onToggle?: (name: string) => void
+  /** more for one stay, behind the "..." button */
+  more?: (row: ReservationRow) => React.ReactNode
+  onOpen: (row: ReservationRow) => void
 }) {
   const { t, tn } = useT()
   if (props.rows.length === 0) {
@@ -296,82 +258,27 @@ function ReservationList(props: {
               onChange={() => props.onToggle?.(row.name)}
               aria-label={t("Select {name}", { name: row.guest_name })} />
           )}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">
-                {row.guest_name}
+          <button type="button" className="group flex min-w-0 flex-1 items-center gap-3 text-start"
+            onClick={() => props.onOpen(row)}>
+            <Avatar name={row.guest_name} />
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="truncate text-sm font-medium group-hover:text-brand-700">{row.guest_name}</span>
+                {row.vip ? <Badge tone="indigo">{t("VIP")}</Badge> : null}
+                {row.precheckin_status === "Submitted" && <Badge tone="green">{t("Pre-checked-in")}</Badge>}
+                <PaymentChip row={row} />
               </span>
-              <SourceBadge row={row} />
-              <PaymentChip row={row} />
-              {row.precheckin_status === "Submitted" && (
-                <Badge tone="green">{t("Pre-checked-in")}</Badge>
-              )}
-            </div>
-            <div className="mt-0.5 text-xs text-zinc-500">
-              {row.room
-                ? t("Room {n}", { n: row.room.split("-").pop() ?? "" })
-                : t("Unassigned")}{" "}
-              · {tn(row.nights, "{n} night", "{n} nights")} ·{" "}
-              {tn(row.adults, "{n} adult", "{n} adults")}
-              {row.children ? " + " + tn(row.children, "{n} child", "{n} children") : ""}
-              {row.eta && translate(" · ETA {v0}", { v0: String(row.eta) })}
-              {row.booked_by_name && (
-                <span
-                  title={
-                    ((row.booked_by_phone
-                      ? `${row.booked_by_phone} · `
-                      : "") +
-                    t("send links & updates to: {pref}", {
-                      pref: translate(row.contact_preference ?? "Booker"),
-                    }))
-                  }
-                >
-                  {" "}
-                  · {t("via {name}", { name: row.booked_by_name })}
-                  {row.booker_relation ? ` (${translate(row.booker_relation)})` : ""}
-                </span>
-              )}
-              {row.status === "Confirmed" && (
-                <Link
-                  to={`/grc/${encodeURIComponent(row.name)}`}
-                  className="ml-2 font-medium text-brand-700 hover:underline"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {t("GRC")}
-                </Link>
-              )}
-              {row.status === "Confirmed" &&
-                row.precheckin_status !== "Submitted" &&
-                row.precheckin_token && (
-                  <button
-                    className="ml-2 font-medium text-brand-700 hover:underline"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      navigator.clipboard.writeText(
-                        `${window.location.origin}/checkin/${row.precheckin_token}`,
-                      )
-                    }}
-                    title={
-                      (row.contact_preference === "Booker" && row.booked_by_name
-                        ? t("Copy the self check-in link - send to the booker, {name}{phone}", {
-                            name: row.booked_by_name,
-                            phone: row.booked_by_phone ? ` (${row.booked_by_phone})` : "",
-                          })
-                        : row.contact_preference === "Both" && row.booked_by_name
-                          ? t("Copy the self check-in link - send to the guest and the booker ({name})", {
-                              name: row.booked_by_name,
-                            })
-                          : t("Copy the self check-in link - send to the guest"))
-                    }
-                  >
-                    {t("copy check-in link")}
-                  </button>
-                )}
-              {row.status === "Confirmed" &&
-                row.precheckin_status !== "Submitted" &&
-                row.precheckin_token && <EmailCheckinLink reservation={row.name} />}
-            </div>
-          </div>
+              <span className="mt-0.5 block text-xs text-zinc-500">
+                {[
+                  row.room ? t("Room {n}", { n: row.room.split("-").pop() ?? "" }) : t("Unassigned"),
+                  tn(row.nights, "{n} night", "{n} nights"),
+                  row.status === "Confirmed" && row.late_arrival ? t("Late") : "",
+                  row.status === "Confirmed" && row.eta ? arrivalTime(row.eta, uiDateLocale(undefined)) : "",
+                ].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </button>
+          {props.more ? <RowMenu label={t("More for {name}", { name: row.guest_name })}>{props.more(row)}</RowMenu> : null}
           {props.action(row)}
         </li>
       ))}
@@ -389,6 +296,8 @@ type BulkResult = { reservation: string; done?: number; error?: string }
 function BulkStays(props: Omit<React.ComponentProps<typeof ReservationList>, "selected" | "onToggle"> & {
   actions: { key: BulkAction; label: string; confirm?: string }[]
   onDone: () => void
+  /** tick boxes are shown (the card's Select button) */
+  picking: boolean
 }) {
   const { t } = useT()
   const [picked, setPicked] = useState<string[]>([])
@@ -396,7 +305,7 @@ function BulkStays(props: Omit<React.ComponentProps<typeof ReservationList>, "se
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [results, setResults] = useState<(BulkResult & { guest: string })[] | null>(null)
-  const live = picked.filter((n) => props.rows.some((r) => r.name === n))
+  const live = (props.picking ? picked : []).filter((n) => props.rows.some((r) => r.name === n))
   const toggle = (n: string) =>
     setPicked((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]))
 
@@ -421,7 +330,7 @@ function BulkStays(props: Omit<React.ComponentProps<typeof ReservationList>, "se
 
   return (
     <>
-      {props.rows.length > 1 && (
+      {props.picking && (
         <label className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
           <input type="checkbox" className="size-4 accent-brand-600"
             checked={live.length === props.rows.length}
@@ -465,7 +374,7 @@ function BulkStays(props: Omit<React.ComponentProps<typeof ReservationList>, "se
           </button>
         </div>
       )}
-      <ReservationList {...props} selected={live} onToggle={toggle} />
+      <ReservationList {...props} selected={live} onToggle={props.picking ? toggle : undefined} />
     </>
   )
 }
@@ -624,9 +533,11 @@ function InHouseTable({
 }
 
 export default function Today() {
-  const { t, lang } = useT()
-  const { refreshKey } = useOutletContext<ShellContext>()
+  const { t, tn, lang } = useT()
+  const { refreshKey, openDetails } = useOutletContext<ShellContext>()
+  const { user } = useAuth()
   const navigate = useNavigate()
+  const [picking, setPicking] = useState<"arrivals" | "departures" | null>(null)
   const [snap, setSnap] = useState<Snapshot | null>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [kpi, setKpi] = useState<any>(null)
@@ -941,6 +852,9 @@ export default function Today() {
     { label: t("RevPAR, month to date"), value: `${cur()}${inr0(Number(kpi?.statistics?.revpar ?? 0))}`, to: "/dashboard" },
     { label: t("Occupancy, month to date"), value: `${kpi?.statistics?.mtd_occupancy_pct ?? 0}%`, to: "/reports/flash" },
   ]
+  const ready = roomsReady(allRooms, snap?.arrivals ?? [])
+  const arrived = Math.max(0, Number(kpi?.front_desk?.arrivals ?? 0) - arrivalsN)
+  const gone = Math.max(0, Number(kpi?.front_desk?.departures ?? 0) - departuresN)
   const hkRoom = kpi?.housekeeping?.room_status ?? {}
   const hkStats = [
     { label: t("Clean"), value: hkRoom.Clean ?? 0, dot: HK_DOT.Clean },
@@ -953,43 +867,88 @@ export default function Today() {
     },
   ]
   const hh = new Date().getHours()
-  const greeting =
-    hh < 12 ? t("Good morning") : hh < 17 ? t("Good afternoon") : t("Good evening")
+  const greeting = [
+    hh < 12 ? t("Good morning") : hh < 17 ? t("Good afternoon") : t("Good evening"),
+    (user ?? "").split(/[\s@]/)[0],
+  ].filter(Boolean).join(", ")
   const prettyDate = snap?.date
     ? new Date(snap.date + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), {
-        weekday: "short",
+        weekday: "long",
         day: "numeric",
-        month: "short",
-        year: "numeric",
+        month: "long",
       })
     : ""
 
   // Today is a set of widgets; each person picks which show and in what
-  // order (Customize). The built-in layout is the classic Today.
+  // order (Customize).
   const widgets: Record<WidgetId, React.ReactNode> = {
     kpis: (
-      <div className="@container mb-6 space-y-3">
-      <div className={cn("grid grid-cols-2 gap-3 @2xl:grid-cols-3", figures ? "@6xl:grid-cols-6" : "@5xl:grid-cols-5")}>
-        <StatCard
-          icon={<LogIn className="size-4" />}
-          label={t("Arrivals")}
-          value={arrivalsN}
-          spark={mkTrend(arrivalsN)}
-          to="/in-house?tab=arrivals"
-        />
-        <StatCard
-          icon={<LogOut className="size-4" />}
-          label={t("Departures")}
-          value={departuresN}
-          spark={mkTrend(departuresN, false)}
-          sparkColor="var(--color-amber-600)"
-          to="/in-house?tab=departures"
-        />
+      <div className="@container mb-4">
+        <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          <DayCard
+            tint="bg-brand-50"
+            icon={<LogIn className="size-4" />}
+            label={t("Arriving today")}
+            value={arrivalsN + arrived}
+            sub={arrived ? t("{n} already checked in", { n: arrived }) : ""}
+            chip={ready.arrivalsWaiting
+              ? tn(ready.arrivalsWaiting, "{n} room not ready", "{n} rooms not ready") : ""}
+            to="/in-house?tab=arrivals"
+          />
+          <DayCard
+            tint="bg-amber-50"
+            icon={<LogOut className="size-4" />}
+            label={t("Leaving today")}
+            value={departuresN + gone}
+            sub={gone ? t("{n} already left", { n: gone }) : ""}
+            chip={gone && departuresN ? t("{n} still here", { n: departuresN }) : ""}
+            to="/in-house?tab=departures"
+          />
+          <DayCard
+            tint="bg-emerald-50"
+            icon={<BedDouble className="size-4" />}
+            label={t("Rooms ready")}
+            value={`${ready.ready}/${ready.total}`}
+            sub={[
+              ready.occupied ? t("{n} occupied", { n: ready.occupied }) : "",
+              ready.outOfOrder ? t("{n} out of order", { n: ready.outOfOrder }) : "",
+            ].filter(Boolean).join(" · ")}
+            chip={ready.dirty ? t("{n} to clean", { n: ready.dirty }) : ""}
+            to="/room-board"
+          />
+          {figures ? (
+            <DayCard
+              tint="bg-sky-50"
+              icon={<Wallet className="size-4" />}
+              label={t("Collected today")}
+              value={`${cur()}${inr0(Number(kpi?.collections_today ?? 0))}`}
+              sub={(kpi?.finance?.collections_by_mode ?? [])
+                .slice(0, 2)
+                .map((m: { mode: string; total: number }) => `${t(m.mode)} ${cur()}${inr0(m.total)}`)
+                .join(" · ")}
+              chip={outstanding ? t("{amount} still due", { amount: `${cur()}${inr0(outstanding)}` }) : ""}
+              to="/cashier/board"
+            />
+          ) : (
+            <DayCard
+              tint="bg-sky-50"
+              icon={<PieChart className="size-4" />}
+              label={t("Occupancy")}
+              value={`${occupancyPct}%`}
+              sub={t("{occupied} of {total} rooms", { occupied: occupied ?? 0, total: sellableN })}
+              to="/room-board"
+            />
+          )}
+        </div>
+      </div>
+    ),
+    more_numbers: (
+      <div className="@container mb-4 space-y-3">
+      <div className={cn("grid grid-cols-2 gap-3", figures ? "@3xl:grid-cols-4" : "@3xl:grid-cols-3")}>
         <StatCard
           icon={<Users className="size-4" />}
           label={t("In-house")}
           value={inhouseN}
-          spark={mkTrend(inhouseN)}
           to="/in-house?tab=in-house"
         />
         <StatCard
@@ -1018,7 +977,6 @@ export default function Today() {
                   amount: `${cur()}${inr0(revpar)}`,
                 }))
           }
-          spark={mkTrend(revenue)}
           to="/dashboard"
         />}
         <StatCard
@@ -1072,44 +1030,62 @@ export default function Today() {
           ))}
         </div>
       )}
-      {kpi?.forecast?.length > 0 && <OccupancyForecast days={kpi.forecast} />}
       </div>
     ),
+    occupancy: kpi?.forecast?.length > 0 ? <OccupancyCard days={kpi.forecast} /> : null,
+    checks: <TodayChecks refreshKey={refreshKey} />,
     booking_requests: <BookingRequests refreshKey={refreshKey} onChanged={refresh} />,
     arrivals: (
       <Card>
         <CardHeader>
           <CardTitle>{t("Arrivals")}</CardTitle>
-          <Link to="/in-house?tab=arrivals" className="text-xs font-medium text-brand-700 hover:underline">{t("View all")}</Link>
+          <span className="flex items-center gap-3 text-xs font-medium text-brand-700">
+            {(snap?.arrivals.length ?? 0) > 1 ? (
+              <button type="button" className="hover:underline" aria-pressed={picking === "arrivals"}
+                onClick={() => setPicking((p) => (p === "arrivals" ? null : "arrivals"))}>
+                {picking === "arrivals" ? t("Done") : t("Select")}
+              </button>
+            ) : null}
+            <Link to="/in-house?tab=arrivals" className="hover:underline">{t("View all")}</Link>
+          </span>
         </CardHeader>
         <CardContent className="pt-1">
           <BulkStays
             rows={snap?.arrivals ?? []}
+            picking={picking === "arrivals"}
+            onOpen={(row) => openDetails(row.name)}
             empty={t("No arrivals expected today.")}
             onDone={() => void refresh()}
             actions={[
               { key: "check_in", label: t("Check in") },
               { key: "cancel", label: t("Cancel"), confirm: t("Cancel these bookings under the cancellation policy?") },
             ]}
-            action={(row) => (
-              <span className="flex items-center gap-1">
-                {snap?.business_date && row.check_in_date <= snap.business_date && (
-                  <Button
-                    variant="ghost"
-                    className="text-rose-700"
-                    disabled={busy === row.name}
-                    onClick={() => setMarkingNoShow(row.name)}
-                  >
+            more={(row) => (
+              <>
+                <Link to={`/grc/${encodeURIComponent(row.name)}`} className={MENU_ITEM}>
+                  {t("Registration card")}
+                </Link>
+                {row.precheckin_status !== "Submitted" && row.precheckin_token ? (
+                  <>
+                    <CopyCheckinLink row={row} />
+                    <EmailCheckinLink reservation={row.name} />
+                  </>
+                ) : null}
+                {snap?.business_date && row.check_in_date <= snap.business_date ? (
+                  <button type="button" className={cn(MENU_ITEM, "text-rose-700")}
+                    onClick={() => setMarkingNoShow(row.name)}>
                     {t("No-show")}
-                  </Button>
-                )}
-                <Button
-                  disabled={busy === row.name}
-                  onClick={() => setCheckingIn(row.name)}
-                >
-                  {t("Check in")}
-                </Button>
-              </span>
+                  </button>
+                ) : null}
+              </>
+            )}
+            action={(row) => (
+              <Button
+                disabled={busy === row.name}
+                onClick={() => setCheckingIn(row.name)}
+              >
+                {t("Check in")}
+              </Button>
             )}
           />
         </CardContent>
@@ -1119,11 +1095,21 @@ export default function Today() {
       <Card>
         <CardHeader>
           <CardTitle>{t("Departures")}</CardTitle>
-          <Link to="/in-house?tab=departures" className="text-xs font-medium text-brand-700 hover:underline">{t("View all")}</Link>
+          <span className="flex items-center gap-3 text-xs font-medium text-brand-700">
+            {(snap?.departures.length ?? 0) > 1 ? (
+              <button type="button" className="hover:underline" aria-pressed={picking === "departures"}
+                onClick={() => setPicking((p) => (p === "departures" ? null : "departures"))}>
+                {picking === "departures" ? t("Done") : t("Select")}
+              </button>
+            ) : null}
+            <Link to="/in-house?tab=departures" className="hover:underline">{t("View all")}</Link>
+          </span>
         </CardHeader>
         <CardContent className="pt-1">
           <BulkStays
             rows={snap?.departures ?? []}
+            picking={picking === "departures"}
+            onOpen={(row) => openDetails(row.name)}
             empty={t("No departures due today.")}
             onDone={() => void refresh()}
             actions={[{ key: "check_out", label: t("Check out") }]}
@@ -1256,29 +1242,18 @@ export default function Today() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900">
-            {t("Front Desk Overview")}
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            {greeting}. {t("Here's what's happening today.")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium tabular-nums text-zinc-600">
-            {prettyDate}
-          </div>
-          <Button
-            variant="outline"
-            disabled={!layoutInfo}
-            onClick={() => setCustomizing(true)}
-            title={t("Choose what Today shows")}
-          >
-            <SlidersHorizontal className="size-4" aria-hidden />
-            {t("Customize")}
-          </Button>
-        </div>
+      <PageTitle>{greeting}</PageTitle>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="text-sm text-zinc-500">{prettyDate}</p>
+        <Button
+          variant="ghost"
+          disabled={!layoutInfo}
+          onClick={() => setCustomizing(true)}
+          title={t("Choose what Today shows")}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden />
+          {t("Customize")}
+        </Button>
       </div>
 
       {error && (
@@ -1291,20 +1266,20 @@ export default function Today() {
         <div key={id}>{widgets[id]}</div>
       ))}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {left.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
+          <div className={cn("flex min-w-0 flex-col gap-4", !right.length && "lg:col-span-2")}>
             {left.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} className="min-w-0 empty:hidden">
                 {widgets[id]}
               </div>
             ))}
           </div>
         )}
         {right.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
+          <div className={cn("flex min-w-0 flex-col gap-4", !left.length && "lg:col-span-2")}>
             {right.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} className="min-w-0 empty:hidden">
                 {widgets[id]}
               </div>
             ))}

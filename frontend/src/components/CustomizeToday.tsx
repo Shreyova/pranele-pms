@@ -22,9 +22,12 @@ import { Button } from "./ui/button"
 
 export const WIDGET_LABEL: Record<WidgetId, string> = {
   kpis: "Key numbers",
+  more_numbers: "More numbers",
   booking_requests: "Booking requests",
   arrivals: "Arrivals",
   departures: "Departures",
+  occupancy: "Occupancy",
+  checks: "Channels and Daily close",
   room_board: "Room board",
   in_house: "In-house guests",
   housekeeping: "Housekeeping",
@@ -152,7 +155,7 @@ export default function CustomizeToday(props: {
                     <ArrowDown className="size-4" />
                   </IconBtn>
                   <IconBtn
-                    label={(col === "left" ? t("Move to the wide column") : t("Move to the narrow column"))}
+                    label={(col === "left" ? t("Move to the second column") : t("Move to the first column"))}
                     onClick={() => switchColumn(col, i)}
                   >
                     <ArrowLeftRight className="size-4" />
@@ -211,8 +214,8 @@ export default function CustomizeToday(props: {
         </div>
       )}
       {column("top", t("Top of the page"))}
-      {column("left", t("Narrow column"))}
-      {column("right", t("Wide column"))}
+      {column("left", t("First column"))}
+      {column("right", t("Second column"))}
       {props.info.can_set_default && (
         <section className="rounded-xl border border-zinc-200 p-3">
           <h3 className="text-sm font-semibold text-zinc-800">{t("Hotel default")}</h3>

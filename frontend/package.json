@@ -32,6 +32,7 @@
     "money:check": "node scripts/money-check.mjs",
     "nav:check": "node scripts/nav-check.mjs",
     "menu:check": "node scripts/menu-check.mjs",
+    "rooms-ready:check": "node scripts/rooms-ready-check.mjs",
     "icons": "node scripts/icons.mjs",
     "pos-prices:check": "node scripts/pos-prices-check.mjs",
     "screen-defaults:check": "node scripts/screen-defaults-check.mjs",

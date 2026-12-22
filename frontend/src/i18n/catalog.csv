@@ -284,7 +284,6 @@ Same problem in other rooms,Same problem in other rooms,نفس المشكلة ف
 {n} codes,{n} codes,{n} رمز,Códigos: {n},Códigos {n},{n} 个代码,,n,translated
 {n} day before arrival.,{n} day before arrival.,{n} يوم قبل الوصول.,{n} día antes de la llegada.,{n} dia antes da chegada.,到店前 {n} 天。,components/CancelPanel.tsx,n,translated
 {n} days,{n} days,{n} أيام,{n} días,{n} dias,{n} 天,screens/Payables.tsx; screens/RateCalendar.tsx; screens/Receivables.tsx; screens/Today.tsx,n,translated
-{n} days {pct}%,{n} days {pct}%,{n} أيام {pct}%,{n} días {pct}%,{n} dias {pct}%,{n} 天 {pct}%,screens/Today.tsx,n pct,translated
 {n} days before arrival.,{n} days before arrival.,{n} يوم قبل الوصول.,{n} días antes de la llegada.,{n} dias antes da chegada.,到店前 {n} 天。,components/CancelPanel.tsx,n,translated
 {n} days late,{n} days late,متأخرة {n} يومًا,{n} días de retraso,{n} dias de atraso,逾期 {n} 天,screens/Receivables.tsx,n,translated
 {n} dish,{n} dish,{n} طبق,{n} plato,{n} prato,{n} 道菜,screens/BanquetCatalogue.tsx,n,translated
@@ -2976,7 +2975,6 @@ Front desk (name & sign),Front desk (name & sign),الاستقبال (الاسم
 Front Desk / Today,Front Desk / Today,الاستقبال / اليوم,Recepción / Hoy,Recepção / Hoje,前台 / 今日,,,translated
 Front desk and reservations,Front desk and reservations,الاستقبال والحجوزات,Recepción y reservas,Recepção e reservas,前台与预订,,,translated
 Front desk hours,Front desk hours,ساعات الاستقبال,Horario de recepción,Horário de atendimento,前台营业时间,,,translated
-Front Desk Overview,Front Desk Overview,نظرة عامة على الاستقبال,Resumen de recepción,Visão geral da recepção,前台概览,screens/Today.tsx,,translated
 Front desk settings,Front desk settings,إعدادات الاستقبال,Configuración de recepción,Configurações da recepção,前台设置,,,translated
 Front desk till,Front desk till,صندوق الاستقبال,Caja de recepción,Caixa da recepção,前台钱箱,,,translated
 Front office,Front office,المكتب الأمامي,Recepción,Recepção,前厅,,,translated
@@ -3060,6 +3058,25 @@ Going back (downgrade),Going back (downgrade),العودة (خفض الإصدا�
 Good afternoon,Good afternoon,مساء الخير,Buenas tardes,Boa tarde,下午好,screens/Today.tsx,,translated
 Good evening,Good evening,مساء الخير,Buenas noches,Boa noite,晚上好,screens/Today.tsx,,translated
 Good morning,Good morning,صباح الخير,Buenos días,Bom dia,早上好,screens/Today.tsx,,translated
+Rooms ready,Rooms ready,الغرف الجاهزة,Habitaciones listas,Quartos prontos,可入住客房,,,translated
+Runs by itself at {time},Runs by itself at {time},يعمل تلقائيًا في {time},Se ejecuta solo a las {time},Roda sozinho às {time},{time} 自动运行,,time,translated
+{amount} still due,{amount} still due,{amount} لا يزال مستحقًا,{amount} aún por cobrar,{amount} ainda a receber,仍欠 {amount},,amount,translated
+{n} already checked in,{n} already checked in,{n} سجلوا الدخول,{n} ya registrados,{n} já fizeram check-in,{n} 位已入住,,n,translated
+{n} already left,{n} already left,{n} غادروا,{n} ya se fueron,{n} já saíram,{n} 位已离店,,n,translated
+{n} occupied,{n} occupied,{n} مشغولة,{n} ocupadas,{n} ocupados,{n} 间已入住,,n,translated
+{n} out of order,{n} out of order,{n} خارج الخدمة,{n} fuera de servicio,{n} fora de serviço,{n} 间停用,,n,translated
+{n} room not ready,{n} room not ready,{n} غرفة غير جاهزة,{n} habitación no está lista,{n} quarto não está pronto,{n} 间客房未就绪,,n,translated
+{n} rooms not ready,{n} rooms not ready,{n} غرف غير جاهزة,{n} habitaciones no están listas,{n} quartos não estão prontos,{n} 间客房未就绪,,n,translated
+{n} still here,{n} still here,{n} لا يزالون هنا,{n} aún aquí,{n} ainda aqui,{n} 位仍在店,,n,translated
+{n} to clean,{n} to clean,{n} بحاجة إلى تنظيف,{n} por limpiar,{n} para limpar,{n} 间待清洁,,n,translated
+Channels in sync,Channels in sync,القنوات متزامنة,Canales sincronizados,Canais sincronizados,渠道已同步,,,translated
+Channels need a look,Channels need a look,القنوات بحاجة إلى مراجعة,Revisa los canales,Verifique os canais,渠道需要检查,,,translated
+Channels not sent yet,Channels not sent yet,لم يتم الإرسال إلى القنوات بعد,Canales aún sin enviar,Canais ainda não enviados,尚未推送到渠道,,,translated
+More numbers,More numbers,أرقام أخرى,Más cifras,Mais números,更多数据,,,translated
+"Average, next {n} days","Average, next {n} days",المتوسط، الأيام الـ {n} القادمة,"Promedio, próximos {n} días","Média, próximos {n} dias",未来 {n} 天平均,,n,translated
+More for {name},More for {name},المزيد عن {name},Más para {name},Mais para {name},{name} 的更多操作,,name,translated
+of {total},of {total},من {total},de {total},de {total},共 {total},,total,translated
+Channels and Daily close,Channels and Daily close,القنوات · الإقفال اليومي,Canales · Cierre diario,Canais · Fechamento diário,渠道 · 每日结账,,,translated
 Good to know,Good to know,معلومات مفيدة,Información útil,É bom saber,注意事项,components/CheckInDialog.tsx,,translated
 Google Maps link,Google Maps link,رابط خرائط Google,Enlace de Google Maps,Link do Google Maps,Google 地图链接,,,translated
 Google Reviews,Google Reviews,تقييمات Google,Reseñas de Google,Avaliações do Google,Google 评价,screens/PublicBooking.tsx,,translated
@@ -3239,7 +3256,6 @@ Held out of sale (,Held out of sale (,محجوب عن البيع (,Fuera de vent
 Help wanted,Help wanted,نرحب بالمساهمة,Se busca ayuda,Procuramos ajuda,需要帮助,,,translated
 "Here is {name}'s booking. Tap Check in - it takes the ID and any payment, then the room is theirs.","Here is {name}'s booking. Tap Check in - it takes the ID and any payment, then the room is theirs.",هذا حجز {name}. اضغط تسجيل الوصول - يأخذ الهوية وأي دفعة، ثم تصبح الغرفة له.,"Esta es la reserva de {name}. Toque Registrar entrada: toma el documento y cualquier pago, y la habitación queda asignada.","Esta é a reserva de {name}. Toque em Check-in - ele coleta o documento e qualquer pagamento, e o quarto é liberado ao hóspede.",这是 {name} 的预订。点击「入住」- 采集证件与付款后，客房即归其使用。,components/AgentGuide.tsx,name,translated
 "Here is {name}'s stay. Tap Check out - it shows the bill, takes the payment and frees the room.","Here is {name}'s stay. Tap Check out - it shows the bill, takes the payment and frees the room.",هذه إقامة {name}. اضغط تسجيل المغادرة - يعرض الفاتورة ويستلم الدفعة ويحرر الغرفة.,"Esta es la estancia de {name}. Toque Registrar salida: muestra la cuenta, cobra el pago y libera la habitación.","Esta é a estadia de {name}. Toque em Check-out - ele mostra a fatura, recebe o pagamento e libera o quarto.",这是 {name} 的住宿。点击「退房」- 显示账单、收款并释放客房。,components/AgentGuide.tsx,name,translated
-Here's what's happening today.,Here's what's happening today.,إليك ما يحدث اليوم.,Esto es lo que está sucediendo hoy.,Aqui está o que está acontecendo hoje.,今日概览。,screens/Today.tsx,,translated
 Hero showcase image,Hero showcase image,صورة العرض الرئيسية,Imagen principal de presentación,Imagem de demonstração do herói,首页展示图,screens/BookingEngine.tsx,,translated
 Herringbone,Herringbone,متعرج,Espiga,Espinha de peixe,人字拼,,,translated
 Hi-Tea,Hi-Tea,شاي العصر,Té de la tarde,Olá-chá,下午茶,,,translated
@@ -4015,8 +4031,8 @@ Move the bill to another room,Move the bill to another room,نقل الفاتو�
 Move to {room},Move to {room},نقل إلى {room},Cambiar a la habitación {room},Mover para {room},移至 {room},components/RoomChangeDialog.tsx,room,translated
 Move to another room,Move to another room,نقل إلى غرفة أخرى,Cambiar a otra habitación,Vá para outro cômodo,移至其他客房,components/RoomDrawer.tsx,,translated
 Move to room,Move to room,نقل إلى غرفة,Mover a habitación,Mover para quarto,换至客房,screens/pos/MoveRoomBill.tsx,,translated
-Move to the narrow column,Move to the narrow column,نقل إلى العمود الضيق,Mover a la columna estrecha,Vá para a coluna estreita,移至窄列,components/CustomizeToday.tsx,,translated
-Move to the wide column,Move to the wide column,نقل إلى العمود العريض,Mover a la columna ancha,Vá para a coluna larga,移至宽列,components/CustomizeToday.tsx,,translated
+Move to the first column,Move to the first column,نقل إلى العمود الأول,Mover a la primera columna,Mover para a primeira coluna,移到第一列,components/CustomizeToday.tsx,,translated
+Move to the second column,Move to the second column,نقل إلى العمود الثاني,Mover a la segunda columna,Mover para a segunda coluna,移到第二列,components/CustomizeToday.tsx,,translated
 Move up,Move up,تحريك لأعلى,Subir,Subir,上移,components/CustomizeToday.tsx,,translated
 moved,moved,نُقل,movida,mudado,已移动,components/GroupControl.tsx,,translated
 Movement,Movement,الحركة,Movimiento,Movimento,变动,screens/AuditPack.tsx; screens/Reports.tsx,,translated
@@ -4047,7 +4063,7 @@ Name: {name}. Phone: {phone}. {adults} adults. Room type: {room}. Arriving {date
 named,named,مُسمّاة,con nombre,nomeado,已填写姓名,components/GroupControl.tsx,,translated
 "Names filled in - check them, then press Save names.","Names filled in - check them, then press Save names.",تمت تعبئة الأسماء - راجعها، ثم اضغط حفظ الأسماء.,Nombres completados: revíselos y luego pulse Guardar nombres.,Nomes preenchidos - confira os dados e clique em Salvar nomes.,姓名已填 - 请核对后点击「保存姓名」。,components/GroupControl.tsx,,translated
 Names the till offers in its Waiter box. No login needed.,Names the till offers in its Waiter box. No login needed.,الأسماء التي يعرضها الصندوق في خانة النادل. لا يلزم تسجيل دخول.,Nombres que la caja ofrece en su campo Mesero. No necesitan usuario.,Nomes que o caixa oferece no campo Garçom. Não precisa de login.,收银台「服务员」下拉列表中显示的姓名，无需登录。,components/OutletWaiters.tsx,,translated
-Narrow column,Narrow column,العمود الضيق,Columna estrecha,Coluna estreita,窄列,components/CustomizeToday.tsx,,translated
+First column,First column,العمود الأول,Primera columna,Primeira coluna,第一列,components/CustomizeToday.tsx,,translated
 National ID,National ID,الهوية الوطنية,Documento nacional de identidad,Identificação Nacional,身份证,,,translated
 Nationality,Nationality,الجنسية,Nacionalidad,Nacionalidade,国籍,components/BookingDialog.tsx; components/CheckInDialog.tsx; components/CheckInGuests.tsx; components/EditableNationality.tsx; screens/FolioView.tsx; screens/GuestJourney.tsx; screens/PublicCheckin.tsx; screens/RegistrationCard.tsx,,translated
 Navigate,Navigate,التنقل,Navegar,Navegue,导航,,,translated
@@ -4556,7 +4572,6 @@ Occupancy and revenue,Occupancy and revenue,الإشغال والإيرادات,
 Occupancy by day,Occupancy by day,الإشغال حسب اليوم,Ocupación por día,Ocupação por dia,按日入住率,,,translated
 "Occupancy by day, arrivals by source, in-house by room type, no-shows and cancellations.","Occupancy by day, arrivals by source, in-house by room type, no-shows and cancellations.",الإشغال حسب اليوم، والوصول حسب المصدر، والنزلاء المقيمون حسب نوع الغرفة، وعدم الحضور والإلغاءات.,"Ocupación por día, llegadas por origen, alojados por tipo de habitación, no presentados y cancelaciones.","Ocupação por dia, chegadas por origem, internos por tipo de quarto, não comparecimentos e cancelamentos.",按日入住率、按来源到店、按房型在住、未到店与取消。,,,translated
 "Occupancy by day, arrivals by source, in-house by room type, no-shows, early departures and shift handovers.","Occupancy by day, arrivals by source, in-house by room type, no-shows, early departures and shift handovers.",الإشغال حسب اليوم، والوصول حسب المصدر، والنزلاء المقيمون حسب نوع الغرفة، وعدم الحضور، والمغادرة المبكرة وتسليم الورديات.,"Ocupación por día, llegadas por origen, alojados por tipo de habitación, no presentados, salidas anticipadas y entregas de turno.","Ocupação por dia, chegadas por origem, hóspedes por tipo de quarto, no-shows, saídas antecipadas e passagens de turno.",按日入住率、按来源到店、按房型在住、未到店、提前离店与交接班。,,,translated
-"Occupancy on the books, next 90 days","Occupancy on the books, next 90 days",الإشغال المحجوز، الأيام الـ 90 القادمة,"Ocupación reservada, próximos 90 días","Ocupação reservada, próximos 90 dias",未来 90 天已订入住率,screens/Today.tsx,,translated
 Occupancy on the books: {summary},Occupancy on the books: {summary},الإشغال المحجوز: {summary},Ocupación reservada: {summary},Ocupação reservada: {summary},已订入住率：{summary},screens/Today.tsx,summary,translated
 "Occupancy, ADR, RevPAR, revenue and collections for a day, with the month to date.","Occupancy, ADR, RevPAR, revenue and collections for a day, with the month to date.",الإشغال ومتوسط السعر والإيراد لكل غرفة متاحة والإيرادات والتحصيلات ليوم، مع الشهر حتى اليوم.,"Ocupación, ADR, RevPAR, ingresos y cobros de un día, con el mes a la fecha.","Ocupação, diária média (ADR), receita por quarto (RevPAR), receitas e cobranças do dia, com o acumulado do mês.",单日入住率、平均房价、每间可售房收入、收入与收款，含本月至今。,,,translated
 "Occupancy, month to date","Occupancy, month to date",الإشغال، الشهر حتى اليوم,"Ocupación, mes a la fecha","Ocupação, acumulado no mês",入住率（本月至今）,screens/Today.tsx,,translated
@@ -7478,7 +7493,7 @@ Wi-Fi,Wi-Fi,واي فاي,Wifi,Wi-Fi,Wi-Fi,components/CheckInDialog.tsx,,transla
 Wi-Fi and stay info,Wi-Fi and stay info,الواي فاي ومعلومات الإقامة,Wifi e información de la estancia,Wi-Fi e informações de estadia,Wi-Fi 与住宿信息,components/CheckInDialog.tsx; screens/settings/cards.tsx,,translated
 Wi-Fi name,Wi-Fi name,اسم شبكة Wi-Fi,Nombre de la red wifi,Nome do Wi-Fi,Wi-Fi 名称,,,translated
 Wi-Fi password,Wi-Fi password,كلمة مرور الواي فاي,Contraseña Wi-Fi,Senha Wi-Fi,Wi-Fi 密码,components/CheckInDialog.tsx,,translated
-Wide column,Wide column,العمود العريض,Columna ancha,Coluna larga,宽列,components/CustomizeToday.tsx,,translated
+Second column,Second column,العمود الثاني,Segunda columna,Segunda coluna,第二列,components/CustomizeToday.tsx,,translated
 WiFi network,WiFi network,شبكة WiFi,Red WiFi,Rede Wi-Fi,WiFi 网络,screens/BanquetFunction.tsx,,translated
 WiFi password / coupons,WiFi password / coupons,كلمة مرور WiFi / القسائم,Contraseña / cupones de WiFi,Senha do Wi-Fi / cupons,WiFi 密码 / 上网券,screens/BanquetFunction.tsx,,translated
 Will create {n},Will create {n},سيتم إنشاء {n},Se crearán {n},Serão criados {n},将创建 {n},screens/AdminRooms.tsx,n,translated
