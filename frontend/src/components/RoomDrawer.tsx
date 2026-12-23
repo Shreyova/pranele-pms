@@ -31,6 +31,9 @@ import {
 import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { useT, t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
+import { numberLabel } from "../lib/roomLabel"
+import { LoadFailedBanner } from "./ui/load-failed"
 import { cn } from "../lib/utils"
 import { Sheet } from "./ui/sheet"
 import { Button } from "./ui/button"
@@ -127,11 +130,12 @@ export default function RoomDrawer(props: {
     load()
   }, [load, props.reloadKey])
 
-  async function act(fn: () => Promise<unknown>) {
+  async function act(fn: () => Promise<unknown>, done: string) {
     setBusy(true)
     setError(null)
     try {
       await fn()
+      pushDone(done)
       load()
       props.onChanged()
     } catch (e) {
@@ -166,13 +170,15 @@ export default function RoomDrawer(props: {
 
   return (
     <Sheet title={translate(title)} description={translate(description)} onClose={props.onClose} wide>
-      {error && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+      {error && (d ? (
+        <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {translate(error)}
         </div>
-      )}
+      ) : (
+        <LoadFailedBanner error={error} onRetry={load} />
+      ))}
       {!d ? (
-        <p className="text-sm text-zinc-400">{t("Loading…")}</p>
+        !error && <p className="text-sm text-zinc-400">{t("Loading…")}</p>
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -267,7 +273,7 @@ function StatusTab({
 }: {
   d: RoomDetail
   busy: boolean
-  act: (fn: () => Promise<unknown>) => Promise<void>
+  act: (fn: () => Promise<unknown>, done: string) => Promise<void>
 }) {
   const { t } = useT()
   const { day } = useDates()
@@ -301,7 +307,7 @@ function StatusTab({
       }
       setFormOpen(false)
       setNote("")
-    })
+    }, t("{room} is out of service", { room: numberLabel(d.room.room_number, t) }))
   }
 
   function backInService() {
@@ -313,7 +319,7 @@ function StatusTab({
       if (status === "Out of Order" && d.can.supervise) {
         await setHousekeepingStatus(d.room.name, "Dirty")
       }
-    })
+    }, t("{room} is back in service", { room: numberLabel(d.room.room_number, t) }))
   }
 
   return (
@@ -325,7 +331,8 @@ function StatusTab({
               <button
                 key={s}
                 disabled={busy || s === status}
-                onClick={() => act(() => setHousekeepingStatus(d.room.name, s))}
+                onClick={() => act(() => setHousekeepingStatus(d.room.name, s),
+                  t("{room} is now {status}", { room: numberLabel(d.room.room_number, t), status: t(s) }))}
                 className={cn(
                   "min-h-14 rounded-xl border-2 px-3 py-2 text-base font-semibold transition-colors",
                   s === status

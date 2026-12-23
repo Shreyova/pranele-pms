@@ -16,6 +16,10 @@ import { cn } from "../lib/utils"
 import { parseDate, shiftDate } from "../lib/stay"
 import { cur, moneyLocale } from "../lib/money"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
+import { numberLabel } from "../lib/roomLabel"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import NoRooms from "../components/NoRooms"
 import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
@@ -274,6 +278,8 @@ export default function TapeChart() {
   const dragRef = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
   const [error, setError] = useState<string | null>(null)
+  // the plan itself did not load, or a button above it failed
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rtFilter, setRtFilter] = useState("")
   const { user, allowed } = useAuth()
@@ -341,17 +347,19 @@ export default function TapeChart() {
 
   const load = useCallback(() => {
     if (!parseDate(start)) return // the date input is mid-edit
+    const loaded = () => setLoadError(null)
+    const failed = (e: unknown) => setLoadError(serverError(e))
     if (mode === "day") {
       call<TapeData>("kamra.api.tape_chart", {
         property: getCurrentProperty(), start_date: start, days: DAYS,
-      }).then(setData)
+      }).then(setData).then(loaded, failed)
       call<WaitingStay[]>("kamra.api.tape_chart_waiting", {
         property: getCurrentProperty(), start_date: start, days: DAYS,
       }).then(setWaiting).catch(() => setWaiting([]))
     } else {
       call<HourlyData>("kamra.api.tape_chart_hourly", {
         property: getCurrentProperty(), date: start,
-      }).then(setHourly)
+      }).then(setHourly).then(loaded, failed)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, refreshKey, mode, DAYS])
@@ -405,11 +413,12 @@ export default function TapeChart() {
   const money = (n: number) =>
     `${cur()}${Math.abs(Math.round(n)).toLocaleString(moneyLocale())}`
 
-  async function act(fn: () => Promise<unknown>) {
+  async function act(fn: () => Promise<unknown>, done: string) {
     setBusy(true)
     setError(null)
     try {
       await fn()
+      pushDone(done)
       setSel(null)
       load()
     } catch (e) {
@@ -426,8 +435,9 @@ export default function TapeChart() {
         property: getCurrentProperty(), date: start,
       })
       setAlloc(d)
+      setLoadError(null)
     } catch (e) {
-      setError(serverError(e))
+      setLoadError(serverError(e))
     } finally {
       setAllocBusy(false)
     }
@@ -441,10 +451,12 @@ export default function TapeChart() {
         property: getCurrentProperty(),
         assignments: JSON.stringify(alloc.proposals),
       })
+      pushDone(tn(alloc.proposals.length, "{n} room assigned", "{n} rooms assigned"))
       setAlloc(null)
       load()
     } catch (e) {
-      setError(serverError(e))
+      setAlloc(null)
+      setLoadError(serverError(e))
     } finally {
       setAllocBusy(false)
     }
@@ -575,6 +587,7 @@ export default function TapeChart() {
         from_date: blocking.from, to_date: blocking.to,
         reason: k.reason, note: blocking.note.trim() || undefined,
       })
+      pushDone(t("{room} is blocked", { room: numberLabel(blocking.room.room_number, t) }))
       setBlocking(null)
       load()
     } catch (e) {
@@ -587,7 +600,7 @@ export default function TapeChart() {
   async function confirmDates() {
     if (!sel || !datePreview) return
     await act(() => amendStay(sel.name, draft.check_in, draft.check_out,
-      datePreview.needs_confirmation ? 1 : 0))
+      datePreview.needs_confirmation ? 1 : 0), t("Dates changed"))
   }
 
   const checkInDue = !!sel && sel.status === "Confirmed" && sel.check_in_date <= todayIso()
@@ -668,7 +681,15 @@ export default function TapeChart() {
         </div>
       </div>
 
-      {mode === "hour" && hourly && (
+      {loadError && <LoadFailedBanner error={loadError} onRetry={load} />}
+      {!loadError && !(mode === "hour" ? hourly : data) && (
+        <div aria-busy="true" aria-label={t("Loading…")} className="space-y-2 rounded-xl border border-zinc-200 p-3">
+          {Array.from({ length: 10 }, (_, i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-zinc-100" />)}
+        </div>
+      )}
+      {(mode === "hour" ? hourly : data)?.rooms.length === 0 && <NoRooms />}
+
+      {mode === "hour" && hourly && hourly.rooms.length > 0 && (
         <TapeHourly data={hourly} onOpen={(b) => openBooking(b)}
           onHours={(b, h) => openBooking(b, undefined, h)}
           onMoveRoom={(b, room) => setMoving({
@@ -694,7 +715,7 @@ export default function TapeChart() {
         </div>
       )}
 
-      {mode === "day" && (
+      {mode === "day" && data && data.rooms.length > 0 && (
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
       <div ref={setChart} className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
         <div className="relative" style={{ width: ROOM_COL + DAYS * cellW }}>
@@ -1342,7 +1363,7 @@ export default function TapeChart() {
                 <Button variant="outline" disabled={busy}
                   onClick={() => act(() => call("kamra.api.set_stay_times", {
                     reservation: sel.name, eta: draft.from_time,
-                    etd: draft.to_time }))}>
+                    etd: draft.to_time }), t("Times saved"))}>
                   {t("Set")}
                 </Button>
               </div>

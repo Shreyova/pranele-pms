@@ -11,6 +11,7 @@ import { serverError } from "../lib/resource"
 import { fmtMoney, loadLocale, locale, sellsAlcohol, useLocale } from "../lib/money"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { useT, t as translate } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
 import { cn } from "../lib/utils"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
@@ -75,11 +76,12 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
   }, [d.room.property, d.room.name])
   useEffect(load, [load])
 
-  async function act(fn: () => Promise<unknown>) {
+  async function act(fn: () => Promise<unknown>, done: string) {
     setBusy(true)
     setError(null)
     try {
       await fn()
+      pushDone(done)
       load()
       onChanged()
     } catch (e) {
@@ -116,7 +118,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                     className="min-h-11"
                     disabled={busy}
                     onClick={() =>
-                      act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "In Progress" }))
+                      act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "In Progress" }), t("Request started"))
                     }
                   >
                     {t("Start")}
@@ -126,7 +128,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                   className="min-h-11"
                   disabled={busy}
                   onClick={() =>
-                    act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "Resolved" }))
+                    act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "Resolved" }), t("Request done"))
                   }
                 >
                   {t("Done")}
@@ -136,7 +138,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                   className="min-h-11"
                   disabled={busy}
                   onClick={() =>
-                    act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "Cancelled" }))
+                    act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "Cancelled" }), t("Request cancelled"))
                   }
                 >
                   {t("Cancel request")}
@@ -203,7 +205,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                 guest: d.stay?.guest,
               })
               setForm({ ...form, subject: "" })
-            })
+            }, t("Request added"))
           }
         >
           {t("Add request")}
@@ -245,7 +247,6 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
   const [folios, setFolios] = useState<FolioRow[] | null>(null)
   const [guest, setGuest] = useState<FolioDoc | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [ok, setOk] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rates, setRates] = useState<number[]>(locale().tax_rates)
   const [charge, setCharge] = useState({
@@ -285,11 +286,10 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
   async function act(fn: () => Promise<unknown>, done: string) {
     setBusy(true)
     setError(null)
-    setOk(null)
     try {
       if (pinStatus?.required) await ensureUnlocked()
       await fn()
-      setOk(done)
+      pushDone(done)
       load()
       onChanged()
     } catch (e) {
@@ -330,7 +330,6 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           )}
         </Note>
       )}
-      {ok && <Note tone="ok">{ok}</Note>}
 
       <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Folios")}</h3>
       {folios === null ? (

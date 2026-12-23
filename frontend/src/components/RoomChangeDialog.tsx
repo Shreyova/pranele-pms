@@ -9,6 +9,8 @@ import { call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
+import { useRental } from "../lib/rental"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { HK_TONE } from "../lib/hkTone"
@@ -58,6 +60,7 @@ export default function RoomChangeDialog(props: {
   onMoved: (r: { room: string; room_type: string }) => void
 }) {
   const { t } = useT()
+  const rental = useRental()
   const [rooms, setRooms] = useState<MovableRoom[] | null>(null)
   const [scope, setScope] = useState<"same" | "all">("same")
   const [q, setQ] = useState("")
@@ -163,6 +166,7 @@ export default function RoomChangeDialog(props: {
         rate_mode: rateMode,
         agreed_rate: rateMode === "custom" ? Number(agreedRate) : undefined,
       })
+      pushDone(rental ? t("Unit changed") : t("Room moved"))
       props.onMoved(r)
       props.onClose()
     } catch (e) {
