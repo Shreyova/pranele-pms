@@ -11,7 +11,8 @@ export const roomNumber = (id: string, rooms: Known) =>
 
 /** "Room 204" for a number, the name alone for a named room ("Mist View
  *  Villa"). */
-export function roomLabel(id: string, rooms: Known, t: T) {
-  const n = roomNumber(id, rooms)
-  return /^\S*\d\S*$/.test(n) ? t("Room {n}", { n }) : n
-}
+export const roomLabel = (id: string, rooms: Known, t: T) => numberLabel(roomNumber(id, rooms), t)
+
+/** The same from the number itself; a rental's room is a unit. */
+export const numberLabel = (n: string, t: T, rental = false) =>
+  !/^\S*\d\S*$/.test(n) ? n : rental ? t("Unit {n}", { n }) : t("Room {n}", { n })

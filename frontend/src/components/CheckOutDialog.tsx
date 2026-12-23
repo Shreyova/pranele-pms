@@ -8,6 +8,9 @@ import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { useLocale, fmtAmount, sellsAlcohol } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
+import { useRental } from "../lib/rental"
+import { numberLabel } from "../lib/roomLabel"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { Sheet } from "./ui/sheet"
@@ -329,6 +332,7 @@ export default function CheckOutDialog(props: {
   onOpenReservation?: (reservation: string) => void
 }) {
   const { t } = useT()
+  const rental = useRental()
   const loc = useLocale()
   const { ensureUnlocked } = useCashierAuth()
   const deskFeatures = useDeskFeatures()
@@ -667,6 +671,11 @@ export default function CheckOutDialog(props: {
       const ok = await invoice(readyInvoices.map((f) => f.folio))
       if (!ok) return
     }
+    if (r) {
+      pushDone(r.room_number
+        ? t("{name} checked out of {room}", { name: r.guest_name, room: r.room_number })
+        : t("{name} is checked out", { name: r.guest_name }))
+    }
     props.onDone()
   }
 
@@ -698,7 +707,9 @@ export default function CheckOutDialog(props: {
   function waitText(w: CheckoutWait): string {
     switch (w) {
       case "role": return t("Only Front Desk or a Hotel Admin can check the guest out.")
-      case "room": return t("Check room {num} before departure.", { num: r?.room_number ?? "" })
+      case "room": return rental
+        ? t("Check {num} before departure.", { num: r?.room_number ?? "" })
+        : t("Check room {num} before departure.", { num: r?.room_number ?? "" })
       case "early": return earlyProblems.length
         ? t("Shorten the stay above to continue.")
         : t("Shorten the stay, or keep the nights on the bill.")
@@ -740,7 +751,7 @@ export default function CheckOutDialog(props: {
       wide
       title={(r ? t("Check out {name}", { name: r.guest_name }) : t("Check out"))}
       description={(r ? [
-        r.room_number ? t("Room {n}", { n: r.room_number }) : null,
+        r.room_number ? numberLabel(r.room_number, t, rental) : null,
         r.room_type_name,
         stayDates(r.check_in_date, r.check_out_date),
       ].filter(Boolean).join(" · ") : undefined)}
@@ -837,7 +848,7 @@ export default function CheckOutDialog(props: {
                         return (
                           <details key={g} className="group py-2 text-sm">
                             <summary className="flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
-                              <span className="text-zinc-800">{t(g)}</span>
+                              <span className="text-zinc-800">{g === "Room" && rental ? t("Unit") : t(g)}</span>
                               {grp.lines.length > 1 && <span className="text-xs text-zinc-400">× {grp.lines.length}</span>}
                               <ChevronDown className="size-3.5 text-zinc-400 transition-transform group-open:rotate-180" aria-hidden />
                               <span className="ms-auto tabular-nums text-zinc-900">{fmt(grp.amount)}</span>
@@ -916,7 +927,7 @@ export default function CheckOutDialog(props: {
                             <dt>
                               {t("Restaurant / laundry not on folio yet")}
                               <span className="ms-1 text-xs font-normal">
-                                ({t("post to room or settle separately")})
+                                ({rental ? t("post to the unit or settle separately") : t("post to room or settle separately")})
                               </span>
                             </dt>
                             <dd className="font-medium tabular-nums">
@@ -965,7 +976,9 @@ export default function CheckOutDialog(props: {
                                 )}
                                 {b.can_post_to_room && (
                                   <Button variant="outline" disabled={busy} onClick={() => void postToRoom(b)}>
-                                    {b.kind === "laundry" ? t("Hand back and post to room") : t("Post to room")}
+                                    {b.kind === "laundry"
+                                      ? rental ? t("Hand back and post to the unit") : t("Hand back and post to room")
+                                      : rental ? t("Post to the unit") : t("Post to room")}
                                   </Button>
                                 )}
                                 {b.pay_modes.length > 0 && (
@@ -1421,7 +1434,7 @@ export default function CheckOutDialog(props: {
                   )}
 
                   {ctx.deposit && ctx.deposit.held > EPS && ctx.actions.can_withhold_deposit && (
-                    <Section title={t("Damage to the room?")}>
+                    <Section title={rental ? t("Damage to the unit?") : t("Damage to the room?")}>
                       <p className="mb-2 text-xs text-zinc-500">
                         {t("Keep part of the security deposit ({held} held) against damage before refunding the rest.", {
                           held: fmt(ctx.deposit.held),
@@ -1480,7 +1493,7 @@ export default function CheckOutDialog(props: {
                           <li key={c.name} className="flex items-center justify-between gap-2">
                             <span>
                               {c.guest_name}
-                              {c.room_number ? ` · ${t("Room {n}", { n: c.room_number })}` : ""}
+                              {c.room_number ? ` · ${numberLabel(c.room_number, t, rental)}` : ""}
                             </span>
                             {props.onOpenReservation && (
                               <button type="button" className="text-sm font-medium text-brand-700 hover:underline"

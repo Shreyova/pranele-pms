@@ -417,7 +417,16 @@ def _keys(res) -> dict:
 		"issued_at": str(res.keys_issued_at) if res.get("keys_issued_at") else None,
 		"adapter": adapter.key, "adapter_label": adapter.label,
 		"manual": adapter.key == "manual",
+		"access_instructions": _access_instructions(res.property),
 	}
+
+
+def _access_instructions(property: str) -> str:
+	"""How a guest gets into a rental (gate code, lockbox), for the desk to
+	pass on with the keys. A hotel hands over keys at its front desk."""
+	kind, text = frappe.db.get_value(
+		"Property", property, ["property_kind", "access_instructions"]) or (None, None)
+	return (text or "") if kind == "Short Term Rental" else ""
 
 
 def build_context(res, room_override: str | None = None) -> dict:
@@ -684,6 +693,8 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			"check_out_date": str(res.check_out_date),
 			"nights": res.nights, "adults": res.adults, "children": res.children,
 			"vip": cint(guest.get("vip")) if guest else 0,
+			"blacklisted": cint(guest.get("blacklisted")) if guest else 0,
+			"blacklist_reason": (guest.get("blacklist_reason") or "") if guest else "",
 			"source": res.source, "special_requests": res.get("special_requests") or "",
 			"checked_in_by": res.get("checked_in_by"),
 			"checked_in_at": str(res.checked_in_at) if res.get("checked_in_at") else None,

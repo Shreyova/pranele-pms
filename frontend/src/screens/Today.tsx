@@ -921,7 +921,9 @@ export default function Today() {
             value={arrivalsN + arrived}
             sub={arrived ? t("{n} already checked in", { n: arrived }) : ""}
             chip={ready.arrivalsWaiting
-              ? tn(ready.arrivalsWaiting, "{n} room not ready", "{n} rooms not ready") : ""}
+              ? mode === "rental"
+                ? tn(ready.arrivalsWaiting, "{n} unit not ready", "{n} units not ready")
+                : tn(ready.arrivalsWaiting, "{n} room not ready", "{n} rooms not ready") : ""}
             to="/in-house?tab=arrivals"
           />
           <DayCard

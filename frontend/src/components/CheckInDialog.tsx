@@ -13,6 +13,8 @@ import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
 import { useT, t as translateUI, useUILanguage } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
+import { useRental } from "../lib/rental"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
@@ -74,6 +76,8 @@ interface Flow {
     adults: number
     children: number
     vip: 0 | 1
+    blacklisted?: 0 | 1
+    blacklist_reason?: string
     source: string
     special_requests: string
   }
@@ -180,6 +184,8 @@ interface Flow {
     issued_by: string | null
     adapter: string
     adapter_label: string
+    /** a rental: how the guest gets in; empty for a hotel */
+    access_instructions?: string
     manual: boolean
   }
   stay_info: {
@@ -235,6 +241,12 @@ const BUILT_IN: Record<string, { title: string; instruction: string }> = {
     instruction:
       translate("Decide if the guest can charge the restaurant, laundry and minibar to the room."),
   },
+}
+
+/** What a rental calls the steps named after the room. */
+const UNIT_TITLE: Record<string, string> = {
+  assign_room: translate("Unit"),
+  room_charges: translate("Charges to the unit"),
 }
 
 /** Not the property country's own nationality ("Indian" / "IND"); blank is not foreign.
@@ -369,6 +381,7 @@ export default function CheckInDialog(props: {
   onClose: () => void
 }) {
   const { t, tn } = useT()
+  const rental = useRental()
   const [flow, setFlow] = useState<Flow | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -410,11 +423,14 @@ export default function CheckInDialog(props: {
   const started = useRef(false)
   const dirty = useRef(false)
   dirty.current = detailsDirty
+  // typed or ticked and not saved yet: closing asks first
+  const touched = useRef(false)
   const saveGuests = useRef<(() => Promise<boolean>) | null>(null)
 
   const adopt = useCallback((f: Flow) => {
     setFlow(f)
     setError(null)
+    touched.current = false
     if (f.key_result?.message) setKeyMessage(f.key_result.message)
   }, [])
 
@@ -462,6 +478,7 @@ export default function CheckInDialog(props: {
   const inHouse = flow?.reservation.status === "Checked In"
   const hasRoom = !!(flow?.room.room || flow?.room.entire_place || room)
   const titleOf = (s: Step) =>
+    rental && UNIT_TITLE[s.step_key] && s.title === BUILT_IN[s.step_key].title ? t(UNIT_TITLE[s.step_key]) :
     BUILT_IN[s.step_key] && s.title === BUILT_IN[s.step_key].title ? t(BUILT_IN[s.step_key].title) : s.title
 
   // booked to arrive after today: check-in moves the arrival and re-prices
@@ -628,7 +645,12 @@ export default function CheckInDialog(props: {
           ...(auditBlock && !auditBlock.can_approve ? { supervisor: sup, supervisor_pin: supPin } : {}),
         },
       )
-      setFinished({ room: roomNumber ?? out.room, keys: out.keys ?? null })
+      const at = roomNumber ?? out.room
+      // a door lock's message is still to be read: the sheet stays for it
+      if (!flow?.keys.manual && (out.keys?.message || keyMessage)) return setFinished({ room: at, keys: out.keys ?? null })
+      const name = flow?.reservation.guest_name ?? ""
+      pushDone(at ? t("{name} checked in to {room}", { name, room: at }) : t("{name} is checked in", { name }))
+      props.onDone()
     } catch (e) {
       // reload first: adopting the new flow clears the error
       await load()
@@ -636,6 +658,12 @@ export default function CheckInDialog(props: {
     } finally {
       setBusy(false)
     }
+  }
+
+  /** Close, asking first when something here was typed and not saved. */
+  function leave() {
+    const unsaved = touched.current || detailsDirty || !!room || !!signature
+    if (!unsaved || window.confirm(t("Discard changes?"))) props.onClose()
   }
 
   const auditBlock = flow?.audit_block ?? null
@@ -732,12 +760,12 @@ export default function CheckInDialog(props: {
       medium
       title={translateUI(title)}
       description={translateUI(description)}
-      onClose={props.onClose}
+      onClose={leave}
       footer={
         <StepFlowFooter
           start={
             <>
-              <Button variant="outline" disabled={busy} onClick={props.onClose}>
+              <Button variant="outline" disabled={busy} onClick={leave}>
                 {t("Close")}
               </Button>
               {!inHouse && (
@@ -757,7 +785,7 @@ export default function CheckInDialog(props: {
           onContinue={() => void (inHouse ? saveAndClose() : confirm())}
           continueDisabled={!inHouse && (!hasRoom || (!!earlyTo && !early) || needsSupervisor)}
           disabledReason={!hasRoom
-            ? t("Assign a room before check-in.")
+            ? rental ? t("Assign a unit before check-in.") : t("Assign a room before check-in.")
             : needsSupervisor
               ? t("A supervisor approves this check-in first.")
               : t("Check-in needs the new price first.")}
@@ -769,7 +797,9 @@ export default function CheckInDialog(props: {
                 : earlyTo
                   ? t("Move arrival and check in")
                   : roomNumber
-                    ? t("Check in to room {room}", { room: roomNumber })
+                    ? rental
+                      ? t("Check in to {room}", { room: roomNumber })
+                      : t("Check in to room {room}", { room: roomNumber })
                     : t("Check in")
           }
         />
@@ -782,7 +812,14 @@ export default function CheckInDialog(props: {
         </p>
       )}
       {flow && r && (
-        <div className="space-y-3">
+        <div className="space-y-3" onChangeCapture={() => { touched.current = true }}>
+          {r.blacklisted ? (
+            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              <p className="font-semibold">{t("This guest is blacklisted")}</p>
+              {r.blacklist_reason && <p>{r.blacklist_reason}</p>}
+              <p>{t("Only a Hotel Admin can book a blacklisted guest.")}</p>
+            </div>
+          ) : null}
           {r.vip ? (
             <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
               <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
@@ -1157,13 +1194,15 @@ export default function CheckInDialog(props: {
                           )}
                           {r.status === "Confirmed" && (
                             <Button variant="outline" className="ms-auto" onClick={() => setUpgrade(true)}>
-                              {t("Change room or upgrade")}
+                              {rental ? t("Change unit") : t("Change room or upgrade")}
                             </Button>
                           )}
                         </div>
                         {flow.room.housekeeping_status === "Dirty" && (
                           <p className="text-sm font-medium text-rose-700">
-                            {t("This room is not cleaned yet. Pick a clean room, or ask housekeeping first.")}
+                            {rental
+                              ? t("This unit is not cleaned yet. Ask housekeeping first.")
+                              : t("This room is not cleaned yet. Pick a clean room, or ask housekeeping first.")}
                           </p>
                         )}
                       </div>
@@ -1201,6 +1240,14 @@ export default function CheckInDialog(props: {
                         </Button>
                       </div>
                     )}
+                    {keysStep && flow.keys.access_instructions && (
+                      <div className="border-t border-zinc-100 pt-3">
+                        <p className="text-sm font-medium text-zinc-800">{t("Keys or access")}</p>
+                        <p className="mt-1 whitespace-pre-line rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+                          {flow.keys.access_instructions}
+                        </p>
+                      </div>
+                    )}
                     {keysStep && (
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-100 pt-3">
                         <label className="flex items-center gap-2 text-sm">
@@ -1210,7 +1257,7 @@ export default function CheckInDialog(props: {
                             checked={giveKeys}
                             onChange={(e) => setGiveKeys(e.target.checked)}
                           />
-                          {t("Give room keys")}
+                          {rental ? t("Give keys") : t("Give room keys")}
                         </label>
                         {giveKeys && (
                           <>
@@ -1315,14 +1362,14 @@ export default function CheckInDialog(props: {
                     <Choice
                       selected={allowCharges === true}
                       onClick={() => setAllowCharges(true)}
-                      title={t("Allow charges to the room")}
+                      title={rental ? t("Allow charges to the unit") : t("Allow charges to the room")}
                       hint={t("Restaurant, laundry and minibar go on the guest's bill.")}
                     />
                     <Choice
                       selected={allowCharges === false}
                       onClick={() => setAllowCharges(false)}
-                      title={t("Block charges to the room")}
-                      hint={t("The guest pays at the outlet. Outlets cannot post to this room.")}
+                      title={rental ? t("Block charges to the unit") : t("Block charges to the room")}
+                      hint={rental ? t("The guest pays at the outlet.") : t("The guest pays at the outlet. Outlets cannot post to this room.")}
                     />
                     </div>
                     {allowCharges === false && (
