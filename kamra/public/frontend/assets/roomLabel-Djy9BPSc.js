@@ -1,0 +1,1 @@
+const e=(o,t)=>{var r;return((r=t.find(n=>n.name===o))==null?void 0:r.room_number)??o.split("-").pop()??o};function m(o,t,r){const n=e(o,t);return/^\S*\d\S*$/.test(n)?r("Room {n}",{n}):n}export{e as a,m as r};
