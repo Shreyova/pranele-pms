@@ -105,7 +105,7 @@ export default function RoomTypeMedia({
   }
 
   return (
-    <fieldset disabled={readOnly} className="min-w-0 space-y-4 border-t border-zinc-200 pt-4">
+    <fieldset disabled={readOnly} className="min-w-0 space-y-4 rounded-[14px] border border-zinc-200 bg-white p-4">
       <div>
         <div className="mb-1 text-sm font-medium text-zinc-600">{translate("Photos")}</div>
         <p className="mb-2 text-xs text-zinc-400">{translate("Shown on the public listing page. Uploads save automatically - images 1600×900px (16:9) JPG/WebP, or a walkthrough video (MP4, up to ~10 MB).")}</p>
@@ -147,8 +147,10 @@ export default function RoomTypeMedia({
             </div>
           ))}
         </div>
-        <Button variant="outline" className="mt-2" onClick={addMedia}>
-          <Plus className="size-4" />{translate(" Add photo / video")}</Button>
+        {!readOnly && (
+          <Button variant="outline" className="mt-2" onClick={addMedia}>
+            <Plus className="size-4" />{translate(" Add photo / video")}</Button>
+        )}
         {media.filter((m) => m.url.trim()).length > 0 && (
           <div className="mt-3 flex gap-2 overflow-x-auto">
             {media
