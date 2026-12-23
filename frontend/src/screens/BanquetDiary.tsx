@@ -3,8 +3,8 @@
     What a banquet manager looks at when the phone rings and someone asks
     "do you have the 14th of December?". Confirmed functions own their
     cell; tentative holds are drawn softly, because they're meant to be
-    pushed off by real business. Multi-day functions show on every day
-    they run, numbered, so a three-day wedding reads as one thing. */
+    pushed off by real business. A function is one bar over all its days,
+    so a three-day wedding reads as one thing. */
 
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
@@ -19,7 +19,8 @@ import {
 } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
 import { Sheet } from "../components/ui/sheet"
 import {
   dayName,
@@ -30,10 +31,14 @@ import {
   inr,
   shiftDate,
   STATUS_TONE,
+  StatusGlyph,
+  StatusPill,
   STATUSES,
   today,
 } from "./banquet/shared"
+import { functionBars, type Bar } from "../lib/functionList"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { shortDay } from "../lib/shortDay"
 
 const SPAN = 14
 
@@ -48,6 +53,7 @@ export default function BanquetDiary() {
   const [check, setCheck] = useState(false)
 
   const load = useCallback(() => {
+    setError(null)
     banquet
       .calendar(start, SPAN)
       .then(setData)
@@ -62,184 +68,165 @@ export default function BanquetDiary() {
       (b.company ?? "").toLowerCase().includes(query.toLowerCase()) ||
       b.name.toLowerCase().includes(query.toLowerCase()))
 
+  const days = data?.dates ?? []
+  // every row is a grid of its own, so the columns must not follow their content
+  const grid = {
+    gridTemplateColumns: `9.5rem repeat(${days.length}, minmax(0, 1fr))`,
+    minWidth: `${9.5 + days.length * 5}rem`,
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <CardTitle>{translate("Function diary")}</CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-400">{translate("Every hall's fortnight. Click a day to check availability, or a function to open it.")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-            <input
-              className={inputCls + " !w-44 pl-8"}
-              placeholder={translate("Customer…")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <select
-            className={inputCls + " !w-auto"}
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">{translate("All statuses")}</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>{translate(s)}</option>
-            ))}
-          </select>
-          <Button variant="outline" onClick={() => setCheck(true)}>
-            <CalendarSearch className="size-4" />{translate("Check a date")}</Button>
-          <Button
-            variant="outline"
-            onClick={() => setStart(shiftDate(start, -SPAN))}
-            aria-label={translate("Earlier")}
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
+    <div className="space-y-4">
+      <PageTitle>{translate("Function diary")}</PageTitle>
+      {error && <LoadFailedBanner error={error} onRetry={load} />}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <Button variant="outline" onClick={() => setStart(shiftDate(start, -SPAN))}>
+            <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />{translate("Earlier")}</Button>
           <Button variant="outline" onClick={() => setStart(today())}>{translate("Today")}</Button>
-          <Button
-            variant="outline"
-            onClick={() => setStart(shiftDate(start, SPAN))}
-            aria-label={translate("Later")}
-          >
-            <ChevronRight className="size-4" />
-          </Button>
+          <Button variant="outline" onClick={() => setStart(shiftDate(start, SPAN))}>
+            {translate("Later")}<ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden /></Button>
         </div>
-      </CardHeader>
-      <CardContent>
-        <ErrorNote error={error} />
-        {data && data.venues.length === 0 && (
-          <Empty>{translate("No halls yet - add them under Venues.")}</Empty>
+        {days.length > 0 && (
+          <span className="text-sm font-medium text-zinc-700">{shortDay(days[0])} - {shortDay(days[days.length - 1])}</span>
         )}
-        {data && data.venues.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="border-separate border-spacing-0 text-sm">
-              <thead>
-                <tr>
-                  <th className="sticky left-0 z-10 bg-white p-2 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">{translate("Hall")}</th>
-                  {data.dates.map((d) => (
-                    <th
-                      key={d}
-                      className={
-                        "min-w-[104px] border-b border-zinc-200 p-1.5 text-center text-xs font-medium " +
-                        (d === today()
-                          ? "bg-brand-50 text-brand-700"
-                          : "text-zinc-500")
-                      }
-                    >
-                      <div>{dayName(d)}</div>
-                      <div className="text-sm font-semibold">{d.slice(8)}</div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.venues.map((v) => (
-                  <tr key={v.name}>
-                    <td className="sticky left-0 z-10 border-b border-zinc-100 bg-white p-2 align-top">
-                      <div className="font-medium">{v.venue_name}</div>
-                      <div className="text-xs text-zinc-400">
-                        {v.capacity ? translate("{v0} pax · ", { v0: String(v.capacity) }) : ""}
-                        {inr(v.base_price)}
-                      </div>
-                    </td>
-                    {data.dates.map((d) => {
-                      const cells = (v.by_date?.[d] ?? []).filter(shows)
-                      return (
-                        <td
-                          key={d}
-                          className={
-                            "group border-b border-l border-zinc-100 p-1 align-top " +
-                            (d === today() ? "bg-brand-50/40" : "")
-                          }
-                        >
-                          {cells.length === 0 && (
-                            <button
-                              onClick={() =>
-                                navigate(
-                                  `/banquet?venue=${encodeURIComponent(v.name)}` +
-                                    `&date=${d}`,
-                                )
-                              }
-                              aria-label={translate("Open - start an enquiry")}
-                              className="flex w-full items-center justify-center rounded py-2 text-zinc-300 opacity-0 transition-opacity hover:bg-brand-50 hover:text-brand-600 group-hover:opacity-100"
-                            >
-                              +
-                            </button>
-                          )}
-                          {cells.map((b) => (
-                            <button
-                              key={b.name + d}
-                              onClick={() =>
-                                navigate(`/banquet/${encodeURIComponent(b.name)}`)
-                              }
-                              className="block w-full text-left"
-                            >
-                              <FunctionChip b={b} />
-                            </button>
-                          ))}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-          {(
-            ["Enquiry", "Tentative", "Confirmed", "Completed"] as FunctionStatus[]
-          ).map((s) => (
-            <span key={s} className="flex items-center gap-1.5">
-              <span
-                className={
-                  "inline-block size-3 rounded ring-1 ring-inset " +
-                  STATUS_TONE[s]
-                }
-              />
-              {translate(s)}
-            </span>
+        <span className="flex-1" />
+        <div className="relative max-sm:w-full">
+          <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-500" aria-hidden />
+          <input
+            type="search"
+            className={inputCls + " ps-8 sm:!w-44"}
+            aria-label={translate("Customer…")}
+            placeholder={translate("Customer…")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <select
+          className={inputCls + " !w-auto"}
+          aria-label={translate("Status")}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="">{translate("All statuses")}</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>{translate(s)}</option>
           ))}
+        </select>
+        <Button variant="soft" onClick={() => setCheck(true)}>
+          <CalendarSearch className="size-4" aria-hidden />{translate("Check a date")}</Button>
+      </div>
+
+      {!data && !error && <Empty>{translate("Loading…")}</Empty>}
+      {data && data.venues.length === 0 && (
+        <Empty>{translate("No halls yet - add them under Venues.")}</Empty>
+      )}
+      {data && data.venues.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white text-sm">
+          <div className="grid border-b border-zinc-200" style={grid}>
+            <div className={HALL + " flex items-end text-xs font-medium text-zinc-500"}>{translate("Hall")}</div>
+            {days.map((d) => (
+              <div key={d} aria-current={d === today() ? "date" : undefined}
+                className={"border-s border-zinc-100 p-1.5 text-center text-xs " +
+                  (d === today() ? "bg-brand-50 font-semibold text-brand-700" : "text-zinc-500")}>
+                {dayName(d)}
+                <div className={"text-sm font-semibold " + (d === today() ? "" : "text-zinc-800")}>{Number(d.slice(8))}</div>
+              </div>
+            ))}
+          </div>
+          {data.venues.map((v) => {
+            // by_date repeats a function on each of its days: one bar is enough
+            const all = [...new Map(Object.values(v.by_date ?? {}).flat().map((b) => [b.name, b])).values()]
+            const bars = functionBars(all.filter(shows), days)
+            const lanes = Math.max(1, ...bars.map((b) => b.lane + 1))
+            return (
+              <div key={v.name} role="group" aria-label={v.venue_name}
+                className="grid border-b border-zinc-100 last:border-b-0"
+                style={{ ...grid, gridTemplateRows: `repeat(${lanes}, minmax(4rem, auto))` }}>
+                <div className={HALL} style={{ gridColumn: 1, gridRow: "1 / -1" }}>
+                  <div className="font-medium text-zinc-900">{v.venue_name}</div>
+                  <div className="text-xs text-zinc-500">
+                    {v.capacity ? translate("{v0} pax · ", { v0: String(v.capacity) }) : ""}
+                    {inr(v.base_price)}
+                  </div>
+                </div>
+                {days.map((d, i) => (
+                  <div key={d} style={{ gridColumn: i + 2, gridRow: "1 / -1" }}
+                    className={"group border-s border-zinc-100 p-1 " + (d === today() ? "bg-brand-50/40" : "")}>
+                    {/* free only when nothing is on it, also when a filter hides what is */}
+                    {!v.by_date?.[d]?.length && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/banquet?venue=${encodeURIComponent(v.name)}&date=${d}`)}
+                        aria-label={`${translate("Open - start an enquiry")}: ${v.venue_name}, ${shortDay(d)}`}
+                        className="grid size-full place-items-center rounded-md text-base text-brand-700 opacity-0 transition-opacity hover:bg-brand-50 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand-600 group-hover:opacity-100"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {bars.map((b) => (
+                  <FunctionBar key={b.item.name} bar={b}
+                    onOpen={() => navigate(`/banquet/${encodeURIComponent(b.item.name)}`)} />
+                ))}
+              </div>
+            )
+          })}
         </div>
-      </CardContent>
+      )}
+      <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-600">
+        {(["Enquiry", "Tentative", "Confirmed", "Completed"] as FunctionStatus[]).map((s) => (
+          <StatusPill key={s} status={s} className="!text-xs" />
+        ))}
+      </div>
 
       {check && <AvailabilitySheet onClose={() => setCheck(false)} />}
-    </Card>
+    </div>
   )
 }
 
-function FunctionChip({ b }: { b: BanquetCalendarCell }) {
+const HALL = "sticky start-0 z-10 border-e border-zinc-200 bg-white p-2.5"
+
+function FunctionBar({ bar, onOpen }: { bar: Bar<BanquetCalendarCell>; onOpen: () => void }) {
   useUILanguage()
+  const b = bar.item
+  const about = translate("{v0} · {v1} · {v2} pax · {v3}{v4}", {
+    v0: translate(b.event_type), v1: String(b.customer_name), v2: String(b.pax), v3: inr(b.grand_total),
+    v4: b.balance_due > 0 ? ` (${inr(b.balance_due)} ${translate("due")})` : "",
+  })
   return (
-    <div
+    <button
+      type="button"
+      onClick={onOpen}
+      title={about}
+      aria-label={`${translate(b.status)}: ${about}, ${shortDay(b.event_date)}${b.end_date && b.end_date !== b.event_date ? ` - ${shortDay(b.end_date)}` : ""}`}
+      style={{ gridColumn: `${bar.start + 2} / ${bar.end + 3}`, gridRow: bar.lane + 1 }}
       className={
-        "mb-1 rounded-md px-1.5 py-1 text-xs leading-tight ring-1 ring-inset " +
-        (STATUS_TONE[b.status] ?? "bg-zinc-100 text-zinc-600 ring-zinc-500/20") +
-        (b.status === "Tentative" ? " border-dashed" : "")
+        "z-[1] m-0.5 min-w-0 self-start px-1.5 py-1.5 text-start text-xs leading-tight ring-1 ring-inset hover:brightness-95 " +
+        "focus-visible:outline-2 focus-visible:outline-brand-600 " +
+        STATUS_TONE[b.status] +
+        (bar.before ? "" : " rounded-s-md") + (bar.after ? "" : " rounded-e-md")
       }
-      title={translate("{v0} · {v1} · {v2} pax · {v3}{v4}", { v0: String(b.event_type), v1: String(b.customer_name), v2: String(b.pax), v3: String(inr(
-        b.grand_total,
-      )), v4: String(b.balance_due > 0 ? ` (${inr(b.balance_due)} due)` : "") })}
     >
-      <div className="truncate font-semibold">
-        {b.event_name || translate(b.event_type)}
-        {b.day_span > 1 && (
-          <span className="font-normal opacity-70">
-            {" "}
-            {b.day_index}/{b.day_span}
-          </span>
-        )}
-      </div>
-      <div className="truncate">{b.customer_name}</div>
-      <div className="truncate text-xs opacity-80">
-        {b.start_time || "-"}
+      <span className="flex items-start gap-1 font-semibold">
+        <StatusGlyph status={b.status} />
+        <bdi className="line-clamp-2 min-w-0 break-words">{b.customer_name}</bdi>
+      </span>
+      <span className="mt-0.5 block truncate">{b.event_name || translate(b.event_type)}</span>
+      <span className="block">
+        {clock(b.start_time)}
         {b.pax ? translate(" · {v0}p", { v0: String(b.pax) }) : ""}
-      </div>
-    </div>
+      </span>
+    </button>
   )
+}
+
+/** "7:00:" from the server is 07:00. */
+const clock = (v: string | null | undefined) => {
+  const [h, m] = String(v ?? "").split(":")
+  return h ? `${h.padStart(2, "0")}:${m || "00"}` : "-"
 }
 
 /* ── "do you have the 14th?" ──────────────────────────────────────────── */
@@ -354,7 +341,7 @@ function AvailabilitySheet({ onClose }: { onClose: () => void }) {
                     </span>
                   </p>
                   {v.setup_styles && (
-                    <p className="text-xs text-zinc-400">{v.setup_styles}</p>
+                    <p className="text-xs text-zinc-500">{v.setup_styles}</p>
                   )}
                   {!v.available && (
                     <p className="mt-1 text-xs text-rose-700">
@@ -391,7 +378,7 @@ function AvailabilitySheet({ onClose }: { onClose: () => void }) {
                 <div className="shrink-0 text-right text-sm">
                   <p className="tabular-nums">{inr(v.base_price)}</p>
                   {v.hourly_rate > 0 && (
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-zinc-500">
                       {inr(v.hourly_rate)}{translate("/hr")}{v.min_hours ? translate(", min {v0}h", { v0: String(v.min_hours) }) : ""}
                     </p>
                   )}

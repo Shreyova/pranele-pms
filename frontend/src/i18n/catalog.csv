@@ -7723,6 +7723,13 @@ Whole place,Whole place,المكان بالكامل,Alojamiento completo,Lugar i
 Whole place: rooms {rooms},Whole place: rooms {rooms},المكان بالكامل: الغرف {rooms},Todo el lugar: habitaciones {rooms},Local completo: quartos {rooms},整套：客房 {rooms},components/CheckInDialog.tsx,rooms,translated
 "Whose booking is it? Today's arrivals are below, or type a name or booking number.","Whose booking is it? Today's arrivals are below, or type a name or booking number.",لمن الحجز؟ وصول اليوم أدناه، أو اكتب اسماً أو رقم حجز.,"¿De quién es la reserva? Las llegadas de hoy están abajo, o escriba un nombre o número de reserva.","De quem é a reserva? As chegadas de hoje estão abaixo, ou digite um nome ou número da reserva.",是谁的预订？今日到店列于下方，或输入姓名/预订号。,components/AgentGuide.tsx,,translated
 Whose function is this?,Whose function is this?,لمن هذه المناسبة؟,¿Para quién se organiza este evento?,De quem é essa função?,这是谁的宴会活动？,screens/Banquet.tsx,,translated
+Enquiry opened for {name},Enquiry opened for {name},تم فتح استفسار لـ {name},Consulta abierta para {name},Consulta aberta para {name},已为 {name} 创建咨询,,name,translated
+Every confirmed function is paid.,Every confirmed function is paid.,كل المناسبات المؤكدة مدفوعة.,Todos los eventos confirmados están pagados.,Todos os eventos confirmados estão pagos.,所有已确认的活动均已付款。,,,translated
+Follow-up saved,Follow-up saved,تم حفظ المتابعة,Seguimiento guardado,Acompanhamento salvo,跟进已保存,,,translated
+No quote is waiting for an answer.,No quote is waiting for an answer.,لا يوجد عرض سعر بانتظار الرد.,Ninguna cotización espera respuesta.,Nenhuma cotação aguarda resposta.,没有等待答复的报价。,,,translated
+Now set to {date},Now set to {date},التاريخ الحالي {date},Ahora es el {date},Agora está em {date},当前为 {date},,date,translated
+Quote sent {date},Quote sent {date},أُرسل عرض السعر {date},Cotización enviada el {date},Cotação enviada em {date},报价发送于 {date},,date,translated
+{v} weighted,{v} weighted,{v} مرجّحة,{v} ponderado,{v} ponderado,加权 {v},,v,translated
 Whose stay is changing?,Whose stay is changing?,إقامة من ستتغير؟,¿De quién es la estancia que cambia?,De quem é a estadia que vai mudar?,谁的住宿在变更？,components/AgentGuide.tsx,,translated
 Why,Why,السبب,Motivo,Motivo,原因,,,translated
 Why (e.g. checked in the wrong guest),Why (e.g. checked in the wrong guest),السبب (مثلًا: سُجّل وصول الضيف الخطأ),"Motivo (p. ej., se registró la entrada del huésped equivocado)",Motivo (ex.: check-in do hóspede errado),原因（例如为错误的宾客办理了入住）,components/ReverseCheckInPanel.tsx,,translated

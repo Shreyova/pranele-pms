@@ -24,6 +24,7 @@ import {
 } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
+import { PageTitle } from "../components/ui/page-title"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Empty, ErrorNote, inr, StatusPill, today } from "./banquet/shared"
 import { t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
@@ -33,11 +34,11 @@ const SESSIONS = ["Morning", "Afternoon", "Evening"] as const
 /** How a taken cell reads at a glance. Confirmed is solid; a tentative
  *  hold is drawn softly, because it's meant to be sellable over. */
 const CELL: Record<string, string> = {
-  Confirmed: "bg-emerald-500 text-white",
+  Confirmed: "bg-brand-600 text-white",
   Completed: "bg-zinc-400 text-white",
   Tentative:
     "bg-amber-100 text-amber-900 ring-1 ring-inset ring-dashed ring-amber-400",
-  Enquiry: "bg-sky-100 text-sky-800 ring-1 ring-inset ring-sky-300",
+  Enquiry: "bg-zinc-200 text-zinc-700 ring-1 ring-inset ring-zinc-400",
 }
 
 function monthShift(month: string, by: number) {
@@ -84,6 +85,7 @@ export default function BanquetMonth() {
 
   return (
     <div className="space-y-4">
+      <PageTitle>{translate("Month Availability")}</PageTitle>
       <Card>
         <CardHeader>
           <div>
@@ -93,7 +95,6 @@ export default function BanquetMonth() {
                 {monthLabel(month)}
               </span>
             </CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">{translate("Every hall, every session. Click an open slot to start an enquiry on it.")}</p>
           </div>
           <div className="flex items-center gap-1.5">
             <Button
@@ -152,7 +153,7 @@ export default function BanquetMonth() {
                               ? "bg-brand-50 text-brand-700"
                               : weekend(d)
                                 ? "text-zinc-700"
-                                : "text-zinc-400")
+                                : "text-zinc-500")
                           }
                         >
                           <div className="text-xs uppercase">
@@ -178,7 +179,7 @@ export default function BanquetMonth() {
                               <div className="truncate font-medium" title={translate(r.venue_name)}>
                                 {r.venue_name}
                               </div>
-                              <div className="text-xs leading-tight text-zinc-400">
+                              <div className="text-xs leading-tight text-zinc-500">
                                 {r.capacity ? <>{r.capacity}{translate(" pax")}<br /></> : null}
                                 {inr(r.base_price)}
                               </div>
@@ -299,7 +300,7 @@ function Slot({
         <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 w-52 -translate-x-1/2 rounded-lg bg-zinc-900 px-2.5 py-2 text-left text-xs text-white shadow-lg">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold">{cell.customer_name}</span>
-            <StatusPill status={cell.status} className="!bg-white/15 !text-white !ring-0" />
+            <StatusPill status={cell.status} className="!text-xs !text-white" />
           </div>
           <div className="mt-0.5 text-white/70">
             {cell.event_name || translate(cell.event_type)}
@@ -340,7 +341,7 @@ function Gauge({ value }: { value: number }) {
       </div>
       <span className="text-sm">
         <span className="font-semibold tabular-nums">{value}%</span>
-        <span className="text-zinc-400">{translate(" of hall-sessions sold")}</span>
+        <span className="text-zinc-500">{translate(" of hall-sessions sold")}</span>
       </span>
     </div>
   )

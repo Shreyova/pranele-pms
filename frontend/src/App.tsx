@@ -30,6 +30,7 @@ const HkApp = lazy(() => import("./screens/HkApp"))
 const Guests = lazy(() => import("./screens/Guests"))
 const RegistrationCard = lazy(() => import("./screens/RegistrationCard"))
 const HousekeepingTasks = lazy(() => import("./screens/HousekeepingTasks"))
+const Functions = lazy(() => import("./screens/Functions"))
 const Reservations = lazy(() => import("./screens/Reservations"))
 const GrcBatch = lazy(() => import("./screens/RegistrationCard").then((m) => ({ default: m.GrcBatch })))
 const GroupQuotation = lazy(() => import("./screens/GroupQuotation"))
@@ -339,7 +340,7 @@ export default function App() {
           />
           <Route
             path="events"
-            element={<ConfiguredScreen config="venueBookingsConfig" />}
+            element={<Functions />}
           />
           <Route
             path="venues"

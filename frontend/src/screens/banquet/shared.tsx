@@ -3,6 +3,7 @@
     the diary and the catalogue all reuse. */
 
 import type { ReactNode } from "react"
+import { CircleCheckBig, CircleDot, CirclePause, CircleX, Inbox, type LucideIcon } from "lucide-react"
 import type { BanquetPackage, FunctionStatus } from "../../lib/api"
 import { chargesTax, cur, fmtAmount, locale } from "../../lib/money"
 import { t as translate, useUILanguage, uiDateLocale } from "../../lib/i18n"
@@ -33,13 +34,29 @@ export const NEXT: Record<FunctionStatus, FunctionStatus[]> = {
   Lost: ["Enquiry"],
 }
 
+/** A function drawn as a bar. Confirmed is blue, as for a stay. */
 export const STATUS_TONE: Record<FunctionStatus, string> = {
-  Enquiry: "bg-sky-50 text-sky-700 ring-sky-600/20",
-  Tentative: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  Confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  Completed: "bg-zinc-100 text-zinc-600 ring-zinc-500/20",
+  Enquiry: "bg-zinc-100 text-zinc-700 ring-zinc-500/20",
+  Tentative: "bg-amber-50 text-amber-800 ring-amber-600/30",
+  Confirmed: "bg-brand-50 text-brand-700 ring-brand-600/30",
+  Completed: "bg-white text-zinc-600 ring-zinc-500/30",
   Cancelled: "bg-rose-50 text-rose-700 ring-rose-600/20",
   Lost: "bg-rose-50 text-rose-700 ring-rose-600/20 line-through",
+}
+
+/** Each status has its own sign, so colour is never the only difference. */
+const STATUS_GLYPH: Record<FunctionStatus, [LucideIcon, string]> = {
+  Enquiry: [Inbox, "text-zinc-500"],
+  Tentative: [CirclePause, "text-amber-600"],
+  Confirmed: [CircleDot, "text-brand-600"],
+  Completed: [CircleCheckBig, "text-zinc-500"],
+  Cancelled: [CircleX, "text-rose-600"],
+  Lost: [CircleX, "text-rose-600"],
+}
+
+export function StatusGlyph({ status, className = "" }: { status: FunctionStatus; className?: string }) {
+  const [Icon, tone] = STATUS_GLYPH[status] ?? STATUS_GLYPH.Enquiry
+  return <Icon className={`size-3.5 shrink-0 ${tone} ${className}`} aria-hidden />
 }
 
 export const ITEM_TYPES = [
@@ -195,15 +212,8 @@ export function StatusPill({
 }) {
   useUILanguage()
   return (
-    <span
-      className={
-        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium " +
-        "ring-1 ring-inset " +
-        STATUS_TONE[status] +
-        " " +
-        className
-      }
-    >
+    <span className={"inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-zinc-700 " + className}>
+      <StatusGlyph status={status} />
       {translate(status)}
     </span>
   )
@@ -227,7 +237,7 @@ export function Field({
         {translate(label)}
       </span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-zinc-400">{translate(hint)}</span>}
+      {hint && <span className="mt-1 block text-xs text-zinc-500">{translate(hint)}</span>}
     </label>
   )
 }
@@ -293,7 +303,7 @@ export function ErrorNote({ error }: { error: string | null }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-10 text-center text-sm text-zinc-400">{children}</p>
+  return <p className="py-10 text-center text-sm text-zinc-500">{children}</p>
 }
 
 /** Per guest, plus the flat part - the way a package is quoted aloud. */

@@ -8,12 +8,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Download, Printer, ScrollText } from "lucide-react"
+import { Download, Printer } from "lucide-react"
 
-import { banquet, type BanquetRegister, type RegisterRollup } from "../lib/api"
+import { banquet, getCurrentProperty, type BanquetRegister, type RegisterRollup } from "../lib/api"
+import { hallName } from "../lib/functionList"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { PageTitle } from "../components/ui/page-title"
+import { Card, CardContent, CardHeader } from "../components/ui/card"
 import {
   Empty,
   ErrorNote,
@@ -80,14 +82,8 @@ export default function BanquetRegisters() {
 
   return (
     <Card>
-      <CardHeader className="print:hidden">
-        <div>
-          <CardTitle>
-            <span className="inline-flex items-center gap-1.5">
-              <ScrollText className="size-4" />{translate("Banquet registers")}</span>
-          </CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-400">{translate("Pick the period once - every book is a tab away.")}</p>
-        </div>
+      <PageTitle>{translate("Registers")}</PageTitle>
+      <CardHeader className="flex-wrap gap-3 print:hidden">
         <div className="flex flex-wrap items-end gap-2">
           <Field label={translate("From")}>
             <input
@@ -182,7 +178,7 @@ function Totals({ data }: { data: BanquetRegister }) {
     <div className="mb-4 flex flex-wrap gap-x-8 gap-y-2 rounded-xl bg-zinc-50 px-4 py-3">
       {cells.map(([k, v]) => (
         <div key={k}>
-          <p className="text-xs uppercase tracking-wider text-zinc-400">{translate(k)}</p>
+          <p className="text-xs uppercase tracking-wider text-zinc-500">{translate(k)}</p>
           <p className="text-lg font-semibold tabular-nums">{v}</p>
         </div>
       ))}
@@ -202,7 +198,7 @@ function FunctionList({
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
+          <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-500">
             <th className="py-2 pr-3 font-medium">{translate("Ref")}</th>
             <th className="py-2 pr-3 font-medium">{translate("Date")}</th>
             <th className="py-2 pr-3 font-medium">{translate("Customer")}</th>
@@ -222,7 +218,7 @@ function FunctionList({
               onClick={() => onOpen(r.name)}
               className="cursor-pointer border-b border-zinc-100 hover:bg-zinc-50"
             >
-              <td className="py-1.5 pr-3 font-mono text-xs text-zinc-400">
+              <td className="py-1.5 pr-3 font-mono text-xs text-zinc-500">
                 {r.name}
               </td>
               <td className="py-1.5 pr-3 whitespace-nowrap tabular-nums">
@@ -231,12 +227,12 @@ function FunctionList({
               <td className="py-1.5 pr-3">
                 <div className="font-medium">{r.customer_name}</div>
                 {r.company && (
-                  <div className="text-xs text-zinc-400">{r.company}</div>
+                  <div className="text-xs text-zinc-500">{r.company}</div>
                 )}
               </td>
               <td className="py-1.5 pr-3 text-zinc-600">
-                {r.venue}
-                <span className="text-zinc-400"> · {translate(r.session)}</span>
+                {hallName(r.venue, getCurrentProperty())}
+                <span className="text-zinc-500"> · {translate(r.session)}</span>
               </td>
               <td className="py-1.5 pr-3 text-zinc-600">
                 {r.event_name || translate(r.event_type)}
@@ -276,7 +272,7 @@ function CashBook({ data }: { data: BanquetRegister }) {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
+            <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-500">
               <th className="py-2 pr-3 font-medium">{translate("Date")}</th>
               <th className="py-2 pr-3 font-medium">{translate("Customer")}</th>
               <th className="py-2 pr-3 font-medium">{translate("Hall")}</th>
@@ -293,10 +289,10 @@ function CashBook({ data }: { data: BanquetRegister }) {
                   {r.receipt_date}
                 </td>
                 <td className="py-1.5 pr-3">{r.customer_name}</td>
-                <td className="py-1.5 pr-3 text-zinc-500">{r.venue}</td>
+                <td className="py-1.5 pr-3 text-zinc-500">{hallName(r.venue, getCurrentProperty())}</td>
                 <td className="py-1.5 pr-3">{translate(r.kind)}</td>
                 <td className="py-1.5 pr-3 text-zinc-500">{translate(r.mode)}</td>
-                <td className="py-1.5 pr-3 text-zinc-400">{r.reference}</td>
+                <td className="py-1.5 pr-3 text-zinc-500">{r.reference}</td>
                 <td
                   className={
                     "py-1.5 text-right tabular-nums " +
@@ -312,7 +308,7 @@ function CashBook({ data }: { data: BanquetRegister }) {
       </div>
       {data.by_mode && (
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{translate("By mode")}</h3>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">{translate("By mode")}</h3>
           <ul className="space-y-1.5">
             {data.by_mode.map((m) => (
               <li
@@ -343,7 +339,7 @@ function SalesSummary({ data }: { data: BanquetRegister }) {
       {blocks.map(([title, rows]) =>
         rows?.length ? (
           <div key={title}>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
               {translate(title)}
             </h3>
             <Bars rows={rows} />
@@ -362,10 +358,10 @@ function Bars({ rows }: { rows: RegisterRollup[] }) {
       {rows.map((r) => (
         <li key={r.key}>
           <div className="flex justify-between text-sm">
-            <span className="truncate text-zinc-600">{r.key}</span>
+            <span className="truncate text-zinc-600">{hallName(r.key, getCurrentProperty())}</span>
             <span className="shrink-0 tabular-nums">
               {inr(r.value)}{" "}
-              <span className="text-zinc-400">
+              <span className="text-zinc-500">
                 ({r.count} · {r.pax}{translate(" pax)")}</span>
             </span>
           </div>
