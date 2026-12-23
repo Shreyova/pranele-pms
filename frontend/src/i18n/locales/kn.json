@@ -1588,6 +1588,7 @@
   "Check-in steps": "ಚೆಕ್-ಇನ್ ಹಂತಗಳು",
   "Check-in summary": "ಚೆಕ್-ಇನ್ ಸಾರಾಂಶ",
   "Check-in time": "ಚೆಕ್-ಇನ್ ಸಮಯ",
+  "Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.": "ಚೆಕ್-ಇನ್ ಈಗಿನ ಸಮಯವನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಅತಿಥಿ ಮೊದಲೇ ಬಂದಿದ್ದರೆ, ನಂತರ ನೋಂದಣಿ ಕಾರ್ಡ್‌ನಲ್ಲಿ ಸರಿಪಡಿಸಿ.",
   "Check-in Time": "ಚೆಕ್-ಇನ್ ಸಮಯ",
   "Check-out must be after check-in.": "ಚೆಕ್-ಔಟ್ ಚೆಕ್-ಇನ್ ನಂತರ ಇರಬೇಕು.",
   "Check-out posts the remaining nights first, and that failed: {v0}": "ಚೆಕ್-ಔಟ್ ಮೊದಲು ಉಳಿದ ರಾತ್ರಿಗಳನ್ನು ಪೋಸ್ಟ್ ಮಾಡುತ್ತದೆ, ಅದು ವಿಫಲವಾಗಿದೆ: {v0}",

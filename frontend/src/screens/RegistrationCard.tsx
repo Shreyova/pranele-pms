@@ -39,6 +39,7 @@ interface Grc {
     tax_id_label?: string
     phone: string | null
     checkin_time: string
+    now: string
     checkout_time: string
   }
   readiness?: {
@@ -64,6 +65,7 @@ interface Grc {
     checked_in_at?: string | null
     check_out_date: string
     planned_check_in_time?: string | null
+    is_day_use?: 0 | 1
     planned_check_out_time?: string | null
     nights: number
     adults: number
@@ -343,6 +345,9 @@ function OccupantsEditor(props: {
 
 /** One editable "what actually happened" moment - shown on the printed
  * card, corrected inline by the desk (early check-in, late checkout). */
+/** "2026-12-23 20:05:00" as the card writes dates: "2026-12-23 (20:05)" */
+const shortStamp = (at: string) => `${at.slice(0, 10)} (${at.slice(11, 16)})`
+
 function toDatetimeLocalValue(raw?: string | null): string {
   // Frappe sends "YYYY-MM-DD HH:MM:SS"; <input type="datetime-local"> needs
   // "YYYY-MM-DDTHH:MM". Falling back to local now (not UTC) when empty.
@@ -557,6 +562,8 @@ export default function RegistrationCard({ name: nameProp, batch = false, onLoad
 } = {}) {
   const params = useParams()
   const name = nameProp ?? params.name
+  // opened from the check-in sheet: the guest is at the desk now
+  const [search] = useSearchParams()
   const { t, tn } = useT()
   const loc = useLocale()
   const [d, setD] = useState<Grc | null>(null)
@@ -587,6 +594,8 @@ export default function RegistrationCard({ name: nameProp, batch = false, onLoad
   if (!d) return <p className="py-10 text-center text-zinc-400">{t("Loading…")}</p>
 
   const r = d.reservation
+  const came = !!r.actual_check_in && !r.is_day_use
+  const arriving = search.has("arriving") && !r.actual_check_in && !r.is_day_use
   const roomLabel = r.room_number
     ? `${r.room_number} · ${r.room_type_name ?? r.room_type}`
     : t("Unassigned")
@@ -737,11 +746,18 @@ export default function RegistrationCard({ name: nameProp, batch = false, onLoad
                   </button>
                 )}
               </div>
-              <Row label={t("Check-in")} value={`${r.check_in_date} (${(r.planned_check_in_time || d.property.checkin_time).slice(0, 5)})`} />
+              {/* the time the guest came, not the policy time; day use keeps its booked hours */}
+              {!came && (
+                <Row label={t("Check-in")} value={arriving
+                  ? shortStamp(d.property.now)
+                  : `${r.check_in_date} (${(r.planned_check_in_time || d.property.checkin_time).slice(0, 5)})`} />
+              )}
+              {!arriving && (
+                <ActualTimeRow label={came ? t("Check-in") : t("Actual check-in")} reservation={r.name}
+                  field="actual_check_in" value={r.actual_check_in}
+                  checkedInAt={r.checked_in_at} onSaved={load} />
+              )}
               <Row label={t("Check-out")} value={`${r.check_out_date} (${(r.planned_check_out_time || d.property.checkout_time).slice(0, 5)})`} />
-              <ActualTimeRow label={t("Actual check-in")} reservation={r.name}
-                field="actual_check_in" value={r.actual_check_in}
-                checkedInAt={r.checked_in_at} onSaved={load} />
               <ActualTimeRow label={t("Actual check-out")} reservation={r.name}
                 field="actual_check_out" value={r.actual_check_out} onSaved={load} />
               <Row label={t("Nights")} value={String(r.nights)} />

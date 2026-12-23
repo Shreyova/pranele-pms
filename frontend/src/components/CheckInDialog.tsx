@@ -14,10 +14,11 @@ import { amendStayPreview, call, type RepricePreview } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
-import { useT, t as translateUI, useUILanguage } from "../lib/i18n"
+import { uiDateLocale, useT, t as translateUI, useUILanguage } from "../lib/i18n"
 import { pushDone } from "../lib/notifications"
 import { useRental } from "../lib/rental"
 import { isMaskedContact } from "../lib/phone"
+import { arrivalTime } from "../lib/timeChoices"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
@@ -204,6 +205,10 @@ interface Flow {
   /** the operator's till: the deposit step takes money */
   till: TillState
   records: Record<string, { state: string; by: string; at: string; note?: string }>
+  /** the present time by the server's clock: what Check in records */
+  now: string
+  /** "HH:MM" the guest is due out */
+  check_out_by: string
   key_result?: { ok: boolean; manual: boolean; message: string } | null
 }
 
@@ -730,7 +735,7 @@ export default function CheckInDialog(props: {
         footer={
           <div className="flex w-full flex-wrap items-center gap-2">
             <a
-              href={toFullPath(`/grc/${flow.reservation.name}`)}
+              href={toFullPath(`/grc/${flow.reservation.name}${inHouse ? "" : "?arriving=1"}`)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
@@ -918,6 +923,10 @@ export default function CheckInDialog(props: {
                 new: fmtMoney(early.new_amount),
               })}
             </p>
+          )}
+
+          {!inHouse && !auditBlock && (
+            <ArrivalTime key={flow.now} now={flow.now} checkOutDate={r.check_out_date} checkOutBy={flow.check_out_by} />
           )}
 
           {sections.map((s, i) => {
@@ -1374,7 +1383,7 @@ export default function CheckInDialog(props: {
                 {s.step_key === "registration_card" && (
                   <>
                     <a
-                      href={toFullPath(`/grc/${r.name}`)}
+                      href={toFullPath(`/grc/${r.name}${inHouse ? "" : "?arriving=1"}`)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
@@ -1591,5 +1600,37 @@ function StayInfoCard({ flow }: { flow: Flow }) {
         )}
       </div>
     </div>
+  )
+}
+
+/** The time Check in will record: the present, not the policy time. Check-out
+ *  stays on the policy time whenever the guest arrives. */
+function ArrivalTime(props: { now: string; checkOutDate: string; checkOutBy: string }) {
+  const { t } = useT()
+  const [opened] = useState(() => Date.now())
+  const [passed, setPassed] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setPassed(Date.now() - opened), 10_000)
+    return () => clearInterval(id)
+  }, [opened])
+  const locale = uiDateLocale(undefined)
+  const now = new Date(new Date(props.now.replace(" ", "T")).getTime() + passed)
+  const day = new Date(`${props.checkOutDate}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" })
+  return (
+    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-200 px-4 py-3">
+      <div>
+        <dt className="text-xs text-zinc-500">{t("Check-in time")}</dt>
+        <dd className="font-semibold tabular-nums">
+          {now.toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-xs text-zinc-500">{t("Check-out time")}</dt>
+        <dd className="font-semibold tabular-nums">{`${day}, ${arrivalTime(props.checkOutBy, locale)}`}</dd>
+      </div>
+      <p className="col-span-2 text-xs text-zinc-500">
+        {t("Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.")}
+      </p>
+    </dl>
   )
 }

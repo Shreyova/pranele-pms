@@ -1301,6 +1301,8 @@ def registration_card(reservation: str):
 		"property": {
 			"property_name": prop.property_name,
 			"logo_url": prop.get("logo_url"),
+			# a card printed while the guest checks in shows this time
+			"now": str(now_datetime().replace(microsecond=0)),
 			"address": ", ".join(filter(None, [  # nosemgrep: frappe-no-functional-code -- filter(None, ...) drops empty address parts; equivalent to a comprehension
 				prop.address_line, prop.city, prop.state, prop.pincode])),
 			"gstin": prop.gstin, "phone": prop.phone, "email": prop.email,
@@ -6125,6 +6127,8 @@ def reservation_detail(reservation: str):
 		"is_day_use": cint(res.get("is_day_use")),
 		"planned_check_in_time": hhmm(res.get("planned_check_in_time")),
 		"planned_check_out_time": hhmm(res.get("planned_check_out_time")),
+		# when the guest really came
+		"actual_check_in": _dt(res.get("actual_check_in")),
 		"adults": res.adults,
 		"children": res.children,
 		"room": res.room,

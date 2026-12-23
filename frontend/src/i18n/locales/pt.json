@@ -1591,6 +1591,7 @@
   "Check-in steps": "Etapas de check-in",
   "Check-in summary": "Resumo do check-in",
   "Check-in time": "Horário de check-in",
+  "Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.": "O check-in regista a hora atual. Se o hóspede chegou antes, corrija depois na ficha de registo.",
   "Check-in Time": "Horário de check-in",
   "Check-out must be after check-in.": "O check-out deverá ser após o check-in.",
   "Check-out posts the remaining nights first, and that failed: {v0}": "O check-out publica primeiro as noites restantes, e isso falhou: {v0}",

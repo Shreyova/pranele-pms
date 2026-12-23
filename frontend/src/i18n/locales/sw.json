@@ -1588,6 +1588,7 @@
   "Check-in steps": "Hatua za kuingia",
   "Check-in summary": "Muhtasari wa kuingia",
   "Check-in time": "Muda wa kuingia",
+  "Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.": "Kuingia hurekodi wakati wa sasa. Mgeni akifika mapema, sahihisha kwenye kadi ya usajili baadaye.",
   "Check-in Time": "Muda wa Kuingia",
   "Check-out must be after check-in.": "Kutoka lazima kuwe baada ya kuingia.",
   "Check-out posts the remaining nights first, and that failed: {v0}": "Kutoka huweka kwanza usiku uliobaki, na hilo limeshindwa: {v0}",

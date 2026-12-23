@@ -11,7 +11,7 @@ import { sourceOf } from "../lib/deskList"
 import { uiDateLocale, useT } from "../lib/i18n"
 import { cur, fmtAmount } from "../lib/money"
 import { stayNights } from "../lib/stayNights"
-import { arrivalTime } from "../lib/timeChoices"
+import { arrivalTime, dayAndTime } from "../lib/timeChoices"
 import { Avatar } from "./ui/avatar"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
@@ -167,6 +167,7 @@ export default function StayDetails({ name, refreshKey, rental, canHandle, onCha
     [t("Booked by"), d.booker ? [d.booker.name, d.booker.phone].filter(Boolean).join(" · ") : null],
     [t("Stay"), `${day(d.check_in_date)} - ${day(d.check_out_date)}`],
     [t("Expected"), d.status === "Confirmed" && d.eta ? arrivalTime(d.eta, uiDateLocale(undefined)) : null],
+    [t("Checked in"), d.actual_check_in ? dayAndTime(d.actual_check_in, uiDateLocale(undefined)) : null],
     [t("Rate"), rate ? [t("{amount} per night", { amount: money(rate) }), d.meal_plan_name].filter(Boolean).join(" · ") : null],
     [t("Balance"), d.money.due > 0
       ? <><span className="font-semibold">{money(d.money.due)}</span>{" "}

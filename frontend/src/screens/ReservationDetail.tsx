@@ -55,6 +55,7 @@ import { useAuth } from "../lib/auth"
 import { nightLabel, stayRatesVersion } from "../lib/nightPrices"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, tn, uiDateLocale, useUILanguage } from "../lib/i18n"
+import { dayAndTime } from "../lib/timeChoices"
 import { pushDone } from "../lib/notifications"
 
 const inr = (n: number) =>
@@ -537,7 +538,9 @@ export default function ReservationDetail({
                 d.children ? ` · ${tn(d.children, "{n} child", "{n} children")}` : ""
               }`}
             />
-            {d.eta && <Field label={translate("ETA")} value={d.eta} />}
+            {d.actual_check_in
+              ? <Field label={translate("Checked in")} value={dayAndTime(d.actual_check_in, uiDateLocale(undefined))} />
+              : d.eta && <Field label={translate("ETA")} value={d.eta} />}
             {d.night_rates && d.night_rates.length > 0 && (
               <Field
                 label={translate("Confirmed rate / night")}
