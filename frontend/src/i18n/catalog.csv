@@ -1424,6 +1424,21 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+"Search ref, guest or room","Search ref, guest or room",ابحث برقم الحجز أو النزيل أو الغرفة,"Buscar ref., huésped o habitación","Buscar ref., hóspede ou quarto",搜索编号、客人或房间,,,translated
+No bookings yet. Use + New booking to add one.,No bookings yet. Use + New booking to add one.,لا توجد حجوزات بعد. استخدم + حجز جديد لإضافة حجز.,Aún no hay reservas. Usa + Nueva reserva para añadir una.,Ainda não há reservas. Use + Nova reserva para adicionar uma.,还没有预订。使用“+ 新建预订”添加。,,,translated
+No bookings match,No bookings match,لا توجد حجوزات مطابقة,Ninguna reserva coincide,Nenhuma reserva corresponde,没有符合的预订,,,translated
+Cancel booking,Cancel booking,إلغاء الحجز,Cancelar reserva,Cancelar reserva,取消预订,,,translated
+Moved off the waitlist,Moved off the waitlist,نُقل من قائمة الانتظار,Sacado de la lista de espera,Retirado da lista de espera,已移出候补名单,,,translated
+Request accepted,Request accepted,قُبل الطلب,Solicitud aceptada,Pedido aceito,已接受请求,,,translated
+Request declined,Request declined,رُفض الطلب,Solicitud rechazada,Pedido recusado,已拒绝请求,,,translated
+Booking updated,Booking updated,حُدّث الحجز,Reserva actualizada,Reserva atualizada,预订已更新,,,translated
+Note saved,Note saved,حُفظت الملاحظة,Nota guardada,Nota salva,备注已保存,,,translated
+Hold released,Hold released,أُلغي الحجز المؤقت,Retención liberada,Retenção liberada,已释放保留,,,translated
+Dates updated,Dates updated,حُدّثت التواريخ,Fechas actualizadas,Datas atualizadas,日期已更新,,,translated
+Source changed,Source changed,غُيّر المصدر,Origen cambiado,Origem alterada,来源已更改,,,translated
+Guest changed,Guest changed,غُيّر النزيل,Huésped cambiado,Hóspede alterado,客人已更改,,,translated
+Marked no-show,Marked no-show,سُجّل عدم حضور,Marcado como no presentado,Marcado como no-show,已标记为未到店,,,translated
+New prices saved,New prices saved,حُفظت الأسعار الجديدة,Precios nuevos guardados,Novos preços salvos,新价格已保存,,,translated
 Daily close history,Daily close history,سجل التدقيق الليلي,Historial de auditoría nocturna,Histórico de auditoria noturna,夜审历史,,,translated
 Holds also show on the Room plan and in,Holds also show on the Room plan and in,تظهر الإيقافات أيضًا في مخطط الحجوزات وفي,Los bloqueos también se muestran en el calendario de ocupación y en,As retenções também aparecem no Tape Chart e em,预留也会显示在房态日历与,,,translated
 The daily close for {date} has not run. Check-in is blocked until that day is closed.,The daily close for {date} has not run. Check-in is blocked until that day is closed.,لم يتم تشغيل التدقيق الليلي ليوم {date}. تسجيل الوصول محظور حتى يُغلق ذلك اليوم من نهاية اليوم.,La auditoría nocturna del {date} no se ha ejecutado. El check-in está bloqueado hasta que Cierre del día cierre ese día.,A auditoria noturna de {date} não foi executada. O check-in está bloqueado até que o Fecho do dia feche esse dia.,{date} 的夜审尚未运行。在日结关闭该日之前，入住被阻止。,,date,translated

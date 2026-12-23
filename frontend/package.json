@@ -38,6 +38,7 @@
     "room-board:check": "node scripts/room-board-check.mjs",
     "settings-cards:check": "node scripts/settings-cards-check.mjs",
     "turnovers:check": "node scripts/turnovers-check.mjs",
+    "booking-list:check": "node scripts/booking-list-check.mjs",
     "desk-list:check": "node scripts/desk-list-check.mjs",
     "needs-you:check": "node scripts/needs-you-check.mjs",
     "rooms-ready:check": "node scripts/rooms-ready-check.mjs",

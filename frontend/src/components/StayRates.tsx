@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Button } from "./ui/button"
 import { call } from "../lib/api"
 import { cur, fmtAmount, moneyDigits, moneyLocale } from "../lib/money"
@@ -69,12 +69,15 @@ export default function StayRates({
   reservation,
   version,
   onSaved,
+  closed = null,
 }: {
   reservation: string
   /** changes when the booking's nights may have changed (see stayRatesVersion):
    *  the box then reads the booking again */
   version?: string
   onSaved?: () => void
+  /** what stands here until the box is open, e.g. the prices to read */
+  closed?: ReactNode
 }) {
   const { t } = useT()
   const [data, setData] = useState<StayRatesData | null>(null)
@@ -153,19 +156,23 @@ export default function StayRates({
     if (expanded && firstOpen) inputs.current[firstOpen]?.focus()
   }, [expanded, firstOpen])
 
-  if (!data) return loadError ? <p role="alert" className="text-sm text-rose-700">{translate(loadError)}</p> : null
-  if (!data.can_set || !["Confirmed", "Checked In"].includes(data.status)) return null
+  if (!data)
+    return <>{closed}{loadError ? <p role="alert" className="text-sm text-rose-700">{translate(loadError)}</p> : null}</>
+  if (!data.can_set || !["Confirmed", "Checked In"].includes(data.status)) return <>{closed}</>
   // locked (another rule sets this booking's price): just say why
   if (!data.editable) {
-    return data.why_not ? <p className="mt-3 text-xs text-zinc-500">{translate(data.why_not)}</p> : null
+    return <>{closed}{data.why_not ? <p className="mt-3 text-xs text-zinc-500">{translate(data.why_not)}</p> : null}</>
   }
   if (!expanded) {
     return (
-      <div className="mt-3">
-        <Button variant="outline" onClick={() => setExpanded(true)} data-stay-rates-open>
-          {t("Change nightly prices")}
-        </Button>
-      </div>
+      <>
+        {closed}
+        <div className="mt-3">
+          <Button variant="outline" onClick={() => setExpanded(true)} data-stay-rates-open>
+            {t("Change nightly prices")}
+          </Button>
+        </div>
+      </>
     )
   }
 
@@ -279,9 +286,7 @@ export default function StayRates({
   )
 
   return (
-    <div className="mt-3 space-y-3 rounded-xl border border-zinc-200 p-4" data-stay-rates>
-      <h3 className="text-sm font-semibold text-zinc-800">{t("Rates for these dates")}</h3>
-
+    <div className="space-y-3" data-stay-rates>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
         <span className="inline-flex items-center gap-2">
           <label htmlFor="stay-room-total" className="text-zinc-600">

@@ -125,8 +125,8 @@ interface CancelPreview {
 }
 
 const STATUS_TONE: Record<string, "green" | "sky" | "zinc" | "rose"> = {
-  Booked: "green", "In stay": "sky", Completed: "zinc", Cancelled: "rose",
-  Confirmed: "green", "Checked In": "sky", "Checked Out": "zinc",
+  Booked: "sky", "In stay": "green", Completed: "zinc", Cancelled: "rose",
+  Confirmed: "sky", "Checked In": "green", "Checked Out": "zinc",
 }
 
 // spelled out so the catalog extractor sees each label

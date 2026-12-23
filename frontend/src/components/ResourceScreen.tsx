@@ -1,14 +1,16 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   Fragment,
   Suspense,
   type ComponentType,
+  type KeyboardEvent,
   type ReactNode,
 } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Columns3, Download, Eye, EyeOff, PencilLine, Search, Trash2, Check } from "lucide-react"
+import { ArrowDown, ArrowUp, Columns3, Download, Eye, EyeOff, PencilLine, Search, Trash2, Check } from "lucide-react"
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
@@ -29,7 +31,7 @@ import ImageField from "./ImageField"
 import ChoiceGroupsField from "./ChoiceGroupsField"
 import TagPills from "./TagPills"
 import MadeRecipe from "./MadeRecipe"
-import { fmtAmount } from "../lib/money"
+import { cur, fmtAmount } from "../lib/money"
 import { fmtUnitCost } from "../lib/stockCost"
 import { formPayload, isLocked } from "../lib/formPayload"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
@@ -42,6 +44,10 @@ import {
   type WeekdayCode,
 } from "../lib/weekdays"
 import { useAuth } from "../lib/auth"
+import { choiceFilter, nextSort, orderOf, sortOf } from "../lib/bookingList"
+import { stepRow } from "../lib/deskList"
+import { MultiFilter } from "./ui/multi-filter"
+import { PageTitle } from "./ui/page-title"
 import { downloadCsv } from "../lib/csv"
 import { pushDone } from "../lib/notifications"
 import { cn } from "../lib/utils"
@@ -107,6 +113,8 @@ export type FilterSpec = {
   label: string
   /** static options */
   options?: string[]
+  /** several static options at once, ticked in a list */
+  multi?: boolean
   /** what each static option shows, when its value is a code (e.g. "1") */
   optionLabels?: Record<string, string>
 } & Partial<Omit<OptionSource, "linkDoctype">> & { linkDoctype?: string; optionsFrom?: "Floor" }
@@ -266,6 +274,36 @@ export interface ScreenConfig {
      *  only unused ones go; the rest are listed. Also needs allowDelete. */
     delete?: boolean
   }
+}
+
+/** A list drawn its own way: cells that join several columns, and rows of
+ *  their own on a phone. The columns still decide what Columns offers and
+ *  what Export and Copy hold; a cell goes when all its columns are hidden. */
+export interface ListLook {
+  /** the field that names a row, for its tick box */
+  nameField: string
+  /** what the cells need beyond the columns ("room.room_number as room_number") */
+  fields: string[]
+  cells: {
+    key: string
+    label: string
+    /** what a rental calls it */
+    rentalLabel?: string
+    /** the heading names the currency, so the cells need not */
+    money?: boolean
+    /** the columns it stands for */
+    fields: string[]
+    /** the field a click on the heading sorts by */
+    sort?: string
+    /** its place and width, on the heading too */
+    className?: string
+    /** the look of the text under the heading */
+    tone?: string
+    /** numbers: against the row's end */
+    end?: boolean
+    render: (row: Row, shows: (field: string) => boolean) => ReactNode
+  }[]
+  phone: (row: Row, shows: (field: string) => boolean) => ReactNode
 }
 
 const inputCls =
@@ -613,7 +651,7 @@ function FieldWrap({ as: Tag, ...props }: {
 }
 
 const BADGE_TONES: Record<string, "green" | "sky" | "amber" | "rose" | "zinc"> = {
-  Confirmed: "green", "Checked In": "sky", "Checked Out": "zinc",
+  Confirmed: "sky", "Checked In": "green", "Checked Out": "zinc",
   Cancelled: "rose", "No Show": "rose", Waitlist: "amber",
   Requested: "amber", Held: "amber", "Pending Payment": "amber",
   Open: "amber", Closed: "zinc", Enquiry: "amber", Completed: "zinc",
@@ -637,6 +675,12 @@ export function ResourceScreen({
   headerAction,
   bulkActions = [],
   add,
+  look,
+  onOpen,
+  openRow = null,
+  refreshKey = 0,
+  viewActions,
+  rental = false,
 }: {
   config: ScreenConfig
   /** Extra control rendered in the header before Export (e.g. a bulk import). */
@@ -647,6 +691,17 @@ export function ResourceScreen({
   /** The primary "+ Add" button's own label and action, in place of the
    *  generic form (e.g. a booking dialog). */
   add?: { label: string; onClick: () => void }
+  /** Draws the rows its own way instead of one plain cell per column. */
+  look?: ListLook
+  /** Shows a record in a panel of its own instead of the drawer here; the
+   *  row in `openRow` is marked. That panel also answers ?open=<name>. */
+  onOpen?: (name: string) => void
+  openRow?: string | null
+  /** a new number reads the list again */
+  refreshKey?: number
+  /** Buttons for the rows in view, before Export. */
+  viewActions?: (rows: Row[]) => ReactNode
+  rental?: boolean
 }) {
   const { t, tn, lang } = useT()
   const { roles, allowed } = useAuth()
@@ -689,6 +744,8 @@ export function ResourceScreen({
     })
   }
   const visibleCols = config.columns.filter((c) => !hiddenCols.has(c.field))
+  const shows = (field: string) => !hiddenCols.has(field)
+  const lookCells = look?.cells.filter((c) => c.fields.some(shows)) ?? []
   const [debounced, setDebounced] = useState("")
   // a link from another screen (a Today tile) can open the list filtered:
   // ?status=Cancelled&from=&to= (the date filter), ?on=<field>:<date> (one
@@ -717,11 +774,13 @@ export function ResourceScreen({
   const [dateFrom, setDateFrom] = useState(() => urlQ.get("from") ?? "")
   const [dateTo, setDateTo] = useState(() => urlQ.get("to") ?? "")
   const [page, setPage] = useState(0)
+  const [sort, setSort] = useState(() => (look ? sortOf(config.orderBy) : null))
+  const orderBy = sort ? orderOf(sort) : config.orderBy
 
   const pageSize = config.pageSize ?? 0
 
   const fields = Array.from(
-    new Set(["name", ...config.columns.map((c) => c.field)]),
+    new Set(["name", ...config.columns.map((c) => c.field), ...(look?.fields ?? [])]),
   )
 
   // debounce the search box
@@ -731,14 +790,15 @@ export function ResourceScreen({
   }, [search])
 
   // any search/filter change resets to the first page
-  useEffect(() => setPage(0), [debounced, filterVals, dateFrom, dateTo, onDay])
+  useEffect(() => setPage(0), [debounced, filterVals, dateFrom, dateTo, onDay, sort])
 
+  const newest = useRef(0)
   const load = useCallback(() => {
     const filters: (string | number)[][] = []
     if (config.propertyScoped)
       filters.push(["property", "=", getCurrentProperty()])
     for (const [field, val] of Object.entries(filterVals))
-      if (val) filters.push([field, "=", val])
+      if (val) filters.push(choiceFilter(field, val))
     if (config.dateFilter?.field) {
       if (dateFrom) filters.push([config.dateFilter.field, ">=", dateFrom])
       if (dateTo) filters.push([config.dateFilter.field, "<=", dateTo])
@@ -748,26 +808,29 @@ export function ResourceScreen({
       debounced && config.searchFields?.length
         ? config.searchFields.map((f) => [f, "like", `%${debounced}%`])
         : undefined
+    // an older answer that arrives late never replaces a newer one
+    const mine = ++newest.current
     listResource(config.doctype, {
       fields,
       filters: filters.length ? filters : undefined,
       orFilters,
-      orderBy: config.orderBy,
+      orderBy,
       limit: pageSize || 100,
       start: pageSize ? page * pageSize : 0,
     })
       .then((r) => {
+        if (mine !== newest.current) return
         setRows(r)
         setError(null)
       })
-      .catch((e) => setError(serverError(e)))
-      .finally(() => setLoading(false))
+      .catch((e) => mine === newest.current && setError(serverError(e)))
+      .finally(() => mine === newest.current && setLoading(false))
     if (config.countPages)
       countResource(config.doctype, { filters, orFilters })
         .then(setTotal)
         .catch(() => setTotal(null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.doctype, debounced, filterVals, page, dateFrom, dateTo, onDay])
+  }, [config.doctype, debounced, filterVals, page, dateFrom, dateTo, onDay, orderBy, refreshKey])
 
   useEffect(load, [load])
 
@@ -791,7 +854,7 @@ export function ResourceScreen({
   const [searchParams, setSearchParams] = useSearchParams()
   const openParam = searchParams.get("open")
   useEffect(() => {
-    if (!openParam) return
+    if (!openParam || onOpen) return
     openEdit({ name: openParam })
     setSearchParams(
       (p) => {
@@ -808,7 +871,7 @@ export function ResourceScreen({
     if (config.propertyScoped)
       filters.push(["property", "=", getCurrentProperty()])
     for (const [field, val] of Object.entries(filterVals))
-      if (val) filters.push([field, "=", val])
+      if (val) filters.push(choiceFilter(field, val))
     if (config.dateFilter?.field) {
       if (dateFrom) filters.push([config.dateFilter.field, ">=", dateFrom])
       if (dateTo) filters.push([config.dateFilter.field, "<=", dateTo])
@@ -822,24 +885,29 @@ export function ResourceScreen({
       fields,
       filters: filters.length ? filters : undefined,
       orFilters,
-      orderBy: config.orderBy,
+      orderBy,
       limit: 2000,
     })
     writeCsv(all)
   }
 
+  // the currency is known only once the property has loaded, so a list with
+  // its own look adds it here
+  const fileHead = (c: ScreenConfig["columns"][number]) =>
+    look?.cells.some((x) => x.money && x.fields[0] === c.field) ? `${c.label} ${cur()}` : c.label
+
   function writeCsv(all: Row[]) {
     const cols = visibleCols
     downloadCsv(
       `${config.doctype.toLowerCase().replace(/ /g, "-")}-${new Date().toISOString().slice(0, 10)}`,
-      cols.map((c) => c.label),
+      cols.map((c) => fileHead(c)),
       all.map((r) => cols.map((c) => r[c.field] as string | number | null)),
     )
   }
 
   // the ticked rows as the table shows them, for Copy to clipboard
   const asTable = (list: Row[]) => ({
-    header: visibleCols.map((c) => t(c.label)),
+    header: visibleCols.map((c) => t(fileHead(c))),
     rows: list.map((r) => visibleCols.map((c) => cellValue(r[c.field], t))),
   })
 
@@ -1058,21 +1126,52 @@ export function ResourceScreen({
     }
   }
 
+  const selectRow = (row: Row) => (
+    <SelectBox
+      checked={selection.isSelected(row)}
+      onChange={() => selection.toggle(row)}
+      label={t("Select {name}", {
+        name: String(row[look?.nameField ?? config.columns[0]?.field] ?? row.name),
+      })}
+    />
+  )
+  const heading = (c: ListLook["cells"][number]) =>
+    `${t((rental && c.rentalLabel) || c.label)}${c.money ? ` ${cur()}` : ""}`
+  const span = (look ? lookCells.length : visibleCols.length) + (selectable ? 1 : 0)
+
+  const openRecord = (row: Row) => (onOpen ? onOpen(row.name) : void openEdit(row))
+  // Up and Down go through the rows while the list has the focus
+  const onListKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (!onOpen || (e.key !== "ArrowDown" && e.key !== "ArrowUp") || (e.target as HTMLElement).tagName === "SELECT") return
+    const next = stepRow(rows.map(rowKeyOf), openRow, e.key === "ArrowDown" ? 1 : -1)
+    if (!next) return
+    e.preventDefault()
+    onOpen(next)
+    e.currentTarget.querySelector(`[data-row="${CSS.escape(next)}"]`)?.scrollIntoView({ block: "nearest" })
+  }
+  const listFocus = onOpen
+    ? { tabIndex: 0, onKeyDown: onListKey, role: "group", "aria-label": t(config.title) }
+    : {}
+
+  // a list with its own look is the page itself, not a card on it
+  const Box = look ? "div" : Card
   return (
-    <Card>
-      <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+    <Box>
+      {look && <PageTitle>{t(config.title)}</PageTitle>}
+      <CardHeader className={cn("flex-wrap gap-x-4 gap-y-2", look && "!px-0 !pt-0")}>
         {/* the title and description take the room the buttons leave and wrap inside it, so a long description
             never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below */}
         <div className="min-w-0 flex-1 basis-56">
-          <CardTitle>{t(config.title)}</CardTitle>
+          {look ? null : <CardTitle>{t(config.title)}</CardTitle>}
           {config.description && (
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className={look ? "text-sm text-zinc-500" : "mt-0.5 text-xs text-zinc-400"}>
               {t(config.description)}
             </p>
           )}
         </div>
         <div className="flex max-w-full flex-none flex-wrap items-center gap-2">
           {headerAction}
+          {viewActions?.(rows)}
           <button
             onClick={exportCsv}
             title={t("Download the current view as CSV (Excel-ready)")}
@@ -1128,7 +1227,7 @@ export function ResourceScreen({
           />
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className={look && "!px-0"}>
         {error && !editing && <LoadFailedBanner error={error} onRetry={load} />}
         <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden">
             {config.fixedFilterChip && (
@@ -1147,11 +1246,19 @@ export function ResourceScreen({
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t(words.search ?? "Search…")}
                   aria-label={t(words.search ?? "Search…")}
-                  className="w-56 rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+                  className={cn(look ? "w-60" : "w-56", "rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600")}
                 />
               </div>
             ) : null}
-            {config.filters?.map((f) => (
+            {config.filters?.map((f) => f.multi && f.options ? (
+              <MultiFilter
+                key={f.field}
+                label={t(f.label)}
+                options={f.options.map((o) => ({ value: o, label: t(f.optionLabels?.[o] ?? o) }))}
+                value={(filterVals[f.field] ?? "").split(",").filter(Boolean)}
+                onChange={(v) => setFilterVals((all) => ({ ...all, [f.field]: v.join(",") }))}
+              />
+            ) : (
               <select
                 key={f.field}
                 value={filterVals[f.field] ?? ""}
@@ -1220,12 +1327,27 @@ export function ResourceScreen({
               </div>
             )}
           </div>
-        <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-sm">
-            <thead>
-              <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+        {look && rows.length > 0 && (
+          <ul className="divide-y divide-zinc-100 border-y border-zinc-100 text-sm sm:hidden">
+            {rows.map((row) => (
+              <li key={row.name} data-row={row.name}
+                className={cn("flex cursor-pointer gap-3 py-3", row.name === openRow && "bg-brand-50")}
+                onClick={() => openRecord(row)}>
                 {selectable && (
-                  <th className="w-9 py-2 pr-2">
+                  <span className="pt-1.5" onClick={(e) => e.stopPropagation()}>{selectRow(row)}</span>
+                )}
+                <div className="min-w-0 flex-1">{look.phone(row, shows)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className={cn("overflow-x-auto", look && "@container", look && rows.length > 0 && "hidden sm:block",
+          onOpen && "rounded-sm focus-visible:outline-2 focus-visible:outline-brand-600")} {...listFocus}>
+          <table className={cn("w-full text-sm", !look && "table-fixed")}>
+            <thead>
+              <tr className={cn("border-b border-zinc-200 text-left text-xs font-medium text-zinc-500", !look && "uppercase tracking-wider")}>
+                {selectable && (
+                  <th className={cn("w-9 py-2 pr-2", look && "ps-2.5")}>
                     <SelectBox
                       checked={headState === "all"}
                       indeterminate={headState === "some"}
@@ -1234,7 +1356,21 @@ export function ResourceScreen({
                     />
                   </th>
                 )}
-                {visibleCols.map((c, i) => (
+                {look ? lookCells.map((c) => (
+                  <th key={c.key}
+                    aria-sort={c.sort && c.sort === sort?.field ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                    className={cn("px-2 py-2.5 font-medium", c.className, c.end ? "text-end" : "text-start")}>
+                    {c.sort ? (
+                      <button type="button" onClick={() => setSort((now) => nextSort(now, c.sort!))}
+                        className="inline-flex items-center gap-1 whitespace-nowrap hover:text-zinc-900">
+                        {heading(c)}
+                        {c.sort === sort?.field
+                          ? sort.dir === "asc" ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />
+                          : null}
+                      </button>
+                    ) : heading(c)}
+                  </th>
+                )) : visibleCols.map((c, i) => (
                   <th
                     key={c.field}
                     className={
@@ -1250,21 +1386,23 @@ export function ResourceScreen({
               {rows.map((row) => (
                 <tr
                   key={row.name}
-                  className={cn("cursor-pointer hover:bg-zinc-50", row.name === savedRow && "bg-brand-50/60")}
-                  onClick={() => openEdit(row)}
+                  data-row={row.name}
+                  aria-selected={onOpen ? row.name === openRow : undefined}
+                  className={cn("cursor-pointer", row.name === openRow ? "bg-brand-50" : "hover:bg-zinc-50",
+                    row.name === savedRow && "bg-brand-50/60")}
+                  onClick={() => openRecord(row)}
                 >
                   {selectable && (
-                    <td className="py-2.5 pr-2" onClick={(e) => e.stopPropagation()}>
-                      <SelectBox
-                        checked={selection.isSelected(row)}
-                        onChange={() => selection.toggle(row)}
-                        label={t("Select {name}", {
-                          name: String(row[config.columns[0]?.field] ?? row.name),
-                        })}
-                      />
+                    <td className={cn("py-2.5 pr-2", look && "border-s-2 ps-2",
+                      look && (row.name === openRow ? "border-brand-600" : "border-transparent"))} onClick={(e) => e.stopPropagation()}>
+                      {selectRow(row)}
                     </td>
                   )}
-                  {visibleCols.map((c) => (
+                  {look ? lookCells.map((c) => (
+                    <td key={c.key} className={cn("px-2 py-2.5 tabular-nums", c.className, c.tone, c.end && "text-end")}>
+                      {c.render(row, shows)}
+                    </td>
+                  )) : visibleCols.map((c) => (
                     <td
                       key={c.field}
                       className={
@@ -1305,7 +1443,7 @@ export function ResourceScreen({
               {rows.length === 0 && loading
                 ? [0, 1, 2, 3, 4].map((i) => (
                     <tr key={i} aria-hidden>
-                      <td colSpan={visibleCols.length + (selectable ? 1 : 0)} className="py-2.5">
+                      <td colSpan={span} className="py-2.5">
                         <div className="h-5 animate-pulse rounded bg-zinc-100" />
                       </td>
                     </tr>
@@ -1314,7 +1452,7 @@ export function ResourceScreen({
               {rows.length === 0 && !loading && !error && (
                 <tr>
                   <td
-                    colSpan={visibleCols.length + (selectable ? 1 : 0)}
+                    colSpan={span}
                     className="py-6 text-center text-sm text-zinc-500"
                   >
                     {narrowed ? t(words.noMatch ?? "Nothing matches.") : t(words.none ?? "Nothing here yet.")}
@@ -1348,11 +1486,11 @@ export function ResourceScreen({
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
-                {t("Prev")}
+                {t(look ? "Previous" : "Prev")}
               </Button>
               <Button
                 variant="outline"
-                disabled={rows.length < pageSize}
+                disabled={total === null ? rows.length < pageSize : (page + 1) * pageSize >= total}
                 onClick={() => setPage((p) => p + 1)}
               >
                 {t("Next")}
@@ -1560,6 +1698,6 @@ export function ResourceScreen({
           </div>
         </Sheet>
       )}
-    </Card>
+    </Box>
   )
 }

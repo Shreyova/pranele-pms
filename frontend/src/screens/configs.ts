@@ -13,7 +13,6 @@ const ICalFeedActions = lazy(() => import("../components/ICalFeedActions"))
 const HkTaskPanel = lazy(() =>
   import("../components/HkTaskPanel"),
 )
-const ReservationDetail = lazy(() => import("./ReservationDetail"))
 import { cur, locale, sellsAlcohol } from "../lib/money"
 
 export const floorsConfig: ScreenConfig = {
@@ -802,17 +801,24 @@ export const cleaningChecklistsConfig: ScreenConfig = {
 
 export const reservationsConfig: ScreenConfig = {
   doctype: "Reservation",
-  title: "Reservations",
+  title: "All bookings",
   dateFilter: { field: "check_in_date", label: "Check-in" },
   description: "All bookings. Create new ones with the New booking button above.",
   propertyScoped: true,
   allowCreate: false,
   orderBy: "check_in_date desc",
   searchFields: ["name", "guest_name", "room"],
+  countPages: true,
+  words: {
+    search: "Search ref, guest or room",
+    none: "No bookings yet. Use + New booking to add one.",
+    noMatch: "No bookings match",
+  },
   filters: [
     {
       field: "status",
       label: "Status",
+      multi: true,
       options: [
         "Requested",
         "Held",
@@ -836,15 +842,14 @@ export const reservationsConfig: ScreenConfig = {
     { field: "status", label: "Status", badge: true },
     { field: "booking_type", label: "Type" },
     { field: "source", label: "Source" },
-    { field: "amount_after_tax", label: `Total ${cur()}` },
-    { field: "advance_paid", label: `Advance ${cur()}` },
+    { field: "amount_after_tax", label: "Total" },
+    { field: "advance_paid", label: "Advance" },
   ],
-  // Editing happens in the bespoke detail panel; keep a minimal form as the
-  // fallback shape the generic screen still expects.
+  // A booking opens in the side panel (BookingPanel); the generic screen
+  // still expects a form.
   form: [
     { field: "special_requests", label: "Special requests", type: "data" },
   ],
-  detailPanel: ReservationDetail,
 }
 
 export const groupsConfig: ScreenConfig = {

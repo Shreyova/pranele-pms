@@ -124,7 +124,7 @@ if (want("reservation")) {
   const r = await find(LEELA.guest)
   await openDrawer(r.name)
   await shot(page, "reservations/reservation")
-  await page.getByRole("button", { name: "Cancel this stay…" }).scrollIntoViewIfNeeded()
+  await page.getByRole("button", { name: "Cancel booking" }).scrollIntoViewIfNeeded()
   await page.waitForTimeout(600)
   await shot(page, "reservations/reservation-lower", { clip: { x: 480, y: 0, width: 960, height: 900 } })
 }
@@ -142,7 +142,7 @@ if (want("cancel")) {
     r = await find("Rahul Verma")
   }
   await openDrawer(r.name)
-  await page.getByRole("button", { name: "Cancel this stay…" }).click()
+  await page.getByRole("button", { name: "Cancel booking" }).click()
   await page.getByText(/before arrival/).waitFor()
   await page.waitForTimeout(800)
   const panel = page.getByRole("button", { name: "Confirm cancellation" }).locator("xpath=../..")
