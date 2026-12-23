@@ -404,7 +404,7 @@ through **Cancel this stay…** so the policy is applied.
 
 When the booking engine runs in Request-to-Book mode, online bookings
 arrive as requests for you to approve
-([Booking engine](/booking-engine)). They show in **Booking requests** on
+([Booking engine](/booking-engine)). They show first in **Needs you now** on
 **Today** and with the status Requested. A request does not hold a room.
 
 - **Accept** checks availability again and takes a room.

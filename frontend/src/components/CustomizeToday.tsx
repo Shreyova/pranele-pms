@@ -23,7 +23,8 @@ import { Button } from "./ui/button"
 export const WIDGET_LABEL: Record<WidgetId, string> = {
   kpis: "Key numbers",
   more_numbers: "More numbers",
-  booking_requests: "Booking requests",
+  // the booking requests are its first rows; layouts saved earlier know it by this id
+  booking_requests: "Needs you now",
   arrivals: "Arrivals",
   departures: "Departures",
   occupancy: "Occupancy",
