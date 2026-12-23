@@ -4384,6 +4384,9 @@ New stock item,New stock item,صنف مخزون جديد,Nuevo artículo de stoc
 New ticket,New ticket,تذكرة جديدة,Nueva solicitud de servicio,Novo chamado,新建工单,screens/Tickets.tsx,,translated
 "New total {to}, was {from}, {diff}","New total {to}, was {from}, {diff}",الإجمالي الجديد {to}، كان {from}، {diff},"Nuevo total {to}, antes {from}, {diff}","Novo total {to}, antes {from}, {diff}",新总额 {to}，原为 {from}，{diff},components/StayRates.tsx,to from diff,translated
 New trip,New trip,رحلة جديدة,Nuevo viaje,Nova viagem,新建行程,screens/CRS.tsx,,translated
+No trips yet.,No trips yet.,لا توجد رحلات بعد.,Aún no hay viajes.,Ainda não há viagens.,还没有行程。,,,translated
+Advance due,Advance due,الدفعة المقدمة المستحقة,Anticipo pendiente,Adiantamento devido,应付预付款,,,translated
+One stay is saved as a normal booking. Add another stay to make it a trip.,One stay is saved as a normal booking. Add another stay to make it a trip.,تُحفظ الإقامة الواحدة كحجز عادي. أضف إقامة أخرى لتصبح رحلة.,Una sola estancia se guarda como una reserva normal. Agrega otra estancia para que sea un viaje.,Uma única estadia é salva como uma reserva normal. Adicione outra estadia para formar uma viagem.,单次入住会保存为普通预订。再添加一次入住即可组成行程。,,,translated
 New value,New value,القيمة الجديدة,Nuevo valor,Novo valor,新值,components/ResourceScreen.tsx,,translated
 New vendor,New vendor,مورد جديد,Nuevo proveedor,Novo fornecedor,新建供应商,screens/Payables.tsx,,translated
 New visa number (leave empty to keep),New visa number (leave empty to keep),رقم تأشيرة جديد (اتركه فارغًا للإبقاء على الحالي),Nuevo número de visado (déjelo vacío para conservar),Novo número do visto (deixe vazio para manter),新签证号码（留空则保留）,components/CheckInDialog.tsx,,translated

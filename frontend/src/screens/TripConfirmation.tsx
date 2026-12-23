@@ -7,7 +7,7 @@ import { Button } from "../components/ui/button"
 import { useLocale } from "../lib/money"
 import { amt, mixedCurrency, moneyOf, tripMoney } from "../lib/tripMoney"
 import { useT } from "../lib/i18n"
-import type { Itinerary } from "./CRS"
+import type { Itinerary } from "./crs/types"
 
 /** Printable confirmation for a whole trip: one reference, every stay in
  * date order with its own hotel, booking number and price. */
