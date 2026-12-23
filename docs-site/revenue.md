@@ -52,8 +52,11 @@ before a season, a demand rule, a rate plan or a voucher touches it.
 - **Rate calendar** (Revenue, Rate Calendar) shows every room type's rate
   for the next 7 to 31 days. Amber nights are above BAR and blue nights are
   below it. A dot means a season or a busy-house rule moved the night;
-  select it to see which one and by how much. The page also links to where
-  each layer is changed.
+  select it to see which one and by how much. A night with a stay
+  restriction says what it asks in red, such as **Min 2 nights** or **No
+  arrival**. The arrow keys move between nights. The page also links to
+  where each layer is changed. A short-term rental finds the same page under
+  **Calendar → Prices by date**.
 - **On a booking or a walk-in**, the form has a Rates for these dates panel.
   It lists each night's rate and what moved it, the whole stay under each
   rate plan next to the standard rate (select one to use it), and whether
@@ -148,7 +151,7 @@ by hand, it becomes one of your own seasons, and **Reset** leaves it alone.
 
 ## Export and import the Rate calendar in Excel
 
-Below the Rate calendar table is the **Excel** bar.
+Click **Excel** above the Rate calendar table.
 
 1. Choose how many days the sheet holds: 31, 62 or 92. The sheet starts on
    the first date the calendar shows.

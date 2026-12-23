@@ -14,7 +14,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween, tapped, stayRatesVersion } = mod
+const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween, tapped, moveCell, stayRatesVersion } = mod
 
 const sum = (xs, d) => Math.round(xs.reduce((a, b) => a + b, 0) * 10 ** d)
 
@@ -136,5 +136,12 @@ for (const change of [{ status: "Checked In" }, { status: "Cancelled" }, { room_
 assert.equal(stayRatesVersion({ ...stay, night_rates: undefined }), stayRatesVersion({ ...stay, night_rates: [] }))
 // what does not touch the nights is no reason to reload (and wipe what the desk typed)
 assert.equal(stayRatesVersion({ ...stay, special_requests: "quiet room", advance_paid: 100000, late_arrival: 1, eta: "21:00" }), v0)
+
+// the arrow keys walk the Rate calendar and stop at its edges
+assert.deepEqual(moveCell({ row: 1, col: 1 }, "ArrowRight", 3, 14), { row: 1, col: 2 })
+assert.deepEqual(moveCell({ row: 1, col: 1 }, "ArrowRight", 3, 14, true), { row: 1, col: 0 })
+assert.deepEqual(moveCell({ row: 2, col: 13 }, "ArrowDown", 3, 14), { row: 2, col: 13 })
+assert.deepEqual(moveCell({ row: 0, col: 5 }, "End", 3, 14), { row: 0, col: 13 })
+assert.equal(moveCell({ row: 0, col: 5 }, "Enter", 3, 14), null)
 
 console.log("night-prices-check: ok")
