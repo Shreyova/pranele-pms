@@ -77,6 +77,8 @@ export const roomTypesConfig: ScreenConfig = {
   recordName: "Room Type",
   bulk: { edit: true, delete: true },
   description: "Room types with occupancy-based pricing.",
+  formDialog: true,
+  saveWords: { save: "Save room type", close: "Save room type and close", next: "Save room type and add next" },
   propertyScoped: true,
   orderBy: "base_price asc",
   columns: [
@@ -93,7 +95,7 @@ export const roomTypesConfig: ScreenConfig = {
     { field: "room_type_code", group: "basics", label: "Code (e.g. DLX)", type: "data", required: true },
     { field: "listing_slug", group: "basics", label: "Public listing URL slug (/stay/…)", type: "data" },
     { field: "room_category", group: "basics", label: "Unit kind", type: "select", options: ["Villa", "Private", "Shared"] },
-    { field: "parent_room_type", group: "price", label: "Price follows room type", type: "link", linkDoctype: "Room Type", linkPropertyScoped: true, hint: "Blank = priced on its own. Set: sells at that room type's price every night, plus or minus the difference. A season or Rate calendar price on this room type still wins for its dates." },
+    { field: "parent_room_type", group: "price", fullRow: true, label: "Price follows room type", type: "link", linkDoctype: "Room Type", linkPropertyScoped: true, hint: "Blank = priced on its own. Set: sells at that room type's price every night, plus or minus the difference. A season or Rate calendar price on this room type still wins for its dates." },
     { field: "derived_adjustment_type", group: "price", label: "Difference in", type: "select", options: ["Percent", "Amount"], defaultValue: "Percent", dependsOn: (d) => !!d.parent_room_type },
     { field: "derived_adjustment_value", group: "price", label: "Difference (10 = more, -10 = less)", type: "float", dependsOn: (d) => !!d.parent_room_type },
     { field: "base_price", group: "price", label: "Base price / night", type: "currency", required: true, dependsOn: (d) => !d.parent_room_type },

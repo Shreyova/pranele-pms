@@ -8401,5 +8401,9 @@
   "Lost & found": "Objetos perdidos y encontrados",
   "Room blocks": "Bloqueos de habitaciones",
   "Basics": "Datos básicos",
-  "Small group": "Grupo pequeño"
+  "Small group": "Grupo pequeño",
+  "Save room type": "Guardar tipo de habitación",
+  "Save room type and close": "Guardar tipo de habitación y cerrar",
+  "Save room type and add next": "Guardar tipo de habitación y añadir otro",
+  "More save options": "Más opciones de guardado"
 }
