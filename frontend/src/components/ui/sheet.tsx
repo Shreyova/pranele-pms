@@ -17,6 +17,8 @@ export function Sheet(props: {
   wide?: boolean
   /** One readable column (~768px): a form with a few sections. */
   medium?: boolean
+  /** A faint wash behind the header (a Tailwind background class, in full). */
+  band?: string
 }) {
   useUILanguage()
   // Escape does what the X does now, not what it did when the sheet opened
@@ -50,7 +52,7 @@ export function Sheet(props: {
               : "absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl animate-sheet-in"
         }
       >
-        <div className="flex items-start justify-between border-b border-zinc-100 px-6 py-4">
+        <div className={"flex items-start justify-between border-b border-zinc-100 px-6 py-4 " + (props.band ?? "")}>
           <div>
             <h2 className="text-lg font-semibold">{props.title}</h2>
             {props.description && (

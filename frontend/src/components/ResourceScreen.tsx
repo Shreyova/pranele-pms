@@ -33,6 +33,7 @@ import TagPills from "./TagPills"
 import MadeRecipe from "./MadeRecipe"
 import { cur, fmtAmount } from "../lib/money"
 import { fmtUnitCost } from "../lib/stockCost"
+import { useRental } from "../lib/rental"
 import { formPayload, isLocked } from "../lib/formPayload"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import {
@@ -233,6 +234,13 @@ export interface ScreenConfig {
   /** One record, in English, for the "+ Add <record>" button ("Room Type").
    *  Without it the button says "+ New". */
   recordName?: string
+  /** What a rental calls the page and one record ("Units" / "Unit"). */
+  rentalTitle?: string
+  rentalRecordName?: string
+  /** The faint wash behind the form sheet's header, in full so Tailwind sees every class. */
+  sheetBand?: string
+  /** Draw the toolbar filters as rounded chips. Only the look: the same controls. */
+  chipFilters?: boolean
   allowDelete?: boolean
   orderBy?: string
   /** Fields searched (LIKE) by the search box. Adds a search input when set. */
@@ -704,6 +712,9 @@ export function ResourceScreen({
   rental?: boolean
 }) {
   const { t, tn, lang } = useT()
+  const inRental = useRental() || rental
+  const title = inRental && config.rentalTitle ? config.rentalTitle : config.title
+  const recordName = inRental && config.rentalRecordName ? config.rentalRecordName : config.recordName
   const { roles, allowed } = useAuth()
   const canBackdate = roles.some((r) => BACKDATE_ROLES.includes(r))
   const words = config.words ?? {}
@@ -996,7 +1007,7 @@ export function ResourceScreen({
 
   const addButton = add ?? (config.allowCreate !== false
     ? {
-        label: words.add ? t(words.add) : config.recordName ? t("Add {thing}", { thing: t(config.recordName) }) : t("New"),
+        label: words.add ? t(words.add) : recordName ? t("Add {thing}", { thing: t(recordName) }) : t("New"),
         onClick: () => openEdit("new"),
       }
     : undefined)
@@ -1150,19 +1161,19 @@ export function ResourceScreen({
     e.currentTarget.querySelector(`[data-row="${CSS.escape(next)}"]`)?.scrollIntoView({ block: "nearest" })
   }
   const listFocus = onOpen
-    ? { tabIndex: 0, onKeyDown: onListKey, role: "group", "aria-label": t(config.title) }
+    ? { tabIndex: 0, onKeyDown: onListKey, role: "group", "aria-label": t(title) }
     : {}
 
   // a list with its own look is the page itself, not a card on it
   const Box = look ? "div" : Card
   return (
     <Box>
-      {look && <PageTitle>{t(config.title)}</PageTitle>}
+      {look && <PageTitle>{t(title)}</PageTitle>}
       <CardHeader className={cn("flex-wrap gap-x-4 gap-y-2", look && "!px-0 !pt-0")}>
         {/* the title and description take the room the buttons leave and wrap inside it, so a long description
             never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below */}
         <div className="min-w-0 flex-1 basis-56">
-          {look ? null : <CardTitle>{t(config.title)}</CardTitle>}
+          {look ? null : <CardTitle>{t(title)}</CardTitle>}
           {config.description && (
             <p className={look ? "text-sm text-zinc-500" : "mt-0.5 text-xs text-zinc-400"}>
               {t(config.description)}
@@ -1265,7 +1276,8 @@ export function ResourceScreen({
                 onChange={(e) =>
                   setFilterVals((v) => ({ ...v, [f.field]: e.target.value }))
                 }
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+                className={cn("border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600",
+                  config.chipFilters ? "rounded-full" : "rounded-lg")}
               >
                 <option value="">{t("{label}: all", { label: t(f.label) })}</option>
                 {f.options
@@ -1505,10 +1517,11 @@ export function ResourceScreen({
         return (
         <Sheet
           wide
+          band={config.sheetBand}
           title={
             editing === "new"
-              ? (lang !== "en") ? t("New record in {section}", { section: t(config.title) }) : t("New {thing}", {
-                  thing: t(config.title.replace(/s$/, "")),
+              ? (lang !== "en") ? t("New record in {section}", { section: t(title) }) : t("New {thing}", {
+                  thing: t(recordName ?? title.replace(/s$/, "")),
                 })
               : String(editing.name)
           }
