@@ -60,6 +60,7 @@ import {
   type PropertyRow,
 } from "./lib/api"
 import { useAuth } from "./lib/auth"
+import { deskCountsOf, type DeskTab, type DeskView } from "./lib/deskList"
 import { subscribeRealtime } from "./lib/realtime"
 import { getTheme, setTheme } from "./lib/theme"
 import { setLang } from "./lib/dir"
@@ -143,8 +144,9 @@ export interface BookingInitial {
   enquiry?: string
 }
 
-/** How many guests each Front desk list holds, by its ?tab=. */
-export type DeskCounts = Record<"arrivals" | "in-house" | "departures", number>
+/** How many guests each Front desk list and saved view holds, by the query
+ *  its menu link carries. */
+export type DeskCounts = Record<DeskTab | `arrivals&view=${DeskView}`, number>
 
 export interface ShellContext {
   refreshKey: number
@@ -157,6 +159,10 @@ export interface ShellContext {
   mode: PropertyMode
   /** Show a booking in the right-hand Details panel. */
   openDetails: (reservation: string) => void
+  /** Close that panel. */
+  closeDetails: () => void
+  /** Something changed: every screen and the panel read again. */
+  refresh: () => void
   /** The desk list open now tells the side menu how many it holds. */
   showDeskCounts: (counts: DeskCounts) => void
   /** The side menu is folded away, so a page keeps its own way around. */
@@ -973,9 +979,7 @@ export default function AppShell() {
     if (!wantCounts) return
     let live = true
     getSnapshot()
-      .then((s) => live && setDeskCounts({
-        arrivals: s.arrivals.length, "in-house": s.in_house.length, departures: s.departures.length,
-      }))
+      .then((s) => live && setDeskCounts(deskCountsOf(s.arrivals, s.in_house, s.departures)))
       .catch(() => live && setDeskCounts(null))
     return () => {
       live = false
@@ -995,6 +999,8 @@ export default function AppShell() {
       if (canBook) setBooking(initial)
     },
     openDetails,
+    closeDetails: closePanel,
+    refresh: () => setRefreshKey((k) => k + 1),
     showDeskCounts: setDeskCounts,
     menuCollapsed,
     detailsFor: showPanel && !onAgentTab ? detailsFor : null,
@@ -1478,7 +1484,8 @@ export default function AppShell() {
               <Suspense fallback={null}>
                 {detailsFor && !onAgentTab ? (
                   <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
-                    <StayDetails name={detailsFor} refreshKey={refreshKey} rental={rental} />
+                    <StayDetails name={detailsFor} refreshKey={refreshKey} rental={rental} canHandle={canBook}
+                      onChanged={shell.refresh} />
                   </div>
                 ) : null}
                 {canAgent && (onAgentTab || chatUsed) ? (

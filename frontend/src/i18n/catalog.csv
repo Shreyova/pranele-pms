@@ -1424,6 +1424,39 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+Booked: {source},Booked: {source},تم الحجز: {source},Reservado: {source},Reservado: {source},已预订：{source},,source,translated
+Check-in link sent,Check-in link sent,أُرسل رابط تسجيل الوصول,Enlace de check-in enviado,Link de check-in enviado,已发送入住链接,,,translated
+Pre-check-in form submitted,Pre-check-in form submitted,أُرسل نموذج ما قبل الوصول,Formulario de pre-check-in enviado,Formulário de pré-check-in enviado,已提交预先登记表,,,translated
+ID checked at the desk,ID checked at the desk,تم التحقق من الهوية في الاستقبال,Documento verificado en recepción,Documento verificado na receção,前台已核对证件,,,translated
+{amount} paid by {mode},{amount} paid by {mode},دُفع {amount} عبر {mode},{amount} pagado con {mode},{amount} pago por {mode},已通过{mode}支付 {amount},,amount mode,translated
+{amount} refunded by {mode},{amount} refunded by {mode},أُعيد {amount} عبر {mode},{amount} reembolsado por {mode},{amount} reembolsado por {mode},已通过{mode}退款 {amount},,amount mode,translated
+Arrives today about {time},Arrives today about {time},يصل اليوم حوالي {time},Llega hoy hacia las {time},Chega hoje por volta das {time},今天约 {time} 抵达,,time,translated
+Arrives today,Arrives today,يصل اليوم,Llega hoy,Chega hoje,今天抵达,,,translated
+Was due {date},Was due {date},كان متوقعًا في {date},Debía llegar el {date},Devia ter chegado em {date},应于 {date} 抵达,,date,translated
+Arrives {date},Arrives {date},يصل في {date},Llega el {date},Chega em {date},{date} 抵达,,date,translated
+Leaves today by {time},Leaves today by {time},يغادر اليوم قبل {time},Sale hoy antes de las {time},Sai hoje até às {time},今天 {time} 前离店,,time,translated
+Should have left {date},Should have left {date},كان يجب أن يغادر في {date},Debía salir el {date},Devia ter saído em {date},应于 {date} 离店,,date,translated
+In {room} until {date},In {room} until {date},في {room} حتى {date},En {room} hasta el {date},Em {room} até {date},入住 {room} 至 {date},,room date,translated
+Pre-check-in done,Pre-check-in done,اكتمل ما قبل الوصول,Pre-check-in hecho,Pré-check-in feito,已完成预先登记,,,translated
+Take payment,Take payment,استلام دفعة,Cobrar,Receber pagamento,收款,,,translated
+{room} is being cleaned,{room} is being cleaned,{room} قيد التنظيف,{room} se está limpiando,{room} está em limpeza,{room} 正在清洁,,room,translated
+{room} is out of order,{room} is out of order,{room} خارج الخدمة,{room} está fuera de servicio,{room} está fora de serviço,{room} 停用,,room,translated
+{room} is dirty,{room} is dirty,{room} غير نظيفة,{room} está sucia,{room} está por limpar,{room} 未清洁,,room,translated
+due {time},due {time},الموعد {time},para {time},até {time},截止 {time},,time,translated
+List,List,قائمة,Lista,Lista,列表,,,translated
+Cards,Cards,بطاقات,Tarjetas,Cartões,卡片,,,translated
+Filter ({n}),Filter ({n}),تصفية ({n}),Filtro ({n}),Filtro ({n}),筛选（{n}）,,n,translated
+Nothing to filter by on this list.,Nothing to filter by on this list.,لا يوجد ما يمكن تصفيته في هذه القائمة.,No hay nada que filtrar en esta lista.,Nada para filtrar nesta lista.,此列表没有可筛选的内容。,,,translated
+Clear filters,Clear filters,مسح عوامل التصفية,Quitar filtros,Limpar filtros,清除筛选,,,translated
+Display,Display,العرض,Vista,Visualização,显示,,,translated
+No guests match these filters.,No guests match these filters.,لا يوجد نزلاء يطابقون عوامل التصفية.,Ningún huésped coincide con estos filtros.,Nenhum hóspede corresponde a estes filtros.,没有符合筛选条件的客人。,,,translated
+No VIP arrivals on this day.,No VIP arrivals on this day.,لا يوجد وصول لكبار الشخصيات في هذا اليوم.,No hay llegadas VIP este día.,Sem chegadas VIP neste dia.,当天没有 VIP 抵达。,,,translated
+No late arrivals on this day.,No late arrivals on this day.,لا يوجد وصول متأخر في هذا اليوم.,No hay llegadas tardías este día.,Sem chegadas tardias neste dia.,当天没有晚到的客人。,,,translated
+Booking type,Booking type,نوع الحجز,Tipo de reserva,Tipo de reserva,预订类型,,,translated
+VIP arrivals,VIP arrivals,وصول كبار الشخصيات,Llegadas VIP,Chegadas VIP,VIP 抵达,,,translated
+Late arrivals,Late arrivals,الوصول المتأخر,Llegadas tardías,Chegadas tardias,晚到客人,,,translated
+Saved views,Saved views,العروض المحفوظة,Vistas guardadas,Vistas guardadas,已保存的视图,,,translated
+Individual,Individual,فردي,Individual,Individual,个人,,,translated
 {guest} should have left on {date},{guest} should have left on {date},كان يجب أن يغادر {guest} في {date},{guest} debía salir el {date},{guest} devia ter saído em {date},{guest} 应于 {date} 离店,,guest date,translated
 Nothing needs you right now.,Nothing needs you right now.,لا شيء يحتاج إليك الآن.,Nada requiere su atención ahora.,Nada precisa de si neste momento.,目前没有需要您处理的事项。,,,translated
 {guest} asks to book,{guest} asks to book,{guest} يطلب الحجز,{guest} pide una reserva,{guest} pede uma reserva,{guest} 申请预订,,guest,translated
