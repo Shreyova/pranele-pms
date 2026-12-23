@@ -57,6 +57,7 @@ import {
   Shirt,
   Smartphone,
   Sparkles,
+  Star,
   Store,
   Tags,
   Ticket,
@@ -353,6 +354,9 @@ export const APPS: AppDef[] = [
       // front-desk entry, and a Finance-only user gets no Front Desk.
       { to: "/end-of-day", label: "Daily close", icon: MoonStar, group: "Close the day", app: "front-desk",
         keywords: EOD_KEYWORDS },
+      // two fixed views of Arrivals (lib/deskList)
+      { to: "/in-house?tab=arrivals&view=vip", label: "VIP arrivals", icon: Star, group: "Saved views" },
+      { to: "/in-house?tab=arrivals&view=late", label: "Late arrivals", icon: Clock, group: "Saved views" },
     ],
     // the night audit's wizard and pack stay in Front Desk or Finance,
     // whichever you came from (both list Night Audit)
@@ -784,14 +788,15 @@ export function appForPath(pathname: string, among: AppDef[] = APPS, keep?: stri
 }
 
 /** The menu item a path shows, within one module: exact route first (the
- *  one whose query matches, else the first), then the longest item route
+ *  one whose query matches, the fuller query winning, else the first), then the longest item route
  *  the path sits under (a folio under Bills). */
 export function itemForPath(pathname: string, app: AppDef | undefined, search = ""): AppNavItem | undefined {
   if (!app) return undefined
   const items = app.items.filter((i) => i.to)
   const exact = items.filter((i) => pathOf(i.to!) === pathname)
   if (exact.length)
-    return exact.find((i) => i.to!.includes("?") && queryMet(i.to!, search)) ??
+    return exact.filter((i) => i.to!.includes("?") && queryMet(i.to!, search))
+      .sort((a, b) => b.to!.length - a.to!.length)[0] ??
       exact.find((i) => !i.to!.includes("?")) ?? exact[0]
   let best: AppNavItem | undefined
   for (const i of items) {

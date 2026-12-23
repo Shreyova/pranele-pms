@@ -64,7 +64,7 @@ const DESK = ["Arrivals", "Who's in", "Departures", "Room plan", "Calendar"]
 const hotel = layout("hotel", PLAIN)
 assert.deepEqual(names(hotel),
   ["Today", "Front desk", "Bookings", "Guests", "Rooms", "Revenue", "Money", "Reports", "Settings"])
-assert.deepEqual(listed(hotel, "front-desk"), [...DESK, "Daily close"])
+assert.deepEqual(listed(hotel, "front-desk"), [...DESK, "Daily close", "VIP arrivals", "Late arrivals"])
 assert.deepEqual(listed(hotel, "bookings"), ["All bookings", "Enquiries", "Group bookings"])
 assert.deepEqual(listed(hotel, "guests"), ["All guests", "Guest requests", "Messages"])
 assert.deepEqual(listed(hotel, "rooms"), ["Room board", "Housekeeping board", "Cleaning tasks", "Laundry"])
@@ -95,7 +95,8 @@ for (const [laid, to, module] of [[hotel, "/lost-found", "rooms"], [hotel, "/cas
 }
 
 // 4. more than one entry on one page: the address picks the entry
-for (const [search, want] of [["", "Arrivals"], ["?tab=in-house", "Who's in"], ["?tab=departures&date=2026-12-24", "Departures"]])
+for (const [search, want] of [["", "Arrivals"], ["?tab=in-house", "Who's in"], ["?tab=departures&date=2026-12-24", "Departures"],
+  ["?tab=arrivals", "Arrivals"], ["?tab=arrivals&view=vip", "VIP arrivals"], ["?date=2026-12-24&view=late&tab=arrivals", "Late arrivals"]])
   assert.equal(itemForPath("/in-house", appForPath("/in-house", hotel, undefined, search), search)?.label, want)
 for (const keep of [undefined, "home", "rooms"]) {
   assert.equal(appForPath("/housekeeping", hotel, keep, "?mine=1").id, "home", "my tasks open in Today")

@@ -445,6 +445,11 @@ export interface ReservationRow {
   group_booking: string | null
   late_arrival: 0 | 1
   vip: 0 | 1
+  room_type_name: string
+  booking_type: string | null
+  /** "HH:MM", or null when none was set */
+  planned_check_out_time: string | null
+  actual_check_in: string | null
   paid_total: number
   balance_due: number
 }
@@ -2017,6 +2022,13 @@ export const setHousekeepingStatus = (room: string, status: string) =>
 export const hkUpdateTask = (task: string, status: "In Progress" | "Done" | "Verified") =>
   call("kamra.api.hk_update_task", { task, status })
 
+export interface StayEvent {
+  kind: "booked" | "link_sent" | "precheckin" | "id_verified" | "checked_in" | "checked_out" | "payment" | "refund"
+  at: string
+  source?: string | null
+  amount?: number
+  mode?: string
+}
 export interface ReservationDetail {
   name: string
   /** set when the stay is one room of a group booking */
@@ -2054,6 +2066,10 @@ export interface ReservationDetail {
   /** Set when an early check-out shortened the stay */
   booked_check_out_date?: string | null
   early_departure_reason?: string | null
+  /** The room, when it is not ready for the guest (kamra.stay_details). */
+  room_state: { status: string; cleaning: boolean; assignee: string | null; due_by: string | null } | null
+  /** What has happened on this booking, newest first. */
+  activity: StayEvent[]
   /** Room rate confirmed per night at booking - what the folio bills. */
   night_rates?: { date: string; rate: number; demand_premium_pct: number }[]
   precheckin_status: string | null
@@ -2086,6 +2102,9 @@ export interface ReservationDetail {
     email: string | null
     vip: 0 | 1
     blacklisted: 0 | 1
+    id_type: string | null
+    /** the last four digits only */
+    id_number: string | null
     stays: number
     last_stay: string | null
   } | null

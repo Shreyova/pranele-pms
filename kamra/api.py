@@ -5806,6 +5806,7 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 		"precheckin_token", "booked_by_name", "booked_by_phone",
 		"booker_relation", "contact_preference", "company",
 		"guest", "group_booking", "late_arrival", "planned_check_in_time",
+		"planned_check_out_time", "booking_type", "actual_check_in",
 	]
 
 	arrivals = frappe.get_all(
@@ -5826,13 +5827,20 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 	money = _stay_balances([r.name for r in all_rows])
 	link = _sends_precheckin_link()
 	vips = set(frappe.get_all(
-		"Guest", filters={"name": ("in", list({r.guest for r in all_rows if r.guest})), "vip": 1},
+		"Guest", filters={"name": ("in", list({r.guest for r in all_rows if r.guest}))},
+		or_filters={"vip": 1, "guest_category": "VIP"},
 		pluck="name")) if all_rows else set()
+	type_names = dict(frappe.get_all(
+		"Room Type", filters={"name": ("in", list({r.room_type for r in all_rows if r.room_type}))},
+		fields=["name", "room_type_name"], as_list=True)) if all_rows else {}
 	for r in all_rows:
 		r["vip"] = 1 if r.pop("guest", None) in vips else 0
 		# a day-use slot has a start; other guests may have told us a time
 		planned = r.pop("planned_check_in_time", None)
 		r["eta"] = r.eta or hhmm(planned)
+		r["planned_check_out_time"] = hhmm(r.planned_check_out_time)
+		r["actual_check_in"] = _dt(r.actual_check_in)
+		r["room_type_name"] = type_names.get(r.room_type) or r.room_type
 		if not link:
 			r["precheckin_token"] = None
 		m = money.get(r.name) or {}
@@ -6033,6 +6041,7 @@ def reservation_detail(reservation: str):
 	booker and the actions currently available. Powers the reservation drawer."""
 	from kamra.business_date import get_business_date
 	from kamra.kamra.doctype.reservation.reservation import uses_member_rooms
+	from kamra.stay_details import activity, room_state
 	res = frappe.get_doc("Reservation", reservation)
 
 	# guest identity + stay history
@@ -6040,10 +6049,16 @@ def reservation_detail(reservation: str):
 	if res.guest:
 		g = frappe.db.get_value(
 			"Guest", res.guest,
-			["name", "full_name", "phone", "email", "vip", "blacklisted"],
+			["name", "full_name", "phone", "email", "vip", "blacklisted",
+			 "guest_category", "id_type", "id_number"],
 			as_dict=True,
 		)
 		if g:
+			category = g.pop("guest_category")
+			g["vip"] = 1 if g.vip or category == "VIP" else 0
+			# enough to match the card in the guest's hand, never the number,
+			# and only for who handles bookings
+			g["id_number"] = _mask_id(g.id_number) if _sends_precheckin_link() else None
 			g["stays"] = frappe.db.count("Reservation", {
 				"guest": res.guest, "status": ("in", ["Checked In", "Checked Out"])})
 			g["last_stay"] = frappe.db.get_value(
@@ -6131,6 +6146,9 @@ def reservation_detail(reservation: str):
 		              for o in (res.get("occupants") or [])],
 		"booked_check_out_date": str(res.get("booked_check_out_date") or "") or None,
 		"early_departure_reason": res.get("early_departure_reason"),
+		# the room, when it is not ready for the guest
+		"room_state": room_state(res.room) if res.status in ("Confirmed", "Checked In") else None,
+		"activity": activity(res),
 		# the nightly rates confirmed at booking - what the folio bills
 		"night_rates": [
 			{"date": str(n.stay_date), "rate": float(n.rate or 0),

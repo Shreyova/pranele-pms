@@ -37,6 +37,8 @@ export default function DepositPanel(props: {
   reservation: string
   deposit: DepositState
   guestPhone?: string | null
+  /** What the stay still owes: the amount offered when no deposit is due. */
+  balance?: number
   onChanged: (d: DepositState) => void
 }) {
   const { t } = useT()
@@ -62,7 +64,7 @@ export default function DepositPanel(props: {
   function open(m: "record" | "link") {
     setMode(m)
     setError(null)
-    setAmount(String(deposit.due || ""))
+    setAmount(String(deposit.due || props.balance || ""))
   }
 
   async function record() {
