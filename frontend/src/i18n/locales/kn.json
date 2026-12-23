@@ -1139,6 +1139,8 @@
   "Booking request - waiting for your answer": "ಬುಕಿಂಗ್ ವಿನಂತಿ - ನಿಮ್ಮ ಉತ್ತರಕ್ಕೆ ಕಾಯುತ್ತಿದೆ",
   "Booking requests": "ಬುಕಿಂಗ್ ವಿನಂತಿಗಳು",
   "Needs you now": "ಈಗ ನಿಮ್ಮ ಗಮನ ಬೇಕು",
+  "No audits yet.": "ಇನ್ನೂ ಯಾವುದೇ ಆಡಿಟ್ ಇಲ್ಲ.",
+  "Open your till, reconcile cash and close the session under Money \u2192 My till. Collections live there now.": "ಹಣ → ನನ್ನ ಟಿಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಟಿಲ್ ತೆರೆಯಿರಿ, ನಗದು ತಾಳೆ ಮಾಡಿ ಮತ್ತು ಸೆಷನ್ ಮುಚ್ಚಿರಿ. ಸಂಗ್ರಹಗಳು ಈಗ ಅಲ್ಲಿವೆ.",
   "Marked as VIP: {n}": "VIP ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ: {n}",
   "VIP removed: {n}": "VIP ತೆಗೆದುಹಾಕಲಾಗಿದೆ: {n}",
   "No guests match \u201c{q}\u201d": "“{q}” ಗೆ ಹೊಂದುವ ಅತಿಥಿಗಳಿಲ್ಲ",

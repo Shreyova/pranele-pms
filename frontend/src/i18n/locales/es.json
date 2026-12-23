@@ -1049,6 +1049,8 @@
   "Booking request - waiting for your answer": "Solicitud de reserva pendiente de su respuesta",
   "Booking requests": "Solicitudes de reserva",
   "Needs you now": "Necesita su atención",
+  "No audits yet.": "Aún no hay auditorías.",
+  "Open your till, reconcile cash and close the session under Money \u2192 My till. Collections live there now.": "Abra su caja, concilie el efectivo y cierre la sesión en Resumen de pagos → Mi caja. Los cobros se consultan en esa sección.",
   "Marked as VIP: {n}": "Marcados como VIP: {n}",
   "VIP removed: {n}": "VIP quitado: {n}",
   "No guests match \u201c{q}\u201d": "Ningún huésped coincide con “{q}”",

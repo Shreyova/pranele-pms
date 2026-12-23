@@ -1424,6 +1424,8 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+No audits yet.,No audits yet.,لا توجد عمليات تدقيق بعد.,Aún no hay auditorías.,Ainda não há auditorias.,暂无夜审记录。,,,translated
+"Open your till, reconcile cash and close the session under Money → My till. Collections live there now.","Open your till, reconcile cash and close the session under Money → My till. Collections live there now.",افتح صندوقك، طابق النقد وأغلق الجلسة تحت المبالغ ← صندوقي. التحصيلات هناك الآن.,"Abra su caja, concilie el efectivo y cierre la sesión en Resumen de pagos → Mi caja. Los cobros se consultan en esa sección.","Abra seu caixa, confira os valores e feche a sessão em Dinheiro → Meu caixa. Os recebimentos ficam disponíveis lá.",请在资金 → 当班收银中打开钱箱、核对现金并关闭班次。收款现已移至该处。,,,translated
 Marked as VIP: {n},Marked as VIP: {n},تم وضع علامة VIP: {n},Marcados como VIP: {n},Marcados como VIP: {n},已标记为 VIP：{n},,n,translated
 VIP removed: {n},VIP removed: {n},أزيلت علامة VIP: {n},VIP quitado: {n},VIP removido: {n},已取消 VIP：{n},,n,translated
 No guests match “{q}”,No guests match “{q}”,لا يوجد نزلاء يطابقون “{q}”,Ningún huésped coincide con “{q}”,Nenhum hóspede corresponde a “{q}”,没有与“{q}”匹配的客人,,q,translated

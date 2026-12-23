@@ -1249,6 +1249,8 @@
   "Booking request - waiting for your answer": "预订申请 - 等待你回复",
   "Booking requests": "预订申请",
   "Needs you now": "需要您处理",
+  "No audits yet.": "暂无夜审记录。",
+  "Open your till, reconcile cash and close the session under Money \u2192 My till. Collections live there now.": "请在资金 → 当班收银中打开钱箱、核对现金并关闭班次。收款现已移至该处。",
   "Marked as VIP: {n}": "已标记为 VIP：{n}",
   "VIP removed: {n}": "已取消 VIP：{n}",
   "No guests match \u201c{q}\u201d": "没有与“{q}”匹配的客人",
