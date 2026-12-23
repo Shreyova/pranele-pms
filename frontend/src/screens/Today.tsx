@@ -811,7 +811,7 @@ export default function Today() {
                     {t("Extend stay")}
                   </button>
                   <button role="menuitem" className={cn(item, "text-zinc-700")} onClick={() => openRoom("billing")}>
-                    {t("Folio and billing")}
+                    {t("Bill and payments")}
                   </button>
                   <button role="menuitem" className={cn(item, "text-zinc-700")} onClick={() => openRoom("requests")}>
                     {t("Guest requests")}
@@ -876,7 +876,7 @@ export default function Today() {
   const moneyTiles: { label: string; value: string; to: string; tone?: string }[] = [
     { label: t("Collected today"), value: `${cur()}${inr0(Number(kpi?.collections_today ?? 0))}`, to: "/cashier/board" },
     { label: t("Outstanding"), value: `${cur()}${inr0(outstanding)}`, to: "/ledgers", tone: outstanding ? "text-amber-700" : undefined },
-    { label: t("Open folios"), value: String(kpi?.finance?.open_folios ?? 0), to: "/billing" },
+    { label: t("Open bills"), value: String(kpi?.finance?.open_folios ?? 0), to: "/billing" },
     { label: t("ADR, month to date"), value: `${cur()}${inr0(Number(kpi?.statistics?.adr ?? 0))}`, to: "/dashboard" },
     { label: t("RevPAR, month to date"), value: `${cur()}${inr0(Number(kpi?.statistics?.revpar ?? 0))}`, to: "/dashboard" },
     { label: t("Occupancy, month to date"), value: `${kpi?.statistics?.mtd_occupancy_pct ?? 0}%`, to: "/reports/flash" },
@@ -931,7 +931,7 @@ export default function Today() {
             icon={<LogOut className="size-4" />}
             label={t("Leaving today")}
             value={departuresN + gone}
-            sub={departuresN ? t("{n} still in the room", { n: departuresN }) : gone ? t("{n} already left", { n: gone }) : ""}
+            sub={departuresN ? t(mode === "rental" ? "{n} still in the unit" : "{n} still in the room", { n: departuresN }) : gone ? t("{n} already left", { n: gone }) : ""}
             chip={overdue ? t("{n} should have left already", { n: overdue }) : ""}
             to="/in-house?tab=departures"
           />

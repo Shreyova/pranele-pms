@@ -430,6 +430,7 @@ def _access_instructions(property: str) -> str:
 
 
 def build_context(res, room_override: str | None = None) -> dict:
+	from kamra.api import enabled_modules
 	guest = frappe.get_doc("Guest", res.guest) if res.guest else None
 	billing = _billing(res)
 	room = _room(res)
@@ -455,6 +456,7 @@ def build_context(res, room_override: str | None = None) -> dict:
 			"allowed": bool(cint(res.get("room_charges_allowed")
 			                     if res.get("room_charges_allowed") is not None else 1)),
 			"recommend_block": payer == "OTA prepaid" and held <= 0.009,
+			"outlets": "fnb" in enabled_modules(res.property),
 		},
 		"_guest": guest,
 	}

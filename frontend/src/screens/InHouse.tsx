@@ -307,8 +307,8 @@ export default function InHouse() {
         <Button
           variant="ghost"
           className="px-2 py-1 text-xs"
-          title={t("Open folio")}
-          aria-label={t("Open folio")}
+          title={t("action|Open bill")}
+          aria-label={t("action|Open bill")}
           onClick={() => void openFolio(row.name)}
         >
           <Receipt className="size-3.5" aria-hidden />

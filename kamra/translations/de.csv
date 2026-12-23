@@ -1060,7 +1060,7 @@ late checkout,später Check-out
 "The guest checked in online. Review what they sent, then confirm.","Der Gast hat online eingecheckt. Das Eingesendete prüfen, dann bestätigen."
 Ask for the guest's name and a government ID.,Nach dem Namen des Gastes und einem amtlichen Ausweis fragen.
 No fixed deposit %: take an advance amount the guest agrees.,Kein fester Anzahlungs-%: einen mit dem Gast vereinbarten Anzahlungsbetrag erheben.
-"Review {0} open folio(s). Total charges {1}, paid {2}.","{0} offene(s) Gästekonto/-konten prüfen. Gesamtposten {1}, gezahlt {2}."
+"Review {0} open bill(s). Total charges {1}, paid {2}.","{0} offene(s) Gästekonto/-konten prüfen. Gesamtposten {1}, gezahlt {2}."
 No restaurant or minibar charges on this stay.,Keine Restaurant- oder Minibar-Posten bei diesem Aufenthalt.
 IDs are on file. Check them against the guest at the desk.,Ausweise liegen vor. An der Rezeption mit dem Gast abgleichen.
 Confirm guest name and arrival before cancelling.,Vor dem Stornieren Name und Anreise des Gastes bestätigen.
@@ -1072,7 +1072,7 @@ Cancelling {0} · arrival {1}.,Stornierung von {0} · Anreise {1}.
 Confirm tonight's rate and meal plan before collecting.,Vor dem Einziehen den Preis und den Verpflegungsplan für heute Nacht bestätigen.
 Standard {0} · agreed {1} for {2}.,Standard {0} · vereinbart {1} für {2}.
 Confirm {0} in restaurant / minibar charges with the guest.,{0} an Restaurant- / Minibar-Posten mit dem Gast bestätigen.
-No discount or voucher lines on the folio.,Keine Rabatt- oder Gutscheinzeilen auf dem Gästekonto.
+No discount or voucher lines on the bill.,Keine Rabatt- oder Gutscheinzeilen auf dem Gästekonto.
 ID still needed for: {0}.,Ausweis noch erforderlich für: {0}.
 {0}. Still to pay: {1}.,{0}. Noch zu zahlen: {1}.
 "Pick a clean, empty room of the booked type.","Eine saubere, leere Einheit des gebuchten Typs wählen."

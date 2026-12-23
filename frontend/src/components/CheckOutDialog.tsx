@@ -312,7 +312,7 @@ function Problems(props: { items: Blocker[]; folioLink?: (f: string) => string }
                 {" "}
                 <a href={props.folioLink(b.folio)} target="_blank" rel="noreferrer"
                   className="font-medium underline">
-                  {t("Open folio")}
+                  {t("action|Open bill")}
                 </a>
               </>
             ) : null}
@@ -896,11 +896,11 @@ export default function CheckOutDialog(props: {
                     || Math.abs(ctx.bill_split.at_checkout - ctx.bill_split.on_folio_now) > EPS) && (
                     <Fold title={t("Why this total")}>
                       <p className="mb-2 text-sm text-zinc-700">
-                        {t("Folio View shows what is posted today. Check-out uses the full stay once remaining nights are posted.")}
+                        {t("The bill page shows what is posted today. Check-out uses the full stay once remaining nights are posted.")}
                       </p>
                       <dl className="space-y-1.5 text-sm">
                         <div className="flex justify-between gap-3">
-                          <dt className="text-zinc-600">{t("Already on the folio")}</dt>
+                          <dt className="text-zinc-600">{t("Already on the bill")}</dt>
                           <dd className="font-medium tabular-nums">{fmt(ctx.bill_split.on_folio_now)}</dd>
                         </div>
                         {ctx.bill_split.will_post > EPS && (
@@ -925,7 +925,7 @@ export default function CheckOutDialog(props: {
                         {ctx.bill_split.pending_not_on_folio > EPS && (
                           <div className="flex justify-between gap-3 text-rose-800">
                             <dt>
-                              {t("Restaurant / laundry not on folio yet")}
+                              {t("Restaurant / laundry not on bill yet")}
                               <span className="ms-1 text-xs font-normal">
                                 ({rental ? t("post to the unit or settle separately") : t("post to room or settle separately")})
                               </span>
@@ -1059,7 +1059,7 @@ export default function CheckOutDialog(props: {
                             </ul>
                           ) : (
                             <p className="text-xs text-zinc-500">
-                              {t("No charge-type rules on this company - check the Company folio before collecting.")}
+                              {t("No charge-type rules on this company - check the Company bill before collecting.")}
                             </p>
                           )}
                         </div>
@@ -1116,7 +1116,7 @@ export default function CheckOutDialog(props: {
                         </div>
                       ) : (
                         <p className="mt-2 text-sm text-rose-700">
-                          {t("The guest folio is closed, so a charge can't be added here. Open the folio.")}
+                          {t("The guest bill is closed, so a charge can't be added here. Open the bill.")}
                         </p>
                       ))}
                     </Section>
@@ -1178,7 +1178,7 @@ export default function CheckOutDialog(props: {
                     {ctx.folios.map((f) => (
                       <li key={f.folio} className="flex flex-wrap items-center justify-between gap-2">
                         <span>
-                          {t("{type} folio", { type: t(f.folio_type) })}
+                          {t("{type} bill", { type: t(f.folio_type) })}
                           {f.not_open_yet ? "" : ` · ${f.folio}`}
                           {f.invoice_number ? ` · ${f.invoice_number}` : ""}
                           {" · "}
@@ -1196,7 +1196,7 @@ export default function CheckOutDialog(props: {
                         {!f.not_open_yet && (
                           <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
                             className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
-                            {t("Open folio")}
+                            {t("action|Open bill")}
                             <ExternalLink className="size-3" aria-hidden />
                           </a>
                         )}
@@ -1217,7 +1217,7 @@ export default function CheckOutDialog(props: {
                           <ul className="space-y-1 text-sm text-sky-900">
                             {ctx.city_ledger.map((c) => (
                               <li key={c.folio} className="flex flex-wrap justify-between gap-2">
-                                <span>{t("{type} folio", { type: t(c.folio_type ?? "Company") })}{ctx.folios.some((f) => f.folio === c.folio && f.not_open_yet) ? "" : ` · ${c.folio}`} → {c.company_name}</span>
+                                <span>{t("{type} bill", { type: t(c.folio_type ?? "Company") })}{ctx.folios.some((f) => f.folio === c.folio && f.not_open_yet) ? "" : ` · ${c.folio}`} → {c.company_name}</span>
                                 <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
                               </li>
                             ))}
@@ -1292,7 +1292,7 @@ export default function CheckOutDialog(props: {
                             {" "}
                             <a href={folioLink(groupBill.folios[0])} target="_blank" rel="noreferrer"
                               className="font-medium underline">
-                              {t("Open folio")}
+                              {t("action|Open bill")}
                             </a>
                           </>
                         )}
@@ -1322,7 +1322,7 @@ export default function CheckOutDialog(props: {
                       <ul className="mb-3 space-y-1 text-sm text-zinc-700">
                         {ctx.collect.map((c) => (
                           <li key={c.folio} className="flex justify-between gap-2">
-                            <span>{t("{type} folio", { type: t(c.folio_type) })}{c.not_open_yet ? "" : ` · ${c.folio}`}</span>
+                            <span>{t("{type} bill", { type: t(c.folio_type) })}{c.not_open_yet ? "" : ` · ${c.folio}`}</span>
                             <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
                           </li>
                         ))}
@@ -1456,11 +1456,11 @@ export default function CheckOutDialog(props: {
                   )}
 
                   <p className="text-xs text-zinc-500">
-                    {t("Anything unusual (a split, an allowance, a correction)? Open the folio, then come back here.")}{" "}
+                    {t("Anything unusual (a split, an allowance, a correction)? Open the bill, then come back here.")}{" "}
                     {ctx.folios[0] && (
                       <a href={folioLink(ctx.folios[0].folio)} target="_blank" rel="noreferrer"
                         className="font-medium text-brand-700 hover:underline">
-                        {t("Open folio")}
+                        {t("action|Open bill")}
                       </a>
                     )}
                   </p>
@@ -1535,7 +1535,7 @@ export default function CheckOutDialog(props: {
                       {own.map((f) => (
                         <li key={f.folio} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
                           <span>
-                            {t("{type} folio", { type: t(f.folio_type) })} · {f.folio}
+                            {t("{type} bill", { type: t(f.folio_type) })} · {f.folio}
                             {f.invoice_number ? (
                               <span className="ms-2 font-medium text-emerald-700">{f.invoice_number}</span>
                             ) : null}
@@ -1554,7 +1554,7 @@ export default function CheckOutDialog(props: {
                           ) : Math.abs(f.balance) > EPS ? (
                             <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
                               className="text-xs font-medium text-rose-700 underline">
-                              {t("Has a balance of {amount}: open the folio", { amount: fmt(f.balance) })}
+                              {t("Has a balance of {amount}: open the bill", { amount: fmt(f.balance) })}
                             </a>
                           ) : (
                             <Button variant="outline" disabled={busy || !ctx.till.open} onClick={() => void invoice([f.folio])}>

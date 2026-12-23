@@ -980,7 +980,7 @@ No ZATCA record for {0}.,{0} 没有 ZATCA 记录。
 No audit pack was saved for this run. Rebuild it to print the night's reports.,本次运行未保存夜审报表包。请重新生成以打印当夜报表。
 No checked-in guest in that room.,该客房没有已入住的宾客。
 No deposit is due - enter the amount to request.,暂无应收押金——请输入拟收取金额。
-No discount or voucher lines on the folio.,客账上没有折扣或优惠券行项。
+No discount or voucher lines on the bill.,客账上没有折扣或优惠券行项。
 No event order yet and the function is in {0} days.,尚无宴会执行单，而活动将在 {0} 天后举行。
 No fixed deposit %: take an advance amount the guest agrees.,无固定押金比例：请收取宾客同意的预付金额。
 No guaranteed pax - the kitchen can't order.,未确定保底人数——厨房无法备料。
@@ -1389,7 +1389,7 @@ Revenue Group,收入分组
 Reversal Of,冲正对象
 Reverses,冲正
 Reverses Line,冲正行项
-"Review {0} open folio(s). Total charges {1}, paid {2}.",请核对 {0} 个未结客账。费用合计 {1}，已收 {2}。
+"Review {0} open bill(s). Total charges {1}, paid {2}.",请核对 {0} 个未结客账。费用合计 {1}，已收 {2}。
 "Reviewed, no change",已复核，无变更
 Revised By,修订人
 Revised On,修订日期

@@ -376,7 +376,7 @@ export default function ReservationDetail({
               to={`/billing/${encodeURIComponent(d.folio_name)}`}
               onClick={onClose}
               className="text-xs font-medium text-brand-700 hover:underline"
-            >{translate("Open folio →")}</Link>
+            >{translate("action|Open bill →")}</Link>
           ) : undefined
         }
       >
@@ -406,15 +406,15 @@ export default function ReservationDetail({
           </div>
         </div>
         {Number(money.refund_due ?? 0) > 0 && (
-          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{translate("Refund due: ")}<span className="font-semibold">{inr(money.refund_due ?? 0)}</span>{" "}{translate("- the advance taken at booking, with no folio or fee against it.")}</div>
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{translate("Refund due: ")}<span className="font-semibold">{inr(money.refund_due ?? 0)}</span>{" "}{translate("- the advance taken at booking, with no bill or fee against it.")}</div>
         )}
         <p className="mt-2 text-xs text-zinc-400">
           {money.source === "folio"
-            ? translate("Live from the guest folio.")
+            ? translate("Live from the guest bill.")
             : money.source === "none"
               ? translate("The booking ended without a stay - nothing is owed.")
               : money.has_folio
-                ? translate("Booking total; deposits sit on the guest folio and count at check-in.")
+                ? translate("Booking total; deposits sit on the guest bill and count at check-in.")
                 : money.paid > 0
                   ? translate("Advance taken at booking; the rest is due at check-in.")
                   : translate("No payment yet - take a deposit below to secure the booking.")}

@@ -34,3 +34,9 @@ class CheckinSheetTest(AuditTestCase):
 		self.assertEqual(checkin_flow(self.res.name)["keys"]["access_instructions"], "")
 		frappe.db.set_value("Property", PROP_A, "property_kind", "Short Term Rental")
 		self.assertEqual(checkin_flow(self.res.name)["keys"]["access_instructions"], "Gate code 1234")
+
+	def test_says_whether_the_property_runs_outlets(self):
+		frappe.db.set_value("Property", PROP_A, "enabled_modules", "front-desk,housekeeping")
+		self.assertFalse(checkin_flow(self.res.name)["room_charges"]["outlets"])
+		frappe.db.set_value("Property", PROP_A, "enabled_modules", "")
+		self.assertTrue(checkin_flow(self.res.name)["room_charges"]["outlets"])

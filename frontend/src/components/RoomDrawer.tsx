@@ -151,7 +151,7 @@ export default function RoomDrawer(props: {
     ...(d?.stay && d.can.desk
       ? ([
           { id: "requests", label: t("Guest requests"), icon: <ConciergeBell className="size-4" /> },
-          { id: "billing", label: t("Folio and billing"), icon: <Receipt className="size-4" /> },
+          { id: "billing", label: t("Bill and payments"), icon: <Receipt className="size-4" /> },
         ] as const)
       : []),
     { id: "availability", label: t("Availability"), icon: <CalendarRange className="size-4" /> },
@@ -532,7 +532,7 @@ function NowTab({
                   <LogOut className="size-4" /> {t("Check out")}
                 </Button>
                 <Button variant="outline" className="min-h-11 px-4" onClick={() => onTab("billing")}>
-                  <Receipt className="size-4" /> {t("Folio and billing")}
+                  <Receipt className="size-4" /> {t("Bill and payments")}
                 </Button>
                 <Button variant="outline" className="min-h-11 px-4" onClick={() => onTab("requests")}>
                   <ConciergeBell className="size-4" /> {t("Guest requests")}

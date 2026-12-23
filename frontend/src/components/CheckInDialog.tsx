@@ -5,8 +5,10 @@ import {
   CircleCheck,
   KeyRound,
   Loader2,
+  MessageCircle,
   Printer,
   Star,
+  Wifi,
 } from "lucide-react"
 import { amendStayPreview, call, type RepricePreview } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -15,6 +17,7 @@ import { fmtMoney, sellsAlcohol } from "../lib/money"
 import { useT, t as translateUI, useUILanguage } from "../lib/i18n"
 import { pushDone } from "../lib/notifications"
 import { useRental } from "../lib/rental"
+import { isMaskedContact } from "../lib/phone"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
@@ -197,7 +200,7 @@ interface Flow {
     checkout_time: string
     configured: boolean
   }
-  room_charges: { allowed: boolean; recommend_block: boolean }
+  room_charges: { allowed: boolean; recommend_block: boolean; outlets: boolean }
   /** the operator's till: the deposit step takes money */
   till: TillState
   records: Record<string, { state: string; by: string; at: string; note?: string }>
@@ -236,6 +239,15 @@ const BUILT_IN: Record<string, { title: string; instruction: string }> = {
     instruction: translate("Show or print the registration card and have the guest sign it."),
   },
   keys: { title: translate("Keys"), instruction: translate("Make the room keys and note how many you gave.") },
+  stay_info: {
+    title: translate("Wi-Fi and stay info"),
+    instruction:
+      translate("Tell the guest the Wi-Fi, breakfast and check-out times. Print it or send it on WhatsApp."),
+  },
+  guest_requests: {
+    title: translate("Anything needed?"),
+    instruction: translate("Ask if they need anything: an extra bed, a wake-up call, an airport drop."),
+  },
   room_charges: {
     title: translate("Charges to the room"),
     instruction:
@@ -266,9 +278,18 @@ const PAYER_LABEL: Record<string, string> = {
   Group: translate("Group account pays"),
 }
 
-/** Not sections of their own: the keys sit with the room, and the other two
- *  are done from the booking after check-in. */
-const NOT_SECTIONS = new Set(["keys", "stay_info", "guest_requests"])
+/** Not a section of its own: the keys sit with the room. */
+const NOT_SECTIONS = new Set(["keys"])
+/** Good to do, never a must: they start folded, so the sheet stays short. */
+const START_FOLDED = new Set(["stay_info", "guest_requests"])
+
+const REQUEST_LABEL: Record<string, string> = {
+  extra_bed: translate("Extra bed"),
+  wake_up_call: translate("Wake-up call"),
+  airport_drop: translate("Airport drop"),
+  dietary: translate("Dietary needs"),
+  special_occasion: translate("Special occasion"),
+}
 /** Logged as the reason of a step left open. */
 const LATER = "Backfill after check-in"
 
@@ -413,6 +434,9 @@ export default function CheckInDialog(props: {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [allowCharges, setAllowCharges] = useState<boolean | null>(null)
   const [chargesReason, setChargesReason] = useState("")
+  const [requests, setRequests] = useState<string[]>([])
+  const [prices, setPrices] = useState<Record<string, string>>({})
+  const [note, setNote] = useState("")
   const [keyMessage, setKeyMessage] = useState<string | null>(null)
   // an early arrival's new price, from the server's own preview
   const [early, setEarly] = useState<RepricePreview | null>(null)
@@ -459,7 +483,7 @@ export default function CheckInDialog(props: {
       setKeyCards(f.keys.cards || "")
       setAllowCharges(f.records.room_charges ? f.room_charges.allowed : !f.room_charges.recommend_block)
       setGiveKeys(f.keys.count > 0)
-      setOpen(Object.fromEntries(f.steps.map((s) => [s.step_key, !settled(f, s)])))
+      setOpen(Object.fromEntries(f.steps.map((s) => [s.step_key, !settled(f, s) && !START_FOLDED.has(s.step_key)])))
     } catch (e) {
       setError(
         (e as { status?: number }).status === 403
@@ -473,7 +497,10 @@ export default function CheckInDialog(props: {
     load()
   }, [load])
 
-  const sections = (flow?.steps ?? []).filter((s) => s.relevant && !NOT_SECTIONS.has(s.step_key))
+  const sections = (flow?.steps ?? []).filter((s) =>
+    s.relevant && !NOT_SECTIONS.has(s.step_key) &&
+    // a rental without a restaurant has nothing to charge to the unit
+    !(rental && s.step_key === "room_charges" && !flow?.room_charges.outlets))
   const keysStep = flow?.steps.find((s) => s.step_key === "keys" && s.relevant)
   const inHouse = flow?.reservation.status === "Checked In"
   const hasRoom = !!(flow?.room.room || flow?.room.entire_place || room)
@@ -549,6 +576,8 @@ export default function CheckInDialog(props: {
     }
   }
 
+  const asked = requests.length > 0 || !!note.trim()
+
   /** Save one section. `final`: the guest is going up, so what is still open
    *  is noted to finish later; otherwise only what the desk filled in is kept. */
   async function saveSection(s: Step, final: boolean) {
@@ -594,6 +623,22 @@ export default function CheckInDialog(props: {
             reason: chargesReason || undefined,
           })
         }
+        return
+      case "stay_info":
+        if (!done && (ticked[key] || final)) await finish(!!ticked[key], "Told the guest")
+        return
+      case "guest_requests":
+        if (asked) {
+          await step("log_checkin_requests", {
+            requests,
+            note: note.trim(),
+            prices: Object.fromEntries(Object.entries(prices).filter(([k, v]) => requests.includes(k) && Number(v) > 0)),
+          })
+          // each one is a task now: saving the sheet again must not ask twice
+          setRequests([])
+          setPrices({})
+          setNote("")
+        } else if (final && !done) await finish(false)
         return
       default:
         if (!done && (ticked[key] || final)) await finish(!!ticked[key])
@@ -730,7 +775,7 @@ export default function CheckInDialog(props: {
   const draft = {
     idTyped: !!details.id_type && !!details.id_number,
     signed: !!signature || onPaper,
-    ticked,
+    ticked: { ...ticked, guest_requests: asked },
   }
   const later = flow && !inHouse ? sections.filter((s) => s.is_blocking && !willFinish(flow, s, draft)) : []
 
@@ -750,6 +795,8 @@ export default function CheckInDialog(props: {
         return flow.deposit.satisfied ? null : <span className="text-amber-700">{t("Not paid")}</span>
       case "registration_card":
         return flow.grc.signed ? null : t("Not signed")
+      case "guest_requests":
+        return requests.length ? requests.map((k) => t(REQUEST_LABEL[k] ?? k)).join(", ") : null
       default:
         return null
     }
@@ -1351,6 +1398,60 @@ export default function CheckInDialog(props: {
                     </label>
                   </>
                 )}
+                {s.step_key === "stay_info" && (
+                  <>
+                    <StayInfoCard flow={flow} />
+                    {s.state !== "done" && (
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" className="size-4" checked={!!ticked.stay_info}
+                          onChange={(e) => setTicked((x) => ({ ...x, stay_info: e.target.checked }))} />
+                        {t("Told the guest")}
+                      </label>
+                    )}
+                  </>
+                )}
+                {s.step_key === "guest_requests" && (
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      {flow.request_presets.map((p) => {
+                        const on = requests.includes(p.key)
+                        return (
+                          <button
+                            key={p.key}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => {
+                              touched.current = true
+                              setRequests((xs) => (on ? xs.filter((x) => x !== p.key) : [...xs, p.key]))
+                            }}
+                            className={cn(
+                              "rounded-full border px-3 py-1.5 text-sm font-medium",
+                              on ? "border-brand-500 bg-brand-50 text-brand-800" : "border-zinc-300 bg-white text-zinc-700",
+                            )}
+                          >
+                            {on && <Check className="me-1 inline size-3.5" aria-hidden />}
+                            {t(REQUEST_LABEL[p.key] ?? p.label)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {flow.request_presets.filter((p) => p.priced && requests.includes(p.key)).map((p) => (
+                      <label key={p.key} className="flex items-center gap-2 text-sm">
+                        <span className="w-40 text-zinc-600">{t("Price for {what}", { what: t(REQUEST_LABEL[p.key] ?? p.label) })}</span>
+                        <input className={cn(inputCls, "w-36")} inputMode="decimal" placeholder={t("Free")}
+                          value={prices[p.key] ?? ""}
+                          onChange={(e) => setPrices((x) => ({ ...x, [p.key]: e.target.value.replace(/[^0-9.]/g, "") }))} />
+                      </label>
+                    ))}
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Anything else (optional)")}</span>
+                      <textarea className={inputCls} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+                    </label>
+                    <p className="text-xs text-zinc-500">
+                      {t("Each request becomes a task for the right team. A price goes on the guest's bill.")}
+                    </p>
+                  </>
+                )}
                 {s.step_key === "room_charges" && (
                   <>
                     {flow.room_charges.recommend_block && (
@@ -1424,5 +1525,68 @@ export default function CheckInDialog(props: {
         />
       )}
     </Sheet>
+  )
+}
+
+function StayInfoCard({ flow }: { flow: Flow }) {
+  const { t } = useT()
+  const info = flow.stay_info
+  const lines: [string, string][] = (
+    [
+      [t("Wi-Fi"), info.guest_wifi_name],
+      [t("Wi-Fi password"), info.guest_wifi_password],
+      [t("Breakfast"), info.breakfast_hours],
+      [t("Check-out time"), info.checkout_time],
+      [t("Emergency number"), info.emergency_number],
+      [t("Good to know"), info.guest_info_note],
+    ] as [string, string][]
+  ).filter(([, v]) => v)
+  const text = lines.map(([k, v]) => `${k}: ${v}`).join("\n")
+  const phone = isMaskedContact(flow.guest.phone) ? "" : (flow.guest.phone ?? "").replace(/[^\d]/g, "")
+
+  function print() {
+    const w = window.open("", "_blank", "width=420,height=600")
+    if (!w) return
+    const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c)
+    w.document.write(
+      `<html><head><title>${esc(t("Stay info"))}</title></head><body style="font-family:system-ui;padding:24px">` +
+        `<h2>${esc(flow.reservation.guest_name)}</h2>` +
+        lines.map(([k, v]) => `<p><b>${esc(k)}</b><br>${esc(v).replace(/\n/g, "<br>")}</p>`).join("") +
+        `</body></html>`,
+    )
+    w.document.close()
+    w.focus()
+    w.print()
+  }
+
+  return (
+    <div className="space-y-4">
+      <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white px-4">
+        {lines.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 py-2">
+            <dt className="flex items-center gap-1.5 text-sm text-zinc-500">
+              {k === t("Wi-Fi") && <Wifi className="size-4" aria-hidden />}
+              {translateUI(k)}
+            </dt>
+            <dd className="whitespace-pre-line text-end text-base font-medium text-zinc-900">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={print}>
+          <Printer className="size-4" aria-hidden /> {t("Print")}
+        </Button>
+        {phone && (
+          <a
+            href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            <MessageCircle className="size-4" aria-hidden /> {t("Send on WhatsApp")}
+          </a>
+        )}
+      </div>
+    </div>
   )
 }

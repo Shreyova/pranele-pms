@@ -10,6 +10,7 @@ import {
   type ReservationRow,
   type Snapshot,
 } from "../lib/api"
+import { stayDates } from "./EnquiryClashWarning"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
@@ -18,6 +19,7 @@ import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
 import { guestNeeds, type NeedKind } from "../lib/needsYou"
+import { useRental } from "../lib/rental"
 import { roomLabel } from "../lib/roomLabel"
 import { arrivalTime } from "../lib/timeChoices"
 import { cn } from "../lib/utils"
@@ -112,6 +114,7 @@ export default function NeedsYouNow({
 }) {
   const navigate = useNavigate()
   const { t, tn } = useT()
+  const rental = useRental()
   const { allowed } = useAuth()
   // a role without the inbox does not ask for it (the server says 403), nor
   // is it offered a room to assign
@@ -220,7 +223,7 @@ export default function NeedsYouNow({
       return (
         <NeedRow kind={kind} title={t("{room} is not clean yet", { room })}
           sub={line(row.guest_name, t("Arriving today"), time)} onOpen={() => onOpen(row.name)}>
-          <Button variant="outline" className={small} onClick={() => onOpenRoom(row.room!)}>{t("Open room")}</Button>
+          <Button variant="outline" className={small} onClick={() => onOpenRoom(row.room!)}>{rental ? t("Open unit") : t("Open room")}</Button>
         </NeedRow>
       )
     return (
@@ -269,7 +272,7 @@ export default function NeedsYouNow({
                 title={t("{guest} asks to book", { guest: r.guest_name })}
                 sub={[
                   r.room_type_name,
-                  `${r.check_in_date} → ${r.check_out_date}`,
+                  stayDates(r.check_in_date, r.check_out_date),
                   tn(r.adults, "{n} adult", "{n} adults") +
                     (r.children ? ` + ${tn(r.children, "{n} child", "{n} children")}` : ""),
                   r.source === "OTA" ? r.channel || t("OTA") : t(r.source),

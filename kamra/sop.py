@@ -501,7 +501,7 @@ def evaluate_checkout_step(step: dict, context: dict) -> dict:
 
 	if key == "review_bills":
 		n_folios = len(context.get("folios") or [])
-		tip = _("Review {0} open folio(s). Total charges {1}, paid {2}.").format(
+		tip = _("Review {0} open bill(s). Total charges {1}, paid {2}.").format(
 			n_folios,
 			format_money(symbol, totals.get("charges") or 0),
 			format_money(symbol, totals.get("paid") or 0),
@@ -540,7 +540,7 @@ def evaluate_checkout_step(step: dict, context: dict) -> dict:
 				format_money(symbol, discounts))
 			state = "todo"
 		else:
-			tip = _("No discount or voucher lines on the folio.")
+			tip = _("No discount or voucher lines on the bill.")
 			state = "done"
 
 	elif key == "confirm_bill_to":

@@ -1265,7 +1265,7 @@ No audit pack was saved for this run. Rebuild it to print the night's reports.,T
 No booking {0} made through this connection.,Tidak ada booking {0} yang dibuat lewat koneksi ini.
 No checked-in guest in that room.,Tidak ada tamu yang check-in di kamar tersebut.
 No deposit is due - enter the amount to request.,Tidak ada deposit yang jatuh tempo - masukkan jumlah yang akan diminta.
-No discount or voucher lines on the folio.,Tidak ada baris diskon atau voucher di folio.
+No discount or voucher lines on the bill.,Tidak ada baris diskon atau voucher di folio.
 No event order yet and the function is in {0} days.,"Belum ada event order, padahal acaranya {0} hari lagi."
 No fixed deposit %: take an advance amount the guest agrees.,Tidak ada persentase deposit tetap: terima uang muka sebesar jumlah yang disepakati tamu.
 No guaranteed pax - the kitchen can't order.,Belum ada pax garansi - dapur tidak bisa memesan bahan.
@@ -1802,7 +1802,7 @@ Revenue by source,Pendapatan per sumber
 Reversal Of,Pembatalan atas
 Reverses,Membatalkan entri
 Reverses Line,Membatalkan baris
-"Review {0} open folio(s). Total charges {1}, paid {2}.","Tinjau {0} folio terbuka. Total biaya {1}, dibayar {2}."
+"Review {0} open bill(s). Total charges {1}, paid {2}.","Tinjau {0} folio terbuka. Total biaya {1}, dibayar {2}."
 "Reviewed, no change","Ditinjau, tanpa perubahan"
 Revised By,Direvisi oleh
 Revised On,Direvisi pada

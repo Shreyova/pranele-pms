@@ -105,7 +105,7 @@ export default function Billing() {
                   <span className="flex-1 text-zinc-500">
                     {tn(Number(r.room_charges_posted) || 0, "{n} night", "{n} nights")}
                     {` · ${cur()}${inr(r.amount_posted)} · `}
-                    {tn(Number(r.folios_opened) || 0, "{n} folio", "{n} folios")}
+                    {tn(Number(r.folios_opened) || 0, "{n} bill", "{n} bills")}
                     {" · "}
                     {tn(Number(r.no_shows_flagged) || 0, "{n} no-show", "{n} no-shows")}
                     {Number(r.late_arrivals_held) > 0 &&
@@ -153,7 +153,7 @@ export default function Billing() {
           <CardHeader>
             <div>
               <CardTitle>{t("Guests left owing")}</CardTitle>
-              <p className="mt-0.5 text-xs text-zinc-400">{t("Departed stays with a balance. Open the folio to take the payment or move it to a company.")}</p>
+              <p className="mt-0.5 text-xs text-zinc-400">{t("Departed stays with a balance. Open the bill to take the payment or move it to a company.")}</p>
             </div>
           </CardHeader>
           <CardContent>
@@ -176,9 +176,9 @@ export default function Billing() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("Folios")}</CardTitle>
+          <CardTitle>{t("Bills")}</CardTitle>
           <span className="text-xs text-zinc-400">
-            {t("Click a folio to post charges, settle and print the GST invoice")}
+            {t("Click a bill to post charges, settle and print the GST invoice")}
           </span>
         </CardHeader>
         <CardContent>
@@ -186,7 +186,7 @@ export default function Billing() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                  <th className="py-2 pr-4">{t("Folio")}</th>
+                  <th className="py-2 pr-4">{t("Bill")}</th>
                   <th className="py-2 pr-4">{t("Guest")}</th>
                   <th className="py-2 pr-4">{t("Status")}</th>
                   <th className="py-2 pr-4">{t("Invoice")}</th>
@@ -226,7 +226,7 @@ export default function Billing() {
                 {folios.length === 0 && (
                   <tr>
                     <td colSpan={7} className="py-6 text-center text-zinc-400">
-                      {t("No folios yet - they open automatically at check-in.")}
+                      {t("No bills yet - they open automatically at check-in.")}
                     </td>
                   </tr>
                 )}
