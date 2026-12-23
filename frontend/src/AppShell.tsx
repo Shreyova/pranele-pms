@@ -61,6 +61,7 @@ import {
 } from "./lib/api"
 import { useAuth } from "./lib/auth"
 import { deskCountsOf, type DeskTab, type DeskView } from "./lib/deskList"
+import { pushAlert } from "./lib/notifications"
 import { subscribeRealtime } from "./lib/realtime"
 import { getTheme, setTheme } from "./lib/theme"
 import { setLang } from "./lib/dir"
@@ -123,6 +124,27 @@ function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean)
   return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : words[0]?.[1] ?? ""))
     .toUpperCase()
+}
+
+/** A property's logo on a small tile; its initials when it has none, or when
+ *  the picture does not load. */
+function PropertyTile({ property, className }: { property: PropertyRow; className: string }) {
+  const [broken, setBroken] = useState<string | null>(null)
+  const logo = property.logo_url
+  if (logo && logo !== broken)
+    return (
+      <img
+        src={logo}
+        alt=""
+        onError={() => setBroken(logo)}
+        className="size-7 shrink-0 rounded-lg border border-zinc-200 bg-white object-contain"
+      />
+    )
+  return (
+    <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg text-xs font-semibold", className)}>
+      {initials(property.property_name)}
+    </span>
+  )
 }
 
 export interface BookingInitial {
@@ -310,9 +332,13 @@ function PropertySwitcher({
         title={t("Switch property")}
         className="flex min-w-0 max-w-full items-center gap-2 rounded-lg px-1.5 py-1 text-start hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-600 sm:max-w-[16rem]"
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-600 text-xs font-semibold text-white">
-          {allActive ? <Building2 className="size-4" aria-hidden /> : initials(here.property_name)}
-        </span>
+        {allActive ? (
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-600 text-white">
+            <Building2 className="size-4" aria-hidden />
+          </span>
+        ) : (
+          <PropertyTile property={here} className="bg-brand-600 text-white" />
+        )}
         {/* phones: the name truncates (and goes below 360px, leaving the
             initials); the kind and the chevron come back from sm */}
         <span className="hidden min-w-0 flex-1 min-[360px]:block">
@@ -377,9 +403,7 @@ function PropertySwitcher({
                       active ? "bg-brand-50 text-brand-800" : "text-zinc-700 hover:bg-zinc-50",
                     )}
                   >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-zinc-100 text-xs font-semibold text-zinc-600">
-                      {initials(p.property_name)}
-                    </span>
+                    <PropertyTile property={p} className="bg-zinc-100 text-zinc-600" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{p.property_name}</span>
                       {p.city ? <span className="block truncate text-xs text-zinc-500">{p.city}</span> : null}
@@ -641,14 +665,15 @@ function ModuleRail({
     const first = firstPage(app)
     if (first) navigate(first, { state: { app: app.id } })
   }
-  // labelled: a short label under the icon (up to two lines); collapsed:
+  // labelled: a short label under the icon, up to two lines. A word never
+  // splits: the rail grows to fit the longest one, whatever the font. Collapsed:
   // icons only, the label kept for screen readers
   const stacked = drawer || !collapsed
   const label = (text: string, active = false) =>
     stacked ? (
       <span
         className={cn(
-          "line-clamp-2 block max-w-full break-words text-xs leading-tight",
+          "line-clamp-2 block max-w-28 wrap-normal text-xs leading-tight",
           active ? "font-semibold text-zinc-900" : "font-medium text-zinc-600",
         )}
       >
@@ -673,7 +698,7 @@ function ModuleRail({
         title={
           active && onReopenMenu
             ? t("Show the {module} menu", { module: t(app.name) })
-            : t(app.name)
+            : `${t(app.name)}\n${t(app.description)}`
         }
         aria-current={active ? "page" : undefined}
         className={rowCls}
@@ -689,7 +714,7 @@ function ModuleRail({
   const isFoot = (a: AppDef) => a.id === "reports" || a.id === SETTINGS_APP
   const foot = apps.filter(isFoot)
   return (
-    <nav aria-label={t("Modules")} className="flex min-h-0 flex-col items-center gap-1 overflow-y-auto overscroll-contain">
+    <nav aria-label={t("Modules")} className="flex min-h-0 flex-col items-center gap-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
       {apps.filter((a) => !isFoot(a)).map(moduleButton)}
       {connected.map((app) => (
         <a key={app.app_id} href={app.url} target="_blank" rel="noreferrer" title={app.name} className={rowCls}>
@@ -737,6 +762,7 @@ export default function AppShell() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [properties, setProperties] = useState<PropertyRow[]>([])
   const [propsAsked, setPropsAsked] = useState(false)
+  const [propsFailed, setPropsFailed] = useState(false)
   const [property, setProperty] = useState(getCurrentProperty())
   const [demoMode, setDemoMode] = useState(false)
   const [build, setBuild] = useState<string | null>(null)
@@ -775,6 +801,7 @@ export default function AppShell() {
     myProperties()
       .then((props) => {
         setProperties(props)
+        setPropsFailed(false)
         if (props.length === 0) {
           // Fresh install / Frappe Cloud: force setup wizard, not empty Desk.
           if (!inSetup) navigate("/setup", { replace: true })
@@ -785,9 +812,8 @@ export default function AppShell() {
           setProperty(props[0].name)
         }
       })
-      .catch(() => {
-        /* offline: keep the list we have */
-      })
+      // offline: keep the list we have
+      .catch(() => setPropsFailed(true))
       .finally(() => setPropsAsked(true))
   }, [inSetup])
   useEffect(() => {
@@ -831,11 +857,18 @@ export default function AppShell() {
   // answers, so nothing flashes in and then disappears
   const [modules, setModules] = useState<string[] | undefined>(undefined)
   const [modulesAsked, setModulesAsked] = useState(false)
+  const [modulesFailed, setModulesFailed] = useState(false)
   useEffect(() => {
     const load = () =>
       enabledModules()
-        .then(setModules)
-        .catch(() => setModules(undefined))
+        .then((m) => {
+          setModules(m)
+          setModulesFailed(false)
+        })
+        .catch(() => {
+          setModules(undefined)
+          setModulesFailed(true)
+        })
         .finally(() => setModulesAsked(true))
     load()
     // Settings → Modules switches one on or off without a reload
@@ -846,9 +879,20 @@ export default function AppShell() {
   // a rental, a hotel and a resort each get their own menu (lib/menu.ts);
   // it is drawn once both answers are in, so no entry shows and then goes
   const menuReady = propsAsked && modulesAsked
-  const mode = propertyMode(properties.find((p) => p.name === property)?.property_kind, modules)
+  const row = properties.find((p) => p.name === property)
+  // not known what it is or runs: the standard hotel menu, and say so
+  const hasMenu = visibleApps(roles, undefined, can).length > 0
+  const guessed = modulesFailed || (propsFailed && !row)
+  const mode = guessed ? "hotel" : propertyMode(row?.property_kind, modules)
+  useEffect(() => {
+    if (menuReady && guessed && hasMenu) pushAlert(t("Couldn't load property settings. Showing the standard menu."), "problem")
+  }, [menuReady, guessed, hasMenu])
   const rental = mode === "rental"
   const apps = menuApps(visibleApps(roles, modules, can), mode)
+  // signed in, but their roles open nothing: say who can fix that. The pages
+  // in the avatar menu (password, appearance) still open.
+  const noModules = menuReady && !apps.length && !inSetup
+    && !["/update-password", "/settings"].some((p) => location.pathname.startsWith(p))
   // the app the desk was last in, kept across reloads of a shared page
   const lastApp = useRef<string | undefined>(
     (() => {
@@ -1313,7 +1357,7 @@ export default function AppShell() {
         className={cn(
           "sticky hidden shrink-0 flex-col justify-center sm:flex print:hidden",
           UNDER_HEADER, COLUMN_HEIGHT,
-          railCollapsed ? "w-12" : "w-[4.75rem]",
+          railCollapsed ? "w-12" : "w-min min-w-[4.75rem]",
         )}
       >
         {rail.length ? (
@@ -1340,7 +1384,7 @@ export default function AppShell() {
             aria-hidden
           />
           <div className="absolute inset-y-0 start-0 flex w-80 max-w-[90vw] bg-panel shadow-2xl animate-fade-in">
-            <div className="flex w-[5.25rem] shrink-0 flex-col border-e border-zinc-200 bg-canvas px-1 py-4">
+            <div className="flex w-min min-w-[5.25rem] shrink-0 flex-col border-e border-zinc-200 bg-canvas px-1 py-4">
               <ModuleRail apps={rail} current={currentApp} collapsed drawer />
             </div>
             <aside className="flex min-w-0 flex-1 flex-col px-3 py-4">
@@ -1365,7 +1409,7 @@ export default function AppShell() {
         "flex min-w-0 flex-1",
         !kiosk && "border-zinc-200 bg-panel max-sm:border-t sm:rounded-xl sm:border sm:shadow-sm print:border-0 print:shadow-none",
       )}>
-        {!kiosk && !menuCollapsed && (
+        {!kiosk && !menuCollapsed && !noModules && (
           <div className="hidden w-50 shrink-0 border-e border-zinc-200 min-[900px]:block print:hidden">
             <aside className={cn("sticky overflow-y-auto overscroll-contain px-2 py-3", UNDER_HEADER, COLUMN_HEIGHT)}>
               {navAppLabel()}
@@ -1416,7 +1460,13 @@ export default function AppShell() {
         >
           {settingsPicker}
           <ErrorBoundary>
-          <Outlet context={shell} />
+          {noModules ? (
+            <p className="py-16 text-center text-sm text-zinc-600">
+              {t("You don't have access to any module yet. Ask your hotel admin.")}
+            </p>
+          ) : (
+            <Outlet context={shell} />
+          )}
           </ErrorBoundary>
         </main>
         </div>

@@ -55,9 +55,14 @@ export function who(user: string | null | undefined): string {
 
 /* ── on-screen alerts ───────────────────────────────────────────────── */
 
+/** news: something someone else did; done: your own action went through;
+ *  problem: something the page did without */
+export type AlertTone = "news" | "done" | "problem"
+
 export interface Alert {
   id: number
   text: string
+  tone: AlertTone
 }
 
 let alerts: Alert[] = []
@@ -65,13 +70,17 @@ let seq = 0
 const alertListeners = new Set<() => void>()
 const MAX = 3
 const SHOW_MS = 7000
+const DONE_MS = 4000
 
-export function pushAlert(text: string) {
+export function pushAlert(text: string, tone: AlertTone = "news") {
   const id = ++seq
-  alerts = [...alerts, { id, text }].slice(-MAX)
+  alerts = [...alerts, { id, text, tone }].slice(-MAX)
   alertListeners.forEach((l) => l())
-  setTimeout(() => dismissAlert(id), SHOW_MS)
+  setTimeout(() => dismissAlert(id), tone === "done" ? DONE_MS : SHOW_MS)
 }
+
+/** Confirm what the person just did, e.g. "Room moved". */
+export const pushDone = (text: string) => pushAlert(text, "done")
 
 export function dismissAlert(id: number) {
   alerts = alerts.filter((a) => a.id !== id)

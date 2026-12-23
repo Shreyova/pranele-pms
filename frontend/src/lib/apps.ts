@@ -215,7 +215,7 @@ export const APP_GATES: AppGate[] = [
     description: "Rates, seasons, offers and the partners who sell you.",
     roles: ["Revenue Manager", ...ADMIN_ROLES] },
   { id: "finance", name: "Finance",
-    description: "Cashier till, folios, ledgers, night audit and books export.",
+    description: "Cashier till, bills, ledgers, daily close and books export.",
     roles: ["Finance", "Front Desk", "Night Auditor", ...ADMIN_ROLES] },
   { id: "booking-engine", name: "Booking Engine",
     description: "Manage direct booking setup, property profile, photo gallery, FAQs, and SEO rules.",
@@ -509,7 +509,7 @@ export const APPS: AppDef[] = [
     name: "Money",
     icon: Wallet,
     tint: APP_TILE,
-    description: "Cashier till, folios, ledgers, night audit and books export.",
+    description: "Cashier till, bills, ledgers, daily close and books export.",
     gate: "finance",
     items: [
       // Cashier
@@ -773,7 +773,9 @@ export function appForPath(pathname: string, among: AppDef[] = APPS, keep?: stri
     if (owns(kept)) return kept
     const menuApp = pool.find((a) =>
       a.items.some((i) => i.to && pathOf(i.to) === pathname && queryMet(i.to, search)))
-    return menuApp ?? kept
+    // a page the menu lists only by tab (/in-house), opened without one
+    const tabbed = pool.find((a) => a.items.some((i) => i.to && pathOf(i.to) === pathname))
+    return menuApp ?? tabbed ?? kept
   }
   let best: { app: AppDef; len: number } | null = null
   for (const app of pool) {

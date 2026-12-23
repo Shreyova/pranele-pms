@@ -38,6 +38,12 @@ class MyPropertiesTest(AuditTestCase):
 			self.assertEqual(rows[prop]["rooms"], frappe.db.count("Room", {"property": prop}))
 		self.assertGreaterEqual(rows[PROP_A]["rooms"], 2)
 
+	def test_logo_for_the_header(self):
+		frappe.db.set_value("Property", PROP_A, "logo_url", "/files/mp-logo.png")
+		rows = self.rows()
+		self.assertEqual(rows[PROP_A]["logo_url"], "/files/mp-logo.png")
+		self.assertFalse(rows[PROP_B]["logo_url"])
+
 	def test_rooms_only_when_asked(self):
 		self.assertNotIn("rooms", self.rows()[PROP_A])
 
