@@ -1249,6 +1249,7 @@
   "Booking request - waiting for your answer": "预订申请 - 等待你回复",
   "Booking requests": "预订申请",
   "Needs you now": "需要您处理",
+  "Still to do: {steps}": "待完成：{steps}",
   "Open since {time}": "{time} 起开启",
   "Till opened": "钱箱已开启",
   "Session closed. Variance {amount}": "班次已关闭。差额 {amount}",

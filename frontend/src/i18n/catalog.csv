@@ -1424,6 +1424,7 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+Still to do: {steps},Still to do: {steps},المتبقي: {steps},Pendiente: {steps},Falta fazer: {steps},待完成：{steps},,steps,translated
 Open since {time},Open since {time},مفتوح منذ {time},Abierta desde las {time},Aberto desde {time},{time} 起开启,,time,translated
 Till opened,Till opened,فُتح الصندوق,Caja abierta,Caixa aberto,钱箱已开启,,,translated
 Session closed. Variance {amount},Session closed. Variance {amount},أُغلقت الجلسة. الفرق {amount},Sesión cerrada. Diferencia {amount},Sessão fechada. Diferença {amount},班次已关闭。差额 {amount},,amount,translated

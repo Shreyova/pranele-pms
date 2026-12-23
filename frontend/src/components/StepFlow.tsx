@@ -24,6 +24,10 @@ export function StepFlowFooter(props: {
   onContinue?: () => void
   continueLabel?: string
   continueDisabled?: boolean
+  /** A second way on beside Continue, for when Continue has to wait. */
+  onSecondary?: () => void
+  secondaryLabel?: string
+  secondaryDisabled?: boolean
   /** A quiet line above the buttons: what stays open. */
   note?: string
   /** Why Continue is disabled, shown next to it, so a greyed-out button
@@ -56,6 +60,11 @@ export function StepFlowFooter(props: {
           {props.onSkip && (
             <Button variant="ghost" className={BIG} disabled={props.busy} onClick={props.onSkip}>
               {t("Skip")}
+            </Button>
+          )}
+          {props.onSecondary && (
+            <Button variant="soft" className={BIG} disabled={props.busy || props.secondaryDisabled} onClick={props.onSecondary}>
+              {props.secondaryLabel}
             </Button>
           )}
           {props.onContinue && (

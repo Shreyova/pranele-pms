@@ -324,6 +324,7 @@
   "Booking page": "صفحة الحجز",
   "Booking requests": "طلبات الحجز",
   "Needs you now": "يحتاج إليك الآن",
+  "Still to do: {steps}": "المتبقي: {steps}",
   "Open since {time}": "مفتوح منذ {time}",
   "Till opened": "فُتح الصندوق",
   "Session closed. Variance {amount}": "أُغلقت الجلسة. الفرق {amount}",

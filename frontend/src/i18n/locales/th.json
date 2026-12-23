@@ -1049,6 +1049,7 @@
   "Booking request - waiting for your answer": "คำขอจอง - รอการตอบรับจากคุณ",
   "Booking requests": "คำขอจอง",
   "Needs you now": "ต้องการคุณตอนนี้",
+  "Still to do: {steps}": "ยังต้องทำ: {steps}",
   "Open since {time}": "เปิดตั้งแต่ {time}",
   "Till opened": "เปิดลิ้นชักแล้ว",
   "Session closed. Variance {amount}": "ปิดกะแล้ว ส่วนต่าง {amount}",

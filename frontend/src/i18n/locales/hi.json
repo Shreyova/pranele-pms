@@ -1139,6 +1139,7 @@
   "Booking request - waiting for your answer": "बुकिंग रिक्वेस्ट - आपके उत्तर की प्रतीक्षा",
   "Booking requests": "बुकिंग रिक्वेस्ट",
   "Needs you now": "अभी आपकी ज़रूरत है",
+  "Still to do: {steps}": "अभी बाकी: {steps}",
   "Open since {time}": "{time} से खुला",
   "Till opened": "कैश काउंटर खुल गया",
   "Session closed. Variance {amount}": "सेशन बंद हुआ। अंतर {amount}",

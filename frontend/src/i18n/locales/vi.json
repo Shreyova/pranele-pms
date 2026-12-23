@@ -1275,6 +1275,7 @@
   "Booking request - waiting for your answer": "Yêu cầu đặt phòng - đang chờ bạn trả lời",
   "Booking requests": "Yêu cầu đặt phòng",
   "Needs you now": "Cần bạn xử lý",
+  "Still to do: {steps}": "Còn phải làm: {steps}",
   "Open since {time}": "Mở từ {time}",
   "Till opened": "Đã mở quầy",
   "Session closed. Variance {amount}": "Đã đóng phiên. Chênh lệch {amount}",

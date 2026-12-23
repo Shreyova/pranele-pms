@@ -1142,6 +1142,7 @@
   "Booking request - waiting for your answer": "Pedido de reserva - aguardando sua resposta",
   "Booking requests": "Pedidos de reserva",
   "Needs you now": "Precisa de si agora",
+  "Still to do: {steps}": "Falta fazer: {steps}",
   "Open since {time}": "Aberto desde {time}",
   "Till opened": "Caixa aberto",
   "Session closed. Variance {amount}": "Sessão fechada. Diferença {amount}",

@@ -1397,6 +1397,7 @@
   "Booking page accent": "Akzentfarbe der Buchungsseite",
   "Booking requests": "Buchungsanfragen",
   "Needs you now": "Jetzt zu erledigen",
+  "Still to do: {steps}": "Noch zu tun: {steps}",
   "Open since {time}": "Offen seit {time}",
   "Till opened": "Kasse geöffnet",
   "Session closed. Variance {amount}": "Sitzung geschlossen. Differenz {amount}",

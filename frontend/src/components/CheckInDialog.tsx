@@ -27,7 +27,7 @@ import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
 import NationalityList from "./NationalityList"
 import OtaAccountOffer, { type OtaOffer } from "./OtaAccountOffer"
 import { normalizeNationality } from "../lib/nationalities"
-import { ROOM_STEP, settled, willFinish } from "../lib/checkinSheet"
+import { ROOM_STEP, holdsCheckIn, settled, wentWithoutDeposit } from "../lib/checkinSheet"
 import { stayDates } from "./EnquiryClashWarning"
 import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
@@ -483,7 +483,8 @@ export default function CheckInDialog(props: {
       setKeyCards(f.keys.cards || "")
       setAllowCharges(f.records.room_charges ? f.room_charges.allowed : !f.room_charges.recommend_block)
       setGiveKeys(f.keys.count > 0)
-      setOpen(Object.fromEntries(f.steps.map((s) => [s.step_key, !settled(f, s) && !START_FOLDED.has(s.step_key)])))
+      setOpen(Object.fromEntries(f.steps.map((s) => [s.step_key, !settled(f, s) && !START_FOLDED.has(s.step_key) &&
+        !(s.step_key === "security_deposit" && wentWithoutDeposit(f))])))
     } catch (e) {
       setError(
         (e as { status?: number }).status === 403
@@ -576,6 +577,23 @@ export default function CheckInDialog(props: {
     }
   }
 
+  /** Noted on the stay with who and when; the deposit stays owed. */
+  async function goWithoutDeposit() {
+    // the other sections may hold something typed and not saved yet
+    const typed = touched.current
+    setBusy(true)
+    setError(null)
+    try {
+      await step("skip_checkin_step", { step: "security_deposit", reason: LATER })
+      setOpen((o) => ({ ...o, security_deposit: false }))
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      touched.current = typed
+      setBusy(false)
+    }
+  }
+
   const asked = requests.length > 0 || !!note.trim()
 
   /** Save one section. `final`: the guest is going up, so what is still open
@@ -609,7 +627,7 @@ export default function CheckInDialog(props: {
         setRoom("")
         return
       case "security_deposit":
-        if (final && !done) await finish(!!flow?.deposit.satisfied)
+        if (final && !done && !(flow && wentWithoutDeposit(flow))) await finish(!!flow?.deposit.satisfied)
         return
       case "registration_card":
         if (signature) await step("sign_registration_card", { signature })
@@ -777,7 +795,10 @@ export default function CheckInDialog(props: {
     signed: !!signature || onPaper,
     ticked: { ...ticked, guest_requests: asked },
   }
-  const later = flow && !inHouse ? sections.filter((s) => s.is_blocking && !willFinish(flow, s, draft)) : []
+  const waiting = flow && !inHouse ? sections.filter((s) => holdsCheckIn(flow, s, draft)) : []
+  const withoutDeposit = !!flow && !inHouse && wentWithoutDeposit(flow)
+  // what stops a check-in whichever button is pressed
+  const stopped = !hasRoom || (!!earlyTo && !early) || needsSupervisor
 
   function statusOf(s: Step): ReactNode {
     if (!flow) return null
@@ -824,18 +845,25 @@ export default function CheckInDialog(props: {
           }
           error={error}
           note={
-            later.length
-              ? t("Left for after check-in: {steps}", { steps: later.map(titleOf).join(", ") })
+            withoutDeposit
+              ? t("Left for after check-in: {steps}", {
+                  steps: sections.filter((s) => s.step_key === "security_deposit").map(titleOf).join(", "),
+                })
               : undefined
           }
           busy={busy || !flow}
           onContinue={() => void (inHouse ? saveAndClose() : confirm())}
-          continueDisabled={!inHouse && (!hasRoom || (!!earlyTo && !early) || needsSupervisor)}
+          onSecondary={waiting.length ? () => void confirm() : undefined}
+          secondaryLabel={t("Check in, finish later")}
+          secondaryDisabled={stopped}
+          continueDisabled={!inHouse && (stopped || waiting.length > 0)}
           disabledReason={!hasRoom
             ? rental ? t("Assign a unit before check-in.") : t("Assign a room before check-in.")
             : needsSupervisor
               ? t("A supervisor approves this check-in first.")
-              : t("Check-in needs the new price first.")}
+              : earlyTo && !early
+                ? t("Check-in needs the new price first.")
+                : t("Still to do: {steps}", { steps: waiting.map(titleOf).join(", ") })}
           continueLabel={
             busy
               ? t("Saving…")
@@ -1365,6 +1393,16 @@ export default function CheckInDialog(props: {
                           ? t("Security deposit waived. Continue.")
                           : t("Security deposit is taken. Continue.")}
                       </p>
+                    )}
+                    {!flow.deposit.satisfied && !inHouse && !withoutDeposit && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="min-w-0 flex-1 basis-60 text-sm font-medium text-rose-700">
+                          {t("Take the security deposit or waive it with a reason to continue.")}
+                        </p>
+                        <Button variant="outline" disabled={busy} onClick={() => void goWithoutDeposit()}>
+                          {t("Continue without deposit")}
+                        </Button>
+                      </div>
                     )}
                   </>
                 )}
