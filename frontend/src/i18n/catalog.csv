@@ -1424,6 +1424,11 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+Open since {time},Open since {time},مفتوح منذ {time},Abierta desde las {time},Aberto desde {time},{time} 起开启,,time,translated
+Till opened,Till opened,فُتح الصندوق,Caja abierta,Caixa aberto,钱箱已开启,,,translated
+Session closed. Variance {amount},Session closed. Variance {amount},أُغلقت الجلسة. الفرق {amount},Sesión cerrada. Diferencia {amount},Sessão fechada. Diferença {amount},班次已关闭。差额 {amount},,amount,translated
+Cash drop posted: {amount},Cash drop posted: {amount},سُجل إيداع النقد: {amount},Retiro a caja fuerte registrado: {amount},Sangria registrada: {amount},已登记现金上缴：{amount},,amount,translated
+Paid out posted: {amount},Paid out posted: {amount},سُجل المبلغ المدفوع: {amount},Pago de caja registrado: {amount},Pagamento do caixa registrado: {amount},已登记现金支出：{amount},,amount,translated
 No audits yet.,No audits yet.,لا توجد عمليات تدقيق بعد.,Aún no hay auditorías.,Ainda não há auditorias.,暂无夜审记录。,,,translated
 "Open your till, reconcile cash and close the session under Money → My till. Collections live there now.","Open your till, reconcile cash and close the session under Money → My till. Collections live there now.",افتح صندوقك، طابق النقد وأغلق الجلسة تحت المبالغ ← صندوقي. التحصيلات هناك الآن.,"Abra su caja, concilie el efectivo y cierre la sesión en Resumen de pagos → Mi caja. Los cobros se consultan en esa sección.","Abra seu caixa, confira os valores e feche a sessão em Dinheiro → Meu caixa. Os recebimentos ficam disponíveis lá.",请在资金 → 当班收银中打开钱箱、核对现金并关闭班次。收款现已移至该处。,,,translated
 Marked as VIP: {n},Marked as VIP: {n},تم وضع علامة VIP: {n},Marcados como VIP: {n},Marcados como VIP: {n},已标记为 VIP：{n},,n,translated

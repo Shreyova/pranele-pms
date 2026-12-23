@@ -787,26 +787,32 @@ credit reduces the company's balance.
 
 Each cashier has one till session per business date.
 
-1. Open **Finance → My Till**.
+1. Open **Money → My till**.
 2. Enter the **Opening float** (the cash in the drawer) and press
    **Open session**.
 
-![The Open till card on My Till with the opening float and the Open session button](/img/billing/open-till.png)
+If the property has several tills, choose which one to open. With more than
+one open, press a till's name at the top to switch to it. A cash drop, paid
+out or close belongs to the till on screen.
 
-While the session is open, **My Till** shows the float, cash, card and
+![The Open till card on My till with the opening float and the Open session button](/img/billing/open-till.png)
+
+While the session is open, **My till** shows the float, cash, card and
 other takings, paid-outs, drops, petty cash and the **Expected cash** in
 the drawer, with the session's recent transactions below.
 
-![My Till with an open session: float, cash in, card, paid outs, petty cash and expected cash, the Paid out and Cash drop forms, and Close till](/img/billing/my-till.png)
+![My till with an open session: float, cash in, card, paid outs, petty cash and expected cash, the Cash drop and Paid out buttons, recent transactions, and the count by note and coin](/img/billing/my-till.png)
 
 - **Paid out**: cash leaving the drawer for a guest or vendor. Amount and
   reason, then **Post**.
-- **Cash drop**: move cash to the safe. Amount, then **Drop to safe**.
+- **Cash drop**: move cash to the safe or a cash office. Amount, a reason if
+  you like, then **Post**.
 
 ## Count the drawer and close the till
 
-1. In **Close till**, type the cash you counted. Kamra shows the
-   **Variance** against the expected cash as you type.
+1. Under **Count by note and coin**, enter how many of each you have, or
+   type the total in **Counted cash**. Kamra shows the **Variance** against
+   the expected cash as you type.
 2. Press **Close session**.
 
 Finance and the night auditor can also close someone else's till, in the
@@ -823,7 +829,7 @@ business dates (up to 92 days).
 
 ## Pay small expenses from petty cash
 
-1. Open **Finance → Petty Cash** (or **Petty cash →** on My Till).
+1. Open **Finance → Petty Cash** (or **Petty cash →** on My till).
 2. Fill in the **Payee**, **Amount**, a category (**Supplies**,
    **Maintenance**, **Transport**, **Staff Welfare**, **Miscellaneous**)
    and the **Reason**.
@@ -1033,7 +1039,7 @@ serial. Finance and Hotel Admin users see it.
 ## Troubleshooting
 
 **"NO_OPEN_SESSION: open your till under Finance → Cashier first."** Open
-your till on **Finance → My Till**, then try again.
+your till on **Money → My till**, then try again.
 
 **"Cannot close the folio: … is still owed."** Collect the balance, or
 move the company's share to its folio so it goes to the city ledger at
