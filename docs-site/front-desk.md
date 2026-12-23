@@ -24,11 +24,22 @@ Night Auditor and Hotel Admin users see it. Making bookings is covered in
 seconds.
 
 - Four cards across the top. **Arriving today** and **Leaving today** count
-  everyone, with how many already checked in or left, and warn when an
-  arriving guest's room is not ready. **Rooms ready** is the rooms you can
+  everyone, with how many already checked in or are still in the room, and
+  warn when an arriving guest's room is not ready or a guest should have
+  left already. **Rooms ready** is the rooms you can
   hand over now: empty, clean or inspected, and not out of service.
   **Collected today** is the money taken, by how it was paid, and what is
-  still due. Each card opens what is behind it.
+  still due. Each card opens what is behind it. A Short Term Rental sees
+  **Occupancy, month to date** in place of Rooms ready, and a resort also
+  has the month so far (ADR, RevPAR, occupancy) under the cards, both for
+  the people who see money.
+- **Walk-in**, beside **New booking**, books, checks in and collects from a
+  guest who is at the desk.
+- **Needs you now** is what to do first: guests who should have left already
+  (**Check out**), booking requests to **Accept** or **Decline**, arrivals
+  with no room yet (**Assign room**), arrivals whose
+  room is not clean (**Open room**) and arrivals who have paid nothing
+  (**Open bill**). Click a row to see the stay in **Details**.
 - Money is for Finance, Revenue, the night auditor and managers. A
   receptionist sees **Occupancy** (rooms occupied now over the rooms you
   can sell) in place of Collected today, never revenue, ADR, RevPAR,
@@ -84,7 +95,7 @@ Each person can pick which panels Today shows and in what order. Click
 **Customize** (across from the date).
 
 1. Tap a panel to show or hide it: **Key numbers**, **More numbers**,
-   **Booking requests**, **Arrivals**, **Departures**, **Occupancy**,
+   **Needs you now**, **Arrivals**, **Departures**, **Occupancy**,
    **Channels and Daily close**, **Room board**, **In-house guests**,
    **Housekeeping** and **Open tasks** (rooms with housekeeping work still
    open, and who has it).

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import {
   BedDouble,
   Check,
@@ -16,6 +17,7 @@ import {
   CalendarX,
   UserX,
   Ellipsis,
+  Plus,
 } from "lucide-react"
 import { Link, useNavigate, useLocation, useOutletContext } from "react-router-dom"
 import {
@@ -43,10 +45,14 @@ import { cn } from "../lib/utils"
 import type { ShellContext } from "../AppShell"
 import CheckInDialog from "../components/CheckInDialog"
 import NoShowDialog from "../components/NoShowDialog"
-import BookingRequests from "../components/BookingRequests"
+import NeedsYouNow from "../components/NeedsYouNow"
+import LoadFailed from "../components/ui/load-failed"
+import { PAGE_ACTION_SLOT } from "../components/ui/row-selection"
 import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useAuth } from "../lib/auth"
+import { overstays } from "../lib/needsYou"
+import { roomLabel } from "../lib/roomLabel"
 import { roomsReady } from "../lib/roomsReady"
 import { arrivalTime } from "../lib/timeChoices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
@@ -173,6 +179,19 @@ function DayCard({ tint, icon, label, value, sub, chip, to }: {
   )
 }
 
+/** A smaller figure: money, or the month so far. */
+function MoneyTile({ label, value, to, tone }: { label: string; value: string; to: string; tone?: string }) {
+  return (
+    <Link
+      to={to}
+      className="rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:border-brand-300"
+    >
+      <div className="text-xs font-medium text-zinc-500">{label}</div>
+      <div className={cn("text-sm font-semibold tabular-nums", tone ?? "text-zinc-900")}>{value}</div>
+    </Link>
+  )
+}
+
 const MENU_ITEM = "block w-full px-3 py-2 text-start text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
 
 /** What the desk does now and then for one stay, behind a "..." button. */
@@ -235,6 +254,7 @@ function CopyCheckinLink({ row }: { row: ReservationRow }) {
 
 function ReservationList(props: {
   rows: ReservationRow[]
+  rooms: RoomRow[]
   empty: string
   action: (row: ReservationRow) => React.ReactNode
   /** pick stays for a bulk action (BulkStays) */
@@ -270,7 +290,7 @@ function ReservationList(props: {
               </span>
               <span className="mt-0.5 block text-xs text-zinc-500">
                 {[
-                  row.room ? t("Room {n}", { n: row.room.split("-").pop() ?? "" }) : t("Unassigned"),
+                  row.room ? roomLabel(row.room, props.rooms, t) : t("Unassigned"),
                   tn(row.nights, "{n} night", "{n} nights"),
                   row.status === "Confirmed" && row.late_arrival ? t("Late") : "",
                   row.status === "Confirmed" && row.eta ? arrivalTime(row.eta, uiDateLocale(undefined)) : "",
@@ -415,9 +435,11 @@ function relDay(
 
 function InHouseTable({
   rows,
+  rooms,
   today,
 }: {
   rows: ReservationRow[]
+  rooms: RoomRow[]
   today?: string
 }) {
   const { t, tn } = useT()
@@ -446,7 +468,7 @@ function InHouseTable({
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-zinc-800">{row.guest_name}</span>
                 <span className="block text-xs text-zinc-500">
-                  {row.room ? t("Room {room}", { room: row.room.split("-").pop() ?? "" }) : t("No room yet")}
+                  {row.room ? roomLabel(row.room, rooms, t) : t("No room yet")}
                   {" · "}
                   {t("Leaves {when}", { when: relDay(row.check_out_date, t, today) })}
                 </span>
@@ -494,7 +516,7 @@ function InHouseTable({
                   </div>
                 </td>
                 <td className="py-2.5 tabular-nums text-zinc-600">
-                  {row.room ? row.room.split("-").pop() : t("No room yet")}
+                  {row.room ? roomLabel(row.room, rooms, t) : t("No room yet")}
                 </td>
                 <td className="py-2.5">
                   <SourceBadge row={row} />
@@ -534,13 +556,16 @@ function InHouseTable({
 
 export default function Today() {
   const { t, tn, lang } = useT()
-  const { refreshKey, openDetails } = useOutletContext<ShellContext>()
+  const { refreshKey, openDetails, openBooking, canBook, mode } = useOutletContext<ShellContext>()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => setActionSlot(document.getElementById(PAGE_ACTION_SLOT)), [])
   const [picking, setPicking] = useState<"arrivals" | "departures" | null>(null)
   const [snap, setSnap] = useState<Snapshot | null>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [kpi, setKpi] = useState<any>(null)
+  const [kpiFailed, setKpiFailed] = useState(false)
   // revenue and occupancy only when the server sent them (it leaves them
   // out for the front desk: kamra.dashboards.FIGURE_ROLES)
   const figures = !!kpi && !kpi.figures_hidden
@@ -578,6 +603,7 @@ export default function Today() {
       ])
       setSnap(s)
       setKpi(k)
+      setKpiFailed(!k)
       setError(null)
     } catch (e) {
       setError(serverError(e))
@@ -623,7 +649,8 @@ export default function Today() {
   }, [roomMenu])
   // the room panel from the Rooms screen, opened over Today
   const [roomPanel, setRoomPanel] = useState<{ room: string; tab?: RoomTab } | null>(null)
-  const [moving, setMoving] = useState<{ res: string; number: string } | null>(null)
+  // number is null for a booking that has no room yet
+  const [moving, setMoving] = useState<{ res: string; number: string | null } | null>(null)
   const [panelKey, setPanelKey] = useState(0)
   useEffect(() => {
     const res = (location.state as { checkout?: string } | null)?.checkout
@@ -656,6 +683,7 @@ export default function Today() {
   const occupancyPct = sellableN ? Math.round(((occupied ?? 0) / sellableN) * 100) : 0
   const arrivalsN = snap?.arrivals.length ?? 0
   const departuresN = snap?.departures.length ?? 0
+  const overdue = snap ? overstays(snap).length : 0
   const inhouseN = snap?.in_house.length ?? 0
   const revenue = Number(kpi?.revenue_today ?? 0)
   // Today's RevPAR (room revenue / rooms). MTD lives on statistics.revpar.
@@ -900,22 +928,32 @@ export default function Today() {
             icon={<LogOut className="size-4" />}
             label={t("Leaving today")}
             value={departuresN + gone}
-            sub={gone ? t("{n} already left", { n: gone }) : ""}
-            chip={gone && departuresN ? t("{n} still here", { n: departuresN }) : ""}
+            sub={departuresN ? t("{n} still in the room", { n: departuresN }) : gone ? t("{n} already left", { n: gone }) : ""}
+            chip={overdue ? t("{n} should have left already", { n: overdue }) : ""}
             to="/in-house?tab=departures"
           />
-          <DayCard
-            tint="bg-emerald-50"
-            icon={<BedDouble className="size-4" />}
-            label={t("Rooms ready")}
-            value={`${ready.ready}/${ready.total}`}
-            sub={[
-              ready.occupied ? t("{n} occupied", { n: ready.occupied }) : "",
-              ready.outOfOrder ? t("{n} out of order", { n: ready.outOfOrder }) : "",
-            ].filter(Boolean).join(" · ")}
-            chip={ready.dirty ? t("{n} to clean", { n: ready.dirty }) : ""}
-            to="/room-board"
-          />
+          {mode === "rental" && figures ? (
+            <DayCard
+              tint="bg-emerald-50"
+              icon={<PieChart className="size-4" />}
+              label={t("Occupancy, month to date")}
+              value={`${kpi?.statistics?.mtd_occupancy_pct ?? 0}%`}
+              to="/reports/flash"
+            />
+          ) : (
+            <DayCard
+              tint="bg-emerald-50"
+              icon={<BedDouble className="size-4" />}
+              label={t("Rooms ready")}
+              value={`${ready.ready}/${ready.total}`}
+              sub={[
+                ready.occupied ? t("{n} occupied", { n: ready.occupied }) : "",
+                ready.outOfOrder ? t("{n} out of order", { n: ready.outOfOrder }) : "",
+              ].filter(Boolean).join(" · ")}
+              chip={ready.dirty ? t("{n} to clean", { n: ready.dirty }) : ""}
+              to="/room-board"
+            />
+          )}
           {figures ? (
             <DayCard
               tint="bg-sky-50"
@@ -940,6 +978,12 @@ export default function Today() {
             />
           )}
         </div>
+        {/* the month so far, unless More numbers already shows it */}
+        {mode === "resort" && kpi && figures && (layout ?? DEFAULT_TODAY_LAYOUT).hidden.includes("more_numbers") ? (
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            {moneyTiles.slice(3).map((m) => <MoneyTile key={m.label} {...m} />)}
+          </div>
+        ) : null}
       </div>
     ),
     more_numbers: (
@@ -1018,23 +1062,29 @@ export default function Today() {
       )}
       {kpi && figures && (
         <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @5xl:grid-cols-6">
-          {moneyTiles.map((m) => (
-            <Link
-              key={m.label}
-              to={m.to}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:border-brand-300"
-            >
-              <div className="text-xs font-medium text-zinc-500">{m.label}</div>
-              <div className={cn("text-sm font-semibold tabular-nums", m.tone ?? "text-zinc-900")}>{m.value}</div>
-            </Link>
-          ))}
+          {moneyTiles.map((m) => <MoneyTile key={m.label} {...m} />)}
         </div>
       )}
       </div>
     ),
-    occupancy: kpi?.forecast?.length > 0 ? <OccupancyCard days={kpi.forecast} /> : null,
+    occupancy: kpi?.forecast?.length > 0 ? <OccupancyCard days={kpi.forecast} /> : kpiFailed ? (
+      <Card>
+        <CardHeader><CardTitle>{t("Occupancy")}</CardTitle></CardHeader>
+        <CardContent className="pt-0"><LoadFailed onRetry={() => void refresh()} /></CardContent>
+      </Card>
+    ) : null,
     checks: <TodayChecks refreshKey={refreshKey} />,
-    booking_requests: <BookingRequests refreshKey={refreshKey} onChanged={refresh} />,
+    booking_requests: (
+      <NeedsYouNow
+        snap={snap}
+        refreshKey={refreshKey}
+        onChanged={refresh}
+        onOpen={openDetails}
+        onAssign={(res) => setMoving({ res, number: null })}
+        onOpenRoom={(room) => setRoomPanel({ room })}
+        onCheckOut={setCheckingOut}
+      />
+    ),
     arrivals: (
       <Card>
         <CardHeader>
@@ -1052,6 +1102,7 @@ export default function Today() {
         <CardContent className="pt-1">
           <BulkStays
             rows={snap?.arrivals ?? []}
+            rooms={allRooms}
             picking={picking === "arrivals"}
             onOpen={(row) => openDetails(row.name)}
             empty={t("No arrivals expected today.")}
@@ -1108,6 +1159,7 @@ export default function Today() {
         <CardContent className="pt-1">
           <BulkStays
             rows={snap?.departures ?? []}
+            rooms={allRooms}
             picking={picking === "departures"}
             onOpen={(row) => openDetails(row.name)}
             empty={t("No departures due today.")}
@@ -1197,7 +1249,7 @@ export default function Today() {
           </Link>
         </CardHeader>
         <CardContent className="pt-1">
-          <InHouseTable rows={snap?.in_house ?? []} today={snap?.date} />
+          <InHouseTable rows={snap?.in_house ?? []} rooms={allRooms} today={snap?.date} />
         </CardContent>
       </Card>
     ),
@@ -1240,20 +1292,32 @@ export default function Today() {
   const left = visible(activeLayout.left)
   const right = visible(activeLayout.right)
 
+  const walkIn = canBook ? (
+    <Button variant="soft" className="whitespace-nowrap" onClick={() => openBooking({ walkIn: true })}>
+      <Plus className="size-4" aria-hidden />
+      {t("Walk-in")}
+    </Button>
+  ) : null
+
   return (
     <div>
       <PageTitle>{greeting}</PageTitle>
+      {/* beside New booking; on a phone the top bar has no room for both */}
+      {actionSlot ? createPortal(<span className="hidden sm:contents">{walkIn}</span>, actionSlot) : null}
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="text-sm text-zinc-500">{prettyDate}</p>
-        <Button
-          variant="ghost"
-          disabled={!layoutInfo}
-          onClick={() => setCustomizing(true)}
-          title={t("Choose what Today shows")}
-        >
-          <SlidersHorizontal className="size-4" aria-hidden />
-          {t("Customize")}
-        </Button>
+        <span className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            disabled={!layoutInfo}
+            onClick={() => setCustomizing(true)}
+            title={t("Choose what Today shows")}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            {t("Customize")}
+          </Button>
+          <span className="contents sm:hidden">{walkIn}</span>
+        </span>
       </div>
 
       {error && (
