@@ -394,7 +394,7 @@ The booking page lists every meal plan, plus **Room only**.
 
 ## Make a voucher
 
-1. Open **Revenue → Vouchers → New**.
+1. Open **Revenue → Vouchers** and click **Add Voucher**.
 2. Enter a **Code**. Guests type it in any case; Kamra stores it in
    capitals.
 3. Pick a **Type** - **Percent** or **Amount** - and a **Value**.

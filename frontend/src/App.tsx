@@ -65,6 +65,7 @@ const InHouse = lazy(() => import("./screens/InHouse"))
 const AllProperties = lazy(() => import("./screens/AllProperties"))
 const RateCalendar = lazy(() => import("./screens/RateCalendar"))
 const StayRestrictions = lazy(() => import("./screens/StayRestrictions"))
+const Vouchers = lazy(() => import("./screens/Vouchers"))
 const RevenueReports = lazy(() => import("./screens/RevenueReports"))
 const OpsSLA = lazy(() => import("./screens/OpsSLA"))
 const StatusWall = lazy(() => import("./screens/StatusWall"))
@@ -304,7 +305,7 @@ export default function App() {
           />
           <Route
             path="vouchers"
-            element={<ConfiguredScreen config="vouchersConfig" />}
+            element={<Vouchers />}
           />
           <Route
             path="meal-plans"
