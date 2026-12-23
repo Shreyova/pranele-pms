@@ -1397,6 +1397,8 @@
   "Booking page accent": "Akzentfarbe der Buchungsseite",
   "Booking requests": "Buchungsanfragen",
   "Needs you now": "Jetzt zu erledigen",
+  "No audits yet.": "Noch keine Abschlüsse.",
+  "Open your till, reconcile cash and close the session under Money \u2192 My till. Collections live there now.": "Die Kasse öffnen, Bargeld abstimmen und die Sitzung unter Geld → Meine Kasse schließen. Einnahmen werden jetzt dort geführt.",
   "Marked as VIP: {n}": "Als VIP markiert: {n}",
   "VIP removed: {n}": "VIP entfernt: {n}",
   "No guests match \u201c{q}\u201d": "Keine Gäste passen zu “{q}”",

@@ -1049,6 +1049,8 @@
   "Booking request - waiting for your answer": "คำขอจอง - รอการตอบรับจากคุณ",
   "Booking requests": "คำขอจอง",
   "Needs you now": "ต้องการคุณตอนนี้",
+  "No audits yet.": "ยังไม่มีไนท์ออดิท",
+  "Open your till, reconcile cash and close the session under Money \u2192 My till. Collections live there now.": "เปิดลิ้นชัก กระทบยอดเงินสด และปิดกะได้ที่การเงิน → ลิ้นชักของฉัน การรับเงินย้ายไปอยู่ที่นั่นแล้ว",
   "Marked as VIP: {n}": "ทำเครื่องหมาย VIP แล้ว: {n}",
   "VIP removed: {n}": "นำ VIP ออกแล้ว: {n}",
   "No guests match \u201c{q}\u201d": "ไม่มีแขกที่ตรงกับ “{q}”",

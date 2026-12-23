@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download } fro
 import { Button } from "./button"
 import { t as translate, useUILanguage } from "../../lib/i18n"
 import { downloadCsv } from "../../lib/csv"
+import { cn } from "../../lib/utils"
 import {
   PrimaryAction, SelectBox, copySelectedAction, exportSelectedAction, useRowSelection, type BulkAction,
 } from "./row-selection"
@@ -20,6 +21,8 @@ export type Column<R> = {
   hidden?: boolean
   /** Not sortable (an action column). */
   noSort?: boolean
+  /** More classes for the heading and the cells, such as when to hide them. */
+  className?: string
 }
 
 type Props<R> = {
@@ -37,6 +40,8 @@ type Props<R> = {
   selectable?: boolean
   /** More Actions entries after Export and Copy (see BulkAction). */
   bulkActions?: BulkAction<R>[]
+  /** Headings in sentence case, over their column's edge. */
+  plain?: boolean
 }
 
 const PAGE_SIZES = [10, 25, 50, 100]
@@ -68,7 +73,7 @@ function raw<R>(c: Column<R>, row: R): string | number | null | undefined {
  *  to sort, choose the columns, export what is shown to CSV, and page
  *  through long lists. */
 export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName, empty, pageSize = 25,
-  selectable = false, bulkActions = [] }: Props<R>) {
+  selectable = false, bulkActions = [], plain = false }: Props<R>) {
   useUILanguage()
   const [hidden, setHidden] = useState<string[]>(
     () => load(id) ?? columns.filter((c) => c.hidden).map((c) => c.key))
@@ -115,7 +120,7 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
     return { header: cols.map((c) => c.label), rows: list.map((r) => cols.map((c) => raw(c, r))) }
   }
   const alignCls = (c: Column<R>) =>
-    c.align === "right" ? "text-right tabular-nums" : c.align === "center" ? "text-center" : "text-left"
+    c.align === "right" ? "text-end tabular-nums" : c.align === "center" ? "text-center" : "text-start"
 
   return (
     <div className="space-y-2">
@@ -143,9 +148,9 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
             actions={[exportSelectedAction<R>(exportCsv), copySelectedAction<R>(asTable), ...bulkActions]} />
         ) : null}
       </div>
-      <div className="overflow-x-auto">
+      <div className="@container overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-xs uppercase text-zinc-400">
+          <thead className={plain ? "text-xs text-zinc-500" : "text-xs uppercase text-zinc-400"}>
             <tr>
               {selectable ? (
                 <th className="w-9 px-2 py-2">
@@ -154,9 +159,9 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
                 </th>
               ) : null}
               {shown.map((c) => (
-                <th key={c.key} className="px-2 py-2 text-center font-medium">
+                <th key={c.key} className={cn("px-2 py-2 font-medium", plain ? alignCls(c) : "text-center", c.className)}>
                   {c.noSort || !c.label ? c.label : (
-                    <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-zinc-700"
+                    <button type="button" className={cn("inline-flex items-center gap-1 hover:text-zinc-700", !plain && "uppercase")}
                       onClick={() => setSort((s) => s?.key === c.key
                         ? (s.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 })}>
                       {c.label}
@@ -171,7 +176,10 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
           <tbody>
             {view.map((r) => (
               <tr key={rowKey(r)}
-                className={`border-t border-zinc-100 align-top ${onRowClick ? "cursor-pointer hover:bg-zinc-50" : ""}`}
+                className={`border-t border-zinc-100 align-top ${onRowClick
+                  ? "cursor-pointer hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600" : ""}`}
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={onRowClick ? (e) => { if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(r) } : undefined}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}>
                 {selectable ? (
                   <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
@@ -180,7 +188,7 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
                   </td>
                 ) : null}
                 {shown.map((c) => (
-                  <td key={c.key} className={`px-2 py-2 ${alignCls(c)}`}>
+                  <td key={c.key} className={cn("px-2 py-2", alignCls(c), c.className)}>
                     {c.render ? c.render(r) : String(raw(c, r) ?? "")}
                   </td>
                 ))}

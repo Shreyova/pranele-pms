@@ -1139,6 +1139,8 @@
   "Booking request - waiting for your answer": "बुकिंग रिक्वेस्ट - आपके उत्तर की प्रतीक्षा",
   "Booking requests": "बुकिंग रिक्वेस्ट",
   "Needs you now": "अभी आपकी ज़रूरत है",
+  "No audits yet.": "अभी कोई ऑडिट नहीं।",
+  "Open your till, reconcile cash and close the session under Money \u2192 My till. Collections live there now.": "पैसा → मेरा कैश काउंटर में अपना कैश काउंटर खोलें, कैश मिलाएँ और सेशन बंद करें। कलेक्शन अब वहीं हैं।",
   "Marked as VIP: {n}": "VIP चिह्नित किए गए: {n}",
   "VIP removed: {n}": "VIP हटाया गया: {n}",
   "No guests match \u201c{q}\u201d": "“{q}” से कोई मेहमान मेल नहीं खाता",

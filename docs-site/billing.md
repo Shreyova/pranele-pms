@@ -30,16 +30,17 @@ hotel in India. Yours come from your country pack: see
 
 ## Find a folio
 
-Open **Finance → Billing**. The **Folios** list shows every folio for the
-property, newest first, with its status, invoice number, total, paid and
-balance. Click a row to open the folio. You can also reach a stay's folio
+Open **Money → Bills**. The **Bills** list shows every folio for the
+property, last changed first and 25 to a page, with its status, invoice
+number, total, paid and balance. A minus in **Balance** is money the hotel
+holds for the guest. Click a row to open the folio. You can also reach a stay's folio
 from the reservation.
 
-**Finance → Folio History** lists closed bills and invoices. Search by
+**Money → Past bills** lists closed bills and invoices. Search by
 guest, invoice or folio, filter by status, or set **Closed from** and
 **To** to see the bills closed in a date range.
 
-![The Billing screen: the Night Audit card with its recent runs and Open Night Audit, the Guests left owing list, the Cashier till card, and the list of folios with their balances](/img/billing/billing-list.png)
+![The Bills screen: the Daily close card with its recent runs beside the Cashier till card, the Guests left owing list, and the list of bills with their balances](/img/billing/billing-list.png)
 
 A folio opens by itself at check-in. Until it is settled it is a
 **Provisional Bill** with no invoice number.
