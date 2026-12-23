@@ -1424,6 +1424,33 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+Marked as VIP: {n},Marked as VIP: {n},تم وضع علامة VIP: {n},Marcados como VIP: {n},Marcados como VIP: {n},已标记为 VIP：{n},,n,translated
+VIP removed: {n},VIP removed: {n},أزيلت علامة VIP: {n},VIP quitado: {n},VIP removido: {n},已取消 VIP：{n},,n,translated
+No guests match “{q}”,No guests match “{q}”,لا يوجد نزلاء يطابقون “{q}”,Ningún huésped coincide con “{q}”,Nenhum hóspede corresponde a “{q}”,没有与“{q}”匹配的客人,,q,translated
+No guests yet,No guests yet,لا يوجد نزلاء بعد,Aún no hay huéspedes,Ainda não há hóspedes,还没有客人,,,translated
+Only {n} guests are shown. Search to find the others.,Only {n} guests are shown. Search to find the others.,يظهر {n} نزيل فقط. ابحث للعثور على الآخرين.,Solo se muestran {n} huéspedes. Busca para encontrar a los demás.,Só são mostrados {n} hóspedes. Pesquise para encontrar os outros.,仅显示 {n} 位客人。请搜索以查找其他客人。,,n,translated
+newest first,newest first,الأحدث أولاً,más recientes primero,mais recentes primeiro,最新在前,,,translated
+No stays yet.,No stays yet.,لا توجد إقامات بعد.,Aún no hay estancias.,Ainda não há estadias.,还没有住宿记录。,,,translated
+Unit type: {type},Unit type: {type},نوع الوحدة: {type},Tipo de unidad: {type},Tipo de unidade: {type},单元类型：{type},,type,translated
+Unit {v0},Unit {v0},الوحدة {v0},Unidad {v0},Unidade {v0},单元 {v0},,v0,translated
+{name} merged into this profile,{name} merged into this profile,تم دمج {name} في هذا الملف,{name} se fusionó con este perfil,{name} foi unido a este perfil,{name} 已合并到此档案,,name,translated
+Guest blacklisted,Guest blacklisted,أضيف النزيل إلى القائمة السوداء,Huésped en la lista negra,Hóspede na lista negra,客人已列入黑名单,,,translated
+Removed from the blacklist,Removed from the blacklist,أزيل من القائمة السوداء,Quitado de la lista negra,Removido da lista negra,已移出黑名单,,,translated
+Notes saved,Notes saved,تم حفظ الملاحظات,Notas guardadas,Notas salvas,备注已保存,,,translated
+Saved when you leave the box.,Saved when you leave the box.,يُحفظ عند مغادرة المربع.,Se guarda al salir del cuadro.,É salvo ao sair da caixa.,离开输入框时自动保存。,,,translated
+No phone or email,No phone or email,لا يوجد هاتف أو بريد إلكتروني,Sin teléfono ni correo,Sem telefone nem e-mail,没有电话或电子邮件,,,translated
+via {source},via {source},عبر {source},vía {source},via {source},通过 {source},,source,translated
+Shows a star beside the name on every screen.,Shows a star beside the name on every screen.,تظهر نجمة بجانب الاسم في كل شاشة.,Muestra una estrella junto al nombre en todas las pantallas.,Mostra uma estrela ao lado do nome em todas as telas.,在每个页面的姓名旁显示星标。,,,translated
+Marked as VIP,Marked as VIP,تم وضع علامة VIP,Marcado como VIP,Marcado como VIP,已标记为 VIP,,,translated
+VIP removed,VIP removed,أزيلت علامة VIP,VIP quitado,VIP removido,已取消 VIP,,,translated
+Opted in to offers,Opted in to offers,تم الاشتراك في العروض,Ofertas aceptadas,Ofertas aceitas,已同意接收优惠,,,translated
+Opted out of offers,Opted out of offers,تم إلغاء الاشتراك في العروض,Ofertas rechazadas,Ofertas recusadas,已退订优惠,,,translated
+Danger zone,Danger zone,منطقة الخطر,Zona de peligro,Zona de perigo,危险操作区,,,translated
+Identity erased,Identity erased,تم محو الهوية,Identidad borrada,Identidade apagada,身份信息已清除,,,translated
+Guest data downloaded,Guest data downloaded,تم تنزيل بيانات النزيل,Datos del huésped descargados,Dados do hóspede baixados,客人数据已下载,,,translated
+{n} event · newest first,{n} event · newest first,{n} حدث · الأحدث أولاً,{n} evento · más recientes primero,{n} evento · mais recentes primeiro,{n} 个事件 · 最新在前,,n,translated
+{n} events · newest first,{n} events · newest first,{n} أحداث · الأحدث أولاً,{n} eventos · más recientes primero,{n} eventos · mais recentes primeiro,{n} 个事件 · 最新在前,,n,translated
+Documents saved,Documents saved,تم حفظ المستندات,Documentos guardados,Documentos salvos,证件已保存,,,translated
 "Search ref, guest or room","Search ref, guest or room",ابحث برقم الحجز أو النزيل أو الغرفة,"Buscar ref., huésped o habitación","Buscar ref., hóspede ou quarto",搜索编号、客人或房间,,,translated
 No bookings yet. Use + New booking to add one.,No bookings yet. Use + New booking to add one.,لا توجد حجوزات بعد. استخدم + حجز جديد لإضافة حجز.,Aún no hay reservas. Usa + Nueva reserva para añadir una.,Ainda não há reservas. Use + Nova reserva para adicionar uma.,还没有预订。使用“+ 新建预订”添加。,,,translated
 No bookings match,No bookings match,لا توجد حجوزات مطابقة,Ninguna reserva coincide,Nenhuma reserva corresponde,没有符合的预订,,,translated

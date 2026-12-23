@@ -654,26 +654,29 @@ Points belong to one property.
 
 ## Look up a guest
 
-**Front Desk → Guest History** lists every guest with their bookings, stays,
+**Guests → All guests** lists every guest with their bookings, stays,
 nights, lifetime value and last stay. Search by name or phone, and click a
-guest to open their journey.
+guest to open their profile. A guest who booked but never stayed shows
+**never** under Last stay.
 
 - **Columns** picks which columns show. Your choice is kept in this
   browser.
 - **Export** downloads the list as a CSV file with the columns you see.
   The list shows up to 200 guests, so search first for a longer list.
+- Tick guests to **Mark as VIP** or **Remove VIP** for all of them at once.
 
-![Guest History: each guest with phone, bookings, stays, nights, lifetime value and last stay](/img/front-desk/guests.png)
+![All guests: each guest with phone, bookings, stays, nights, lifetime value and last stay](/img/front-desk/guests.png)
 
-The journey shows every stay and event, with:
+The profile shows the guest's totals, every stay and every event, with:
 
 - **Book a stay** to start a booking already attached to this guest,
-- **Notes & preferences** and the **VIP** tick (VIP guests get a star on
-  every screen),
-- **Profile actions**: **Blacklist guest**, **Merge a duplicate**,
-  **Anonymize profile** and **Export guest data**.
+- **Documents**: the guest's ID details, photo and scans,
+- **Notes & preferences**, saved when you leave the box, with the **VIP**
+  switch (VIP guests get a star on every screen) and **Offers on WhatsApp**,
+- **Danger zone** (Hotel Admin only): **Merge a duplicate**, **Blacklist
+  guest**, **Anonymize profile** and **Export guest data**.
 
-![A guest's journey: stay history, totals, notes and preferences, VIP, and profile actions](/img/front-desk/guest-journey.png)
+![A guest's journey: stay history, totals, notes and preferences, and VIP](/img/front-desk/guest-journey.png)
 
 ## Thank guests after the stay
 
@@ -697,7 +700,7 @@ They go by WhatsApp when the WhatsApp connection has the two templates (see
 email.
 
 With **Draft for review**, nothing is sent on its own. The messages wait in
-**Messages to review** at the top of **Front Desk → Guest History**. Read
+**Messages to review** at the top of **Guests → All guests**. Read
 each one, then press **Send** or **Discard**. If the guest withdrew consent
 since, **Send** does not send it.
 

@@ -158,10 +158,12 @@ export const PAGE_ACTION_SLOT = "kamra-page-action"
  * "N selected · Clear" and the same button as "Actions", whose menu runs
  * on the ticked rows: read-only actions first, Delete last in red.
  */
-export function PrimaryAction<R>({ selected, onClear, actions, add, topBar = false }: {
+export function PrimaryAction<R>({ selected, onClear, actions, direct, add, topBar = false }: {
   selected: R[]
   onClear: () => void
   actions: BulkAction<R>[]
+  /** Actions with a button of their own, in front of the menu. */
+  direct?: BulkAction<R>[]
   /** The "+ Add" side; leave out where the list adds nothing. */
   add?: { label: string; onClick: () => void; disabled?: boolean }
   /** In the app's top bar beside New booking (a page's one list), rather
@@ -174,15 +176,16 @@ export function PrimaryAction<R>({ selected, onClear, actions, add, topBar = fal
   useEffect(() => {
     if (topBar) setSlot(document.getElementById(PAGE_ACTION_SLOT))
   }, [topBar])
-  const body = <PrimaryActionBody selected={selected} onClear={onClear} actions={actions} add={add} />
+  const body = <PrimaryActionBody selected={selected} onClear={onClear} actions={actions} direct={direct} add={add} />
   if (!topBar) return body
   return slot ? createPortal(body, slot) : null
 }
 
-function PrimaryActionBody<R>({ selected, onClear, actions, add }: {
+function PrimaryActionBody<R>({ selected, onClear, actions, direct, add }: {
   selected: R[]
   onClear: () => void
   actions: BulkAction<R>[]
+  direct?: BulkAction<R>[]
   add?: { label: string; onClick: () => void; disabled?: boolean }
 }) {
   const n = selected.length
@@ -201,7 +204,7 @@ function PrimaryActionBody<R>({ selected, onClear, actions, add }: {
             aria-label={translate("Clear selection")}>
             {translate("Clear")}
           </button>
-          {menu.length ? <ActionsMenu rows={selected} actions={menu} onDone={onClear} /> : null}
+          {menu.length ? <ActionsMenu rows={selected} actions={menu} direct={direct} onDone={onClear} /> : null}
         </>
       ) : add ? (
         <Button onClick={add.onClick} disabled={add.disabled}>
@@ -213,9 +216,10 @@ function PrimaryActionBody<R>({ selected, onClear, actions, add }: {
   )
 }
 
-function ActionsMenu<R>({ rows, actions, onDone }: {
+function ActionsMenu<R>({ rows, actions, direct = [], onDone }: {
   rows: R[]
   actions: BulkAction<R>[]
+  direct?: BulkAction<R>[]
   /** After an action that changes records: clear the ticks. */
   onDone: () => void
 }) {
@@ -292,7 +296,13 @@ function ActionsMenu<R>({ rows, actions, onDone }: {
   }
 
   return (
-    <div className="relative" ref={wrap}>
+    <div className="relative flex flex-wrap items-center gap-2" ref={wrap}>
+      {direct.filter((a) => !a.hidden).map((a) => (
+        <Button key={a.key} variant="outline" disabled={busy} onClick={() => pick(a)}>
+          {a.icon}
+          {a.label}
+        </Button>
+      ))}
       <Button ref={button} aria-haspopup="menu" aria-expanded={open} disabled={busy}
         onClick={() => {
           setFailed(null)
@@ -309,7 +319,7 @@ function ActionsMenu<R>({ rows, actions, onDone }: {
       </Button>
       {open ? (
         <div role="menu" aria-label={translate("Actions")} onKeyDown={onKey}
-          className="absolute end-0 z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl">
+          className="absolute end-0 top-full z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl">
           {actions.map((a, i) => (
             <button key={a.key} type="button" role="menuitem" tabIndex={-1}
               ref={(el) => { items.current[i] = el }}
@@ -326,7 +336,7 @@ function ActionsMenu<R>({ rows, actions, onDone }: {
         </div>
       ) : null}
       {failed ? (
-        <p role="alert" className="absolute end-0 z-30 mt-1 w-64 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <p role="alert" className="absolute end-0 top-full z-30 mt-1 w-64 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
           {failed}
         </p>
       ) : null}

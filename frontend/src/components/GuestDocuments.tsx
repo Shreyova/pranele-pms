@@ -11,6 +11,8 @@ import { guestFile, idDocumentImage, removeGuestFile, saveGuestFile, type GuestF
 import { serverError, updateResource } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { useLocale } from "../lib/money"
+import { pushDone } from "../lib/notifications"
+import { shortDay } from "../lib/shortDay"
 import { cn } from "../lib/utils"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
@@ -38,7 +40,7 @@ export interface GuestDocs {
   retention: "Store" | "Verify & Discard" | null
 }
 
-const label = "mb-1 block text-xs font-medium uppercase tracking-wider text-zinc-400"
+const label = "mb-1 block text-xs font-medium text-zinc-500"
 const input =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
@@ -72,6 +74,7 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
         id_issue_date: issued || null, id_expiry_date: expires || null,
       })
       setErr(null)
+      pushDone(t("Documents saved"))
       onSaved()
     } catch (e) { setErr(serverError(e)) } finally { setBusy(false) }
   }
@@ -91,13 +94,13 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
   const status = {
     none: { tone: "zinc", text: t("No ID on file") },
     valid: { tone: "green", text: t("ID on file") },
-    expiring: { tone: "amber", text: t("Expires {date}", { date: id.expiry_date ?? "" }) },
-    expired: { tone: "rose", text: t("Expired {date}", { date: id.expiry_date ?? "" }) },
+    expiring: { tone: "amber", text: t("Expires {date}", { date: shortDay(id.expiry_date) }) },
+    expired: { tone: "rose", text: t("Expired {date}", { date: shortDay(id.expiry_date) }) },
   }[id.status] as { tone: "zinc" | "green" | "amber" | "rose"; text: string }
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex-wrap gap-2">
         <CardTitle>{t("Documents")}</CardTitle>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone={status.tone}>{translate(status.text)}</Badge>
@@ -106,7 +109,7 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
               {docs.used.count === 1
                 ? t("Used on 1 earlier stay")
                 : t("Used on {n} earlier stays", { n: docs.used.count })}
-              {docs.used.last_on ? ` · ${t("last {date}", { date: docs.used.last_on.slice(0, 10) })}` : ""}
+              {docs.used.last_on ? ` · ${t("last {date}", { date: shortDay(docs.used.last_on) })}` : ""}
             </Badge>
           )}
           <Badge tone={docs.address_proof.on_file ? "green" : "zinc"}>
@@ -128,11 +131,11 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
             <span className={label}>{t("ID number")}</span>
             <input className={input} value={number} onChange={(e) => setNumber(e.target.value)} />
           </label>
-          <label className="block text-sm">
+          <label className="block text-sm sm:col-span-2">
             <span className={label}>{t("Place of issue")}</span>
             <input className={input} value={place} onChange={(e) => setPlace(e.target.value)} />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
             <label className="block text-sm">
               <span className={label}>{t("Date of issue")}</span>
               <input type="date" className={input} value={issued} onChange={(e) => setIssued(e.target.value)} />
@@ -158,7 +161,7 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
                 className="flex h-28 w-44 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-brand-400 bg-brand-50/40 text-xs font-medium text-brand-700 hover:bg-brand-50">
                 <ShieldCheck className="size-6" aria-hidden />
                 {scanBusy ? t("Opening…") : t("View ID scan")}
-                {id.scan_on ? <span className="font-normal text-zinc-500">{id.scan_on.slice(0, 10)}</span> : null}
+                {id.scan_on ? <span className="font-normal text-zinc-500">{shortDay(id.scan_on)}</span> : null}
               </button>
             )
           ) : (
@@ -239,7 +242,7 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
 
   return (
     <div className="w-44">
-      <div className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{translate(label)}</div>
+      <div className="mb-1 text-xs font-medium text-zinc-500">{translate(label)}</div>
       {src ? (
         <button type="button" onClick={() => setBig(true)} title={t("Open full size")} className="block">
           <img src={src} alt={translate(label)} className="h-28 w-44 rounded-lg border border-zinc-200 object-cover" />

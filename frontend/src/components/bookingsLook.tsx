@@ -2,22 +2,19 @@ import { Star } from "lucide-react"
 import { Avatar } from "./ui/avatar"
 import BookingStatus from "./BookingStatus"
 import type { ListLook } from "./ResourceScreen"
-import { dayMonth } from "../lib/bookingList"
 import { sourceOf } from "../lib/deskList"
 import { cur, fmtAmount } from "../lib/money"
 import type { Row } from "../lib/resource"
 import { stayNights } from "../lib/stayNights"
-import { getLang } from "../lib/dir"
-import { t, tn, uiDateLocale } from "../lib/i18n"
+import { shortDay } from "../lib/shortDay"
+import { t, tn } from "../lib/i18n"
 
 type Shows = (field: string) => boolean
 
 const text = (v: unknown) => (v == null ? "" : String(v))
 const money = (v: unknown) => `${cur()}${fmtAmount(Number(v) || 0)}`
 const dash = <span className="font-normal text-zinc-400">-</span>
-// "20 Dec" in English everywhere, not "Dec 20" on a browser set to the US
-const day = (v: unknown) =>
-  v ? dayMonth(text(v), getLang() === "en" ? "en-GB" : uiDateLocale(undefined), new Date().getFullYear()) : ""
+const day = shortDay
 const source = (row: Row) => t(text(sourceOf({ source: text(row.source), channel: text(row.channel) })))
 const room = (row: Row) => text(row.room_number) || text(row.room).split("-").pop() || ""
 const advance = (row: Row) => Number(row.advance_paid) || 0
