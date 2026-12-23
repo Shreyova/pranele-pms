@@ -1837,5 +1837,7 @@
   "Email invoice": "I-email ang invoice",
   "Invoice emailed to {email}": "Na-email ang invoice sa {email}",
   "Guest's email": "Email ng bisita",
-  "Leave empty to use the email on file": "Iwanang blangko para gamitin ang naka-file na email"
+  "Leave empty to use the email on file": "Iwanang blangko para gamitin ang naka-file na email",
+  "Basics": "Mga batayan",
+  "Small group": "Maliit na grupo"
 }
