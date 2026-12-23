@@ -27,7 +27,7 @@ import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
 import NationalityList from "./NationalityList"
 import OtaAccountOffer, { type OtaOffer } from "./OtaAccountOffer"
 import { normalizeNationality } from "../lib/nationalities"
-import { ROOM_STEP, holdsCheckIn, settled, wentWithoutDeposit } from "../lib/checkinSheet"
+import { ROOM_STEP, holdsCheckIn, settled } from "../lib/checkinSheet"
 import { stayDates } from "./EnquiryClashWarning"
 import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
@@ -483,8 +483,7 @@ export default function CheckInDialog(props: {
       setKeyCards(f.keys.cards || "")
       setAllowCharges(f.records.room_charges ? f.room_charges.allowed : !f.room_charges.recommend_block)
       setGiveKeys(f.keys.count > 0)
-      setOpen(Object.fromEntries(f.steps.map((s) => [s.step_key, !settled(f, s) && !START_FOLDED.has(s.step_key) &&
-        !(s.step_key === "security_deposit" && wentWithoutDeposit(f))])))
+      setOpen(Object.fromEntries(f.steps.map((s) => [s.step_key, !settled(f, s) && !START_FOLDED.has(s.step_key)])))
     } catch (e) {
       setError(
         (e as { status?: number }).status === 403
@@ -577,23 +576,6 @@ export default function CheckInDialog(props: {
     }
   }
 
-  /** Noted on the stay with who and when; the deposit stays owed. */
-  async function goWithoutDeposit() {
-    // the other sections may hold something typed and not saved yet
-    const typed = touched.current
-    setBusy(true)
-    setError(null)
-    try {
-      await step("skip_checkin_step", { step: "security_deposit", reason: LATER })
-      setOpen((o) => ({ ...o, security_deposit: false }))
-    } catch (e) {
-      setError(serverError(e))
-    } finally {
-      touched.current = typed
-      setBusy(false)
-    }
-  }
-
   const asked = requests.length > 0 || !!note.trim()
 
   /** Save one section. `final`: the guest is going up, so what is still open
@@ -627,7 +609,7 @@ export default function CheckInDialog(props: {
         setRoom("")
         return
       case "security_deposit":
-        if (final && !done && !(flow && wentWithoutDeposit(flow))) await finish(!!flow?.deposit.satisfied)
+        if (final && !done) await finish(!!flow?.deposit.satisfied)
         return
       case "registration_card":
         if (signature) await step("sign_registration_card", { signature })
@@ -796,7 +778,6 @@ export default function CheckInDialog(props: {
     ticked: { ...ticked, guest_requests: asked },
   }
   const waiting = flow && !inHouse ? sections.filter((s) => holdsCheckIn(flow, s, draft)) : []
-  const withoutDeposit = !!flow && !inHouse && wentWithoutDeposit(flow)
   // what stops a check-in whichever button is pressed
   const stopped = !hasRoom || (!!earlyTo && !early) || needsSupervisor
 
@@ -813,7 +794,7 @@ export default function CheckInDialog(props: {
       case ROOM_STEP:
         return roomNumber ? <b className="font-semibold text-zinc-900">{roomNumber}</b> : null
       case "security_deposit":
-        return flow.deposit.satisfied ? null : <span className="text-amber-700">{t("Not paid")}</span>
+        return flow.deposit.satisfied ? null : t("Optional")
       case "registration_card":
         return flow.grc.signed ? null : t("Not signed")
       case "guest_requests":
@@ -844,13 +825,6 @@ export default function CheckInDialog(props: {
             </>
           }
           error={error}
-          note={
-            withoutDeposit
-              ? t("Left for after check-in: {steps}", {
-                  steps: sections.filter((s) => s.step_key === "security_deposit").map(titleOf).join(", "),
-                })
-              : undefined
-          }
           busy={busy || !flow}
           onContinue={() => void (inHouse ? saveAndClose() : confirm())}
           onSecondary={waiting.length ? () => void confirm() : undefined}
@@ -1376,6 +1350,7 @@ export default function CheckInDialog(props: {
                         reservation={r.name}
                         deposit={flow.deposit.security}
                         canStart
+                        optional
                         onChanged={load}
                       />
                     )}
@@ -1393,16 +1368,6 @@ export default function CheckInDialog(props: {
                           ? t("Security deposit waived. Continue.")
                           : t("Security deposit is taken. Continue.")}
                       </p>
-                    )}
-                    {!flow.deposit.satisfied && !inHouse && !withoutDeposit && (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="min-w-0 flex-1 basis-60 text-sm font-medium text-rose-700">
-                          {t("Take the security deposit or waive it with a reason to continue.")}
-                        </p>
-                        <Button variant="outline" disabled={busy} onClick={() => void goWithoutDeposit()}>
-                          {t("Continue without deposit")}
-                        </Button>
-                      </div>
                     )}
                   </>
                 )}

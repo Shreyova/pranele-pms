@@ -11,7 +11,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { settled, willFinish, holdsCheckIn, wentWithoutDeposit } = mod
+const { settled, willFinish, holdsCheckIn } = mod
 
 const facts = (o = {}) => ({
   reservation: { status: "Confirmed" },
@@ -19,7 +19,6 @@ const facts = (o = {}) => ({
   ids: { ok: false, missing: ["Asha Rao"] },
   deposit: { satisfied: false, advance_due: 0 },
   grc: { signed: false },
-  records: {},
   ...o,
 })
 const step = (step_key, state = "todo") => ({ step_key, state })
@@ -49,15 +48,10 @@ assert.equal(willFinish(facts(), step("billing_check"), none), true)
 assert.equal(willFinish(facts(), step("welcome_drink"), none), false)
 assert.equal(willFinish(facts(), step("welcome_drink"), { ...none, ticked: { welcome_drink: true } }), true)
 assert.equal(willFinish(facts(), step("welcome_drink", "done"), none), true)
-// an unpaid deposit holds Check in until the desk says to go on without it
+// the deposit is optional: an unpaid one never holds Check in
 const must = (key, state) => ({ ...step(key, state), is_blocking: 1 })
-const without = { records: { security_deposit: { state: "skipped" } } }
-assert.equal(holdsCheckIn(facts(), must("security_deposit"), none), true)
-assert.equal(holdsCheckIn(facts(without), must("security_deposit"), none), false)
-assert.equal(holdsCheckIn(facts({ deposit: { satisfied: true, advance_due: 0 } }), must("security_deposit"), none), false)
-assert.equal(holdsCheckIn(facts(), { ...step("security_deposit"), is_blocking: 0 }, none), false)
-// paid after all: nothing is left for later
-assert.equal(wentWithoutDeposit(facts({ ...without, deposit: { satisfied: true, advance_due: 0 } })), false)
-// going on without the deposit does not excuse a missing ID
-assert.equal(holdsCheckIn(facts({ records: { guest_ids: { state: "skipped" } } }), must("guest_ids"), none), true)
+assert.equal(holdsCheckIn(facts(), must("security_deposit"), none), false)
+// a missing ID does, until it is typed in
+assert.equal(holdsCheckIn(facts(), must("guest_ids"), none), true)
+assert.equal(holdsCheckIn(facts(), { ...step("guest_ids"), is_blocking: 0 }, none), false)
 console.log("checkin-sheet: ok")
