@@ -70,7 +70,7 @@ billing rules; alcohol always bills to the guest).
 
 ## Cancelling
 
-Open the reservation → **Cancel this stay…** You'll see what it costs
+Open the reservation → **Cancel booking** You'll see what it costs
 *before* you confirm (policy window and fee), pick a reason, optionally
 waive the fee (logged). You get a **cancellation number** to give the
 guest and a printable confirmation letter showing any refund due.

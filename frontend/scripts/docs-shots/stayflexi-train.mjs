@@ -196,7 +196,7 @@ if (want("no-show")) {
 if (want("cancel-fee")) {
   const [r] = await L("Reservation", ["name"], { property: PROPERTY, guest_name: "Arjun Singh", status: "Confirmed" })
   await openDrawer(r.name)
-  await page.getByRole("button", { name: "Cancel this stay…" }).click()
+  await page.getByRole("button", { name: "Cancel booking" }).click()
   await page.waitForTimeout(1200)
   const panel = page.getByRole("button", { name: "Confirm cancellation" }).locator("xpath=ancestor::div[contains(@class,'space-y-3')][1]")
   await shot(page, "reservations/cancel-fee-choice", { clip: await around(panel, 16) })

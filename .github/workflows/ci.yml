@@ -186,6 +186,10 @@ jobs:
         run: npm run turnovers:check
         working-directory: frontend
 
+      - name: Check the bookings list (dates, sorting, filters)
+        run: npm run booking-list:check
+        working-directory: frontend
+
       - name: Check what Today says needs you
         run: npm run needs-you:check
         working-directory: frontend

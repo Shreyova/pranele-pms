@@ -177,12 +177,12 @@ Find enquiries under **Front Desk → Enquiries**:
 - The search box in the top bar (or ⌘K / Ctrl+K) finds guests, bookings
   and rooms from any screen.
 
-Click a booking to open its detail panel: everything about the stay on one
-screen.
+Click a booking to open its details beside the list: everything about the stay
+in one place. The up and down keys go to the next booking.
 
 ![The detail panel of a confirmed booking: status and source, billing totals, the deposit and security deposit, then stay dates and identity](/img/reservations/reservation.png)
 
-- **Billing**: total, paid and balance due, with **Open folio →**.
+- **Money**: total, paid and balance due, with **Open bill →**.
 - **Deposit** and **Security deposit** (see [Take a deposit before
   arrival](#take-a-deposit-before-arrival)).
 - **Stay**: the dates (editable), **Late arrival**, nights, guests and the
@@ -192,9 +192,9 @@ screen.
 - **Room**, **Guest** (with **Guest journey →**) and **Booked by**.
 - **Special requests**: type and **Save note**.
 - At the bottom: **Check in**, **Check out**, **Registration card** and
-  **Cancel this stay…**, whichever apply.
+  **Cancel booking**, whichever apply.
 
-![The lower half of the panel: stay, identity, room and guest cards, special requests, and the Check in, Registration card and Cancel this stay buttons](/img/reservations/reservation-lower.png)
+![The lower half of the panel: stay, identity, room and guest cards, special requests, and the Check in, Registration card and Cancel booking buttons](/img/reservations/reservation-lower.png)
 
 ## Change a booking
 
@@ -365,7 +365,7 @@ the folio; see [Billing](/billing).
 ## Cancel a booking
 
 1. Open the booking (**Reservations** → click it).
-2. Click **Cancel this stay…** at the bottom.
+2. Click **Cancel booking** at the bottom.
 3. Read the line at the top. It tells you how many days are left before
    arrival and whether the cancellation is free or what fee applies.
 4. Pick a **Reason** and add a note if you like.
@@ -398,7 +398,7 @@ How the fee is worked out:
 
 Only confirmed bookings can be cancelled. A guest who is in-house checks
 out instead. You can't cancel by changing the status field; it has to go
-through **Cancel this stay…** so the policy is applied.
+through **Cancel booking** so the policy is applied.
 
 ## Answer a booking request
 

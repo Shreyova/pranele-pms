@@ -137,7 +137,7 @@ export default function StayInstructions({
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={translate("e.g. Fruit basket before arrival")}
-            className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+            className="min-w-44 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
           />
           <Button
             variant="outline"

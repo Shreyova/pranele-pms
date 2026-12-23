@@ -89,6 +89,7 @@ const CommandPalette = lazy(() =>
 const HelpPanel = lazy(() => import("./components/HelpPanel"))
 // The right-hand panel's two tabs: loaded the first time each opens
 const StayDetails = lazy(() => import("./components/StayDetails"))
+const ReservationDetail = lazy(() => import("./screens/ReservationDetail"))
 const AgentPanelChat = lazy(() => import("./screens/Assistant"))
 
 /** Read and write one remembered layout choice; a private window just
@@ -953,7 +954,22 @@ export default function AppShell() {
   const [agentOpen, setAgentOpen] = useRemembered("kamra:agent", "open")
   const [agentTab, setAgentTab] = useState(true)
   const [detailsFor, setDetailsFor] = useState<string | null>(null)
-  useEffect(() => setDetailsFor(null), [property, location.pathname, location.search])
+  // All bookings shows the whole booking there, and a link to one
+  // (?open=<name>) opens it; the name then leaves the address
+  const onBookings = location.pathname === "/reservations"
+  const linkOpened = useRef(false)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const linked = onBookings ? params.get("open") : null
+    if (linked) {
+      linkOpened.current = true
+      setDetailsFor(linked)
+      setAgentTab(false)
+      params.delete("open")
+      navigate({ pathname: location.pathname, search: params.toString() }, { replace: true })
+    } else if (linkOpened.current) linkOpened.current = false
+    else setDetailsFor(null)
+  }, [property, location.pathname, location.search])
   const [agentChat, setAgentChat] = useState(0)
   const agentItem = apps
     .find((a) => a.id === "home")
@@ -1538,8 +1554,15 @@ export default function AppShell() {
               <Suspense fallback={null}>
                 {detailsFor && !onAgentTab ? (
                   <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
-                    <StayDetails name={detailsFor} refreshKey={refreshKey} rental={rental} canHandle={canBook}
-                      onChanged={shell.refresh} />
+                    {onBookings ? (
+                      <div className="p-4">
+                        <ReservationDetail key={detailsFor} row={{ name: detailsFor }} rental={rental}
+                          reload={shell.refresh} onClose={closePanel} />
+                      </div>
+                    ) : (
+                      <StayDetails name={detailsFor} refreshKey={refreshKey} rental={rental} canHandle={canBook}
+                        onChanged={shell.refresh} />
+                    )}
                   </div>
                 ) : null}
                 {canAgent && (onAgentTab || chatUsed) ? (
