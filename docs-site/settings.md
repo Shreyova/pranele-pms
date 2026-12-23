@@ -5,9 +5,10 @@ side bar). Each part of Kamra has its own page, and each page says who may
 change it. Every change is checked against its limits and written to the
 **Activity Log** with the old and new values.
 
-Settings opens on eight cards. Click one to open its first page; the side
-menu then lists the rest of that card's pages. On a phone, pick them from
-the list at the top of the page.
+Settings opens on eight cards. Each lists its pages: click one to open it,
+or **+ more** to see the rest. A name in the side menu brings its card into
+view, and once you are on a page the side menu lists the others beside it. On
+a phone, pick them from the list at the top of the page.
 
 | Card | What's in it |
 | --- | --- |
@@ -20,15 +21,19 @@ the list at the top of the page.
 | **Connections** | Marketplace, OTA room mappings, travel agents, AI, webhooks and the booking engine |
 | **Account** | Languages, appearance, importing data, adding a property, system health |
 
-You see only the cards you have pages in. Above them, **Property type**
+You see only the cards you have pages in. A short-term rental lists fewer
+pages: its rooms are **Units**, and what it seldom needs (floors, room types,
+rate plans) is found with the filter box or the search at the top. Above the cards, **Property type**
 shows whether your team gets the Rental, Hotel or Resort menu. It follows
 the **Property kind** (Hotel or Short Term Rental) and the modules you run:
 a hotel with F&B or Events gets the Resort menu.
 
 ## Find a setting
 
-Type in **Search settings** (or press **/**) and pick the result. It opens
-the right page and scrolls to the setting.
+On the Settings home, type in **Filter settings** (or press **/**): the cards
+narrow to the pages and settings that match. On any other Settings page the
+same box is called **Search settings**. Pick a result and it opens the right
+page and scrolls to the setting.
 
 ![Searching settings for no-show and jumping to it](/img/settings/search.gif)
 
