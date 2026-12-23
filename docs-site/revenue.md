@@ -583,7 +583,8 @@ this year, for the same dates one year back, and the change in percent.
   with what actually sold on the same dates last year. Future revenue is
   not shown: it is posted night by night.
 - Last year's figures come from posted folio charges, the same numbers as
-  the Manager's flash. **n/a** means nothing was sold last year.
+  the Manager's flash. A dash under **Change %** means nothing was sold
+  last year.
 
 ## Settings
 
