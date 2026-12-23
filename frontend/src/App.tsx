@@ -64,6 +64,7 @@ const ReportsHub = lazy(() => import("./screens/ReportsHub"))
 const InHouse = lazy(() => import("./screens/InHouse"))
 const AllProperties = lazy(() => import("./screens/AllProperties"))
 const RateCalendar = lazy(() => import("./screens/RateCalendar"))
+const StayRestrictions = lazy(() => import("./screens/StayRestrictions"))
 const RevenueReports = lazy(() => import("./screens/RevenueReports"))
 const OpsSLA = lazy(() => import("./screens/OpsSLA"))
 const StatusWall = lazy(() => import("./screens/StatusWall"))
@@ -287,7 +288,7 @@ export default function App() {
           />
           <Route
             path="rate-restrictions"
-            element={<ConfiguredScreen config="rateRestrictionsConfig" />}
+            element={<StayRestrictions />}
           />
           <Route
             path="packages"
