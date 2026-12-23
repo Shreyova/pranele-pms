@@ -433,15 +433,16 @@ At checkout, the guest settles their own folio. Whatever the company
 owes moves to its **city ledger** account by itself, if the company is
 allowed credit.
 
-**Receivables** (Finance → Receivables) is the home of every company
-account: who owes what, how late, and how much credit is left. The tiles
-on top are filters: **All accounts**, **Overdue**, **Over credit limit**,
+**Money owed to us** (Money → Books) is the home of every company
+account: who owes what, how late, and how much credit is left. A payment
+that waits for Finance shows at the top under **Payments to confirm**. The
+buttons above the list are filters: **All accounts**, **Overdue**, **Over credit limit**,
 **In house, not billed** and **Paid ahead**, each with its count and
-amount. The list shows each account's balance by age (not due, 1 to 30
-days late, 31 to 60, 61 to 90, 90+). **Columns** adds the contact, credit
-limit and more; **Export CSV** downloads what is shown.
+amount; one with nothing in it is left out. The list shows each account's balance by age (not due, 1 to 30
+days late, 31 to 60, 61 to 90, 90+); a wide screen adds the credit limit,
+the contact email and more. **Export CSV** downloads what is shown.
 
-![Receivables: the five filters with their counts and amounts, and each company with its terms, balance by age, balance and last payment](/img/billing/receivables.png)
+![Money owed to us: the five filters with their counts and amounts, and each company with its terms, balance by age, balance and last payment](/img/billing/receivables.png)
 
 **Work on several companies at once** (Finance and Hotel Admin): tick
 them (or **Select all**), then **Email statements**, **Send month-end
@@ -449,15 +450,17 @@ bills** for the month you pick, or **Export selected**. Each email goes to
 the company's billing contact and is on the Activity log; a company with
 no billing email is named and skipped.
 
-On a company's page, **New invoice** and **Record payment** are at the
-top; **Statement**, **Month-end bill** and **Account setup** are under
-**More**. Below the totals, a bar shows how old what the company owes is,
+On a company's page, **Record payment**, **New invoice** and **Statement**
+are at the top; **Month-end bill**, **Transfer a bill**, **Write off** and
+**Account setup** are under **More**. Below the totals, a bar shows how old what the company owes is,
 and the tabs **Open bills**, **All bills**, **Payments** and **Account
-history** hold everything on the account.
+activity** hold everything on the account. The **...** button on a bill has
+what you can do with it.
 
-![A company's account: New invoice, Record payment and More at the top, the totals, the age of what is owed, and the open bills](/img/billing/receivables-account.png)
+![A company's account: Record payment, New invoice, Statement and More at the top, the totals, the age of what is owed, and the open bills](/img/billing/receivables-account.png)
 
-- **Open an account** (Finance and Hotel Admin): press **New account**,
+- **Open an account** (Finance and Hotel Admin): press **New company
+  account**,
   pick the company, and set the **Account number**, **Credit limit**
   (0 = no limit), the **payment terms** (the property's, or days to pay
   after the invoice date) and a **Billing address**. Opening an account
@@ -475,7 +478,7 @@ history** hold everything on the account.
   **Bill to company** at the till ([F&B](./fnb.md#settle-a-bill)). It
   lands here as its own invoice, with the bill number as its reference.
 - **Transfer a bill** to another company (the parent company or the
-  agency pays): press **Transfer** on the bill. What is still owed moves;
+  agency pays): open **...** on the bill and press **Transfer**. What is still owed moves;
   what was paid stays. The bill keeps its number and date.
 - **Month-end bill** for corporates billed monthly: **More → Month-end
   bill** opens a preview for a month (last month by default). Press
@@ -507,13 +510,14 @@ Activity log.
 
 **Record a company's payment** (Finance and Hotel Admin):
 
-1. Open **Finance → Receivables** and the company.
+1. Open **Money → Money owed to us** and the company.
 2. Press **Record payment**.
 3. Enter **Amount received**, the **Mode** and the **Reference (UTR /
    cheque no.)**. **Received on** is the date the bank received it; leave
    it blank for today's business date. By default the payment clears the
    oldest bills first; you can type the amount for each bill instead.
-4. Press **Review payment**, check what it clears, then **Confirm**.
+4. Press **Review payment**, check what it clears and the balance after,
+   then press **Record payment**.
 
 Money left over stays on the account as unapplied credit and pays the
 company's next bill automatically. With **Ask for a PIN on every company
@@ -521,25 +525,25 @@ payment** on (Settings → Property → Company credit), the person recording
 it confirms with their own cashier PIN.
 
 **Payments an AI agent records** never post on their own. They show under
-**Payments to confirm** on the company's account. A Finance user (not the
+**Payments to confirm** on the list and on the company's account. A Finance user (not the
 one behind the agent) checks the amount and the bills it clears and
-presses **Confirm** with their PIN, which posts exactly that, or
-**Reject** with a note.
+presses **Confirm payment** with their PIN, which posts exactly that, or
+**Reject payment** with a reason.
 
 **Reverse a payment** (a bounced cheque, or money put on the wrong
-account): on the **Payments** tab, press **Reverse**, pick the reason
+account): on the **Payments** tab, press **Reverse payment**, pick the reason
 and add a note. The bills it cleared are owed again with their old due
 dates, any credit it left on the account is taken back, and the reason is
 on the Activity log. A payment can be reversed once, and AI agents can't
 reverse one.
 
-**Disputed bills**: press **Dispute** on an open bill and say what the
+**Disputed bills**: open **...** on the bill, press **Dispute this bill** and say what the
 company disputes. The bill stays on the account, in aging and on the
 statement, marked Disputed, but gets no payment reminders and does not
-count towards the overdue credit block. **Clear dispute** ends it.
+count towards the overdue credit block. **Clear the dispute** ends it.
 
 **Write off a bill as bad debt** (Finance and Hotel Admin): when a
-company will not pay, press **Write off** on the open bill, enter the
+company will not pay, press **Write off** under **...** on the open bill, enter the
 amount (up to what it still owes) and pick a reason (an Adjust reason
 code such as *Bad debt - the company will not pay*, and/or a note). It
 follows the same approval rules as an allowance: above the property's
@@ -547,7 +551,7 @@ approval line, or with a reason code that needs a supervisor, the
 write-off waits on the company's page and in **Allowance approvals**
 until a manager approves it with their PIN. A manager's own write-off
 posts at once, signed with their PIN. Once posted, the bill, the
-account balance and aging drop by the amount, the account history shows
+account balance and aging drop by the amount, the account activity shows
 a **Write Off** line, and the books post an AR credit to transaction
 code 9110 *Bad Debt Write-off* (map its GL code to your bad-debt
 account). AI agents can ask for a write-off, never approve one.
@@ -560,7 +564,7 @@ withheld clears a 100 bill: the withheld part comes off the bill and
 aging, so it never ages past 90 days or trips the credit block. It is
 kept as **tax withheld** - a receivable from the tax authority, posted
 to transaction code 9120 *Tax Withheld by Payer* (map its GL code to
-your withholding-tax receivable). **Receivables** lists every amount
+your withholding-tax receivable). **Money owed to us** lists every amount
 still waiting for its certificate; press **Record certificate** to add
 the certificate number and period when it arrives. Reversing the
 payment brings the withheld part back onto the bill. The country pack
@@ -571,9 +575,9 @@ Aging, reminders and the overdue check count days from the property's
 business date, so they agree with night audit around midnight.
 
 **Send a company its statement** (Finance and Hotel Admin): on the
-company's page, **More → Statement** opens a preview. Press **Print or
+company's page, **Statement** opens a preview. Press **Print or
 save PDF**, or **Email to the billing contact** (the contact email on the
-company). To send many at once, tick them on the Receivables list. The
+company). To send many at once, tick them on the list. The
 statement lists every open bill with its invoice date, due date, days
 overdue, what was billed and paid, any unapplied credit, the balance due
 and the aging by days overdue.

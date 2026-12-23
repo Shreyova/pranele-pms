@@ -113,6 +113,14 @@ def ar_accounts(property: str):
 		t = totals.get(r["name"])
 		r["total_debit"] = round(float(t.total_debit), d) if t else 0.0
 		r["total_credit"] = round(float(t.total_credit), d) if t else 0.0
+	# payments an AI agent recorded, waiting for Finance to confirm them
+	waiting = frappe._dict()
+	for account in frappe.get_all(
+			"Company Payment Request", pluck="account",
+			filters={"account": ("in", [r["name"] for r in rows] or [""]), "status": "Pending"}):
+		waiting[account] = waiting.get(account, 0) + 1
+	for r in rows:
+		r["payments_to_confirm"] = waiting.get(r["name"], 0)
 	rows.sort(key=lambda r: (-float(r.get("balance") or 0), r["company_name"]))
 	return {"accounts": rows, "summary": _summary(property, rows)}
 

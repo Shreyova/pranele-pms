@@ -1,12 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, ChevronDown, Plus, Printer } from "lucide-react"
+import { ChevronDown, Ellipsis, Plus, Printer, Search } from "lucide-react"
 import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { DataTable } from "../components/ui/data-table"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageBack, PageTitle } from "../components/ui/page-title"
+import { PAGE_ACTION_SLOT } from "../components/ui/row-selection"
 import { Sheet } from "../components/ui/sheet"
+import { Badge } from "../components/ui/badge"
+import { pushDone } from "../lib/notifications"
+import { shortDay } from "../lib/shortDay"
+import { cn } from "../lib/utils"
 import { fmtMoney, loadLocale, taxLabel, useLocale } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
@@ -48,6 +56,8 @@ type AccountRow = {
   restricted_reason?: string
   travel_agent?: number
   unbilled?: number
+  /** payments an AI agent recorded that Finance still has to confirm */
+  payments_to_confirm?: number
   last_payment_date?: string | null
   last_payment?: number | null
   not_due?: number; d1_30?: number; d31_60?: number; d61_90?: number; d90p?: number
@@ -146,6 +156,7 @@ type Account = {
   use_default_credit_days: boolean
   credit_days: number
   billing_address?: string | null
+  contact_email?: string | null
   restricted: boolean
   restricted_reason?: string | null
   travel_agent?: number
@@ -173,6 +184,9 @@ type Account = {
   payment_pin_required?: boolean
 }
 
+/** Money with the minus in front: "-₹280", not "₹-280". */
+const signed = (v: number) => (v < 0 ? `-${fmtMoney(-v)}` : fmtMoney(v))
+
 const field = "w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
 
 export default function Receivables() {
@@ -191,19 +205,22 @@ function AccountList() {
   const [summary, setSummary] = useState<Summary | null>(null)
   const [q, setQ] = useState("")
   const [queue, setQueue] = useState<Queue>("all")
-  const [picked, setPicked] = useState<Set<string>>(new Set())
   const [month, setMonth] = useState(lastMonth)
+  const [failed, setFailed] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [setup, setSetup] = useState(false)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => setSlot(document.getElementById(PAGE_ACTION_SLOT)), [])
 
   const load = useCallback(() => {
+    setFailed(null)
     call<{ accounts: AccountRow[]; summary?: Summary }>("kamra.receivables.ar_accounts", {
       property: getCurrentProperty(),
     })
       .then((r) => { setRows(r.accounts); setSummary(r.summary ?? null) })
-      .catch((e) => setErr(serverError(e)))
+      .catch((e) => setFailed(serverError(e)))
   }, [])
   useEffect(load, [load])
 
@@ -223,17 +240,7 @@ function AccountList() {
     return { n: list.length, amount }
   }
 
-  const toggle = (name: string) => setPicked((cur) => {
-    const next = new Set(cur)
-    if (next.has(name)) next.delete(name)
-    else next.add(name)
-    return next
-  })
-  // only what is on screen: a search narrows the selection too
-  const chosen = shown.filter((r) => picked.has(r.name))
-  const allShown = shown.length > 0 && chosen.length === shown.length
-
-  const sendBulk = async (kind: "statement" | "monthly") => {
+  const sendBulk = async (kind: "statement" | "monthly", chosen: AccountRow[], clear: () => void) => {
     const what = kind === "monthly" ? translate("{m} bills", { m: month }) : translate("statements")
     if (!window.confirm(translate("Email {what} to {n} companies?", { what, n: chosen.length }))) return
     setBusy(true)
@@ -245,7 +252,7 @@ function AccountList() {
       })
       setNotice(translate("Sending {what} to {n} companies. Each one is in the Activity log.", { what, n: out.queued })
         + (out.skipped.length ? " " + translate("Not sent, no billing email: {v0}", { v0: out.skipped.join(", ") }) : ""))
-      setPicked(new Set())
+      clear()
     } catch (e) {
       setErr(serverError(e))
     } finally {
@@ -254,120 +261,153 @@ function AccountList() {
   }
 
   const money = (v?: number) => (v ? fmtMoney(v) : "-")
-  const late = (v?: number) => <span className={v ? "text-rose-700" : ""}>{money(v)}</span>
+  // the older the money, the redder the cell
+  const late = (v: number | undefined, wash: string) => v
+    ? <span className={cn("rounded px-1.5 py-0.5", wash)}>{fmtMoney(v)}</span> : "-"
+  const waiting = (rows ?? []).filter((r) => r.payments_to_confirm)
+  const page = (name: string) => `/receivables/${encodeURIComponent(name)}`
+  const WIDE = "hidden @[60rem]:table-cell"
+  const AGE = "hidden whitespace-nowrap @[40rem]:table-cell"
+  const newAccount = canEdit ? (
+    <Button onClick={() => setSetup(true)}>
+      <Plus className="size-4" aria-hidden />{translate("New company account")}
+    </Button>
+  ) : null
 
   return (
-    <div className="w-full space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
-          <h1 className="text-2xl font-semibold">{translate("Receivables")}</h1>
-          <p className="text-sm text-zinc-500">
-            {translate("Company accounts billed on credit")}
-            {summary ? ` · ${translate("{v0} received this month", { v0: fmtMoney(summary.received_this_month) })}` : ""}
-            {summary?.deposits_held ? ` · ${translate("{v0} advances held", { v0: fmtMoney(summary.deposits_held) })}` : ""}
-          </p>
-        </div>
-        {canEdit ? (
-          <Button onClick={() => setSetup(true)}>
-            <Plus className="size-4" />{translate("New account")}
-          </Button>
-        ) : null}
-      </div>
-      {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
-      {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
-      <WithheldTax />
+    <div className="w-full space-y-4">
+      <PageTitle>{translate("Money owed to us")}</PageTitle>
+      {slot ? createPortal(<span className="hidden sm:contents">{newAccount}</span>, slot) : null}
+      {newAccount ? <div className="sm:hidden">{newAccount}</div> : null}
+      {failed ? <LoadFailedBanner error={failed} onRetry={load} /> : null}
+      {err ? <p role="alert" className="text-sm text-rose-600">{translate(err)}</p> : null}
+      {notice ? <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={translate("Show")}>
+      {canEdit && waiting.length ? (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <h2 className="font-semibold">
+            {translate("Payments to confirm")} · {waiting.reduce((a, r) => a + (r.payments_to_confirm ?? 0), 0)}
+          </h2>
+          <ul>
+            {waiting.map((r) => (
+              <li key={r.name} className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span>{r.company_name}{(r.payments_to_confirm ?? 0) > 1 ? ` · ${r.payments_to_confirm}` : ""}</span>
+                <Button variant="outline" onClick={() => navigate(page(r.name))}>{translate("Review payment")}</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {canEdit ? <WithheldTax /> : null}
+
+      {rows ? <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label={translate("Show")}>
         {(Object.keys(QUEUES) as Queue[]).map((k) => {
           const { n, amount } = tally(k)
           const on = queue === k
+          if (!n && !on && k !== "all") return null
           const alarm = (k === "overdue" || k === "over_limit") && n > 0
           return (
-            <button key={k} type="button" aria-pressed={on} onClick={() => { setQueue(k); setPicked(new Set()) }}
-              className={`rounded-xl border px-3 py-2 text-start transition ${on
-                ? alarm ? "border-rose-600 bg-rose-50 ring-1 ring-rose-600" : "border-brand-600 bg-brand-50 ring-1 ring-brand-600"
-                : "border-zinc-200 bg-white hover:border-zinc-300"}`}>
-              <div className={`text-xs ${alarm ? "font-medium text-rose-800" : "text-zinc-500"}`}>
-                {translate(QUEUES[k].label)} · {n}
-              </div>
-              <div className={`text-lg font-semibold tabular-nums ${alarm ? "text-rose-700" : ""}`}>{fmtMoney(amount)}</div>
+            <button key={k} type="button" aria-pressed={on} onClick={() => setQueue(k)}
+              className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm max-lg:min-h-11",
+                on ? "border-brand-600 bg-brand-50 text-brand-700" : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300")}>
+              {translate(QUEUES[k].label)} <span className="text-zinc-500">{n}</span>
+              <span className={cn("font-semibold tabular-nums", alarm && "text-rose-700")}>{fmtMoney(amount)}</span>
             </button>
           )
         })}
-      </div>
+      </div> : null}
 
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center gap-3">
-          <input
-            className="w-full max-w-xs rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
-            aria-label={translate("Search company, account no. or contact")}
-            placeholder={translate("Search company, account no. or contact")}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          {canEdit && shown.length ? (
-            <Button variant="ghost" onClick={() => setPicked(allShown ? new Set() : new Set(shown.map((r) => r.name)))}>
-              {allShown ? translate("Clear selection") : translate("Select all {n}", { n: shown.length })}
-            </Button>
-          ) : null}
-        </CardHeader>
-        {chosen.length ? (
-          <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-brand-50 px-3 py-2 text-sm">
-            <span className="font-medium text-brand-700">
-              {translate("{n} selected · {v0} owed", { n: chosen.length, v0: fmtMoney(chosen.reduce((a, r) => a + r.balance, 0)) })}
-            </span>
-            <span className="flex-1" />
-            <Button variant="outline" disabled={busy} onClick={() => void sendBulk("statement")}>{translate("Email statements")}</Button>
-            <span className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white ps-2">
-              <input type="month" value={month} onChange={(e) => setMonth(e.target.value)}
-                aria-label={translate("Month")} className="bg-transparent text-sm outline-none" />
-              <Button variant="ghost" disabled={busy || !month} onClick={() => void sendBulk("monthly")}>{translate("Send month-end bills")}</Button>
-            </span>
-            <Button variant="outline" onClick={() => downloadCsv("receivables-selected",
-              [translate("Account"), translate("Company"), translate("Contact email"), translate("Not due"), "1-30", "31-60", "61-90", "90+", translate("Balance")],
-              chosen.map((r) => [r.account_number ?? "", r.company_name, r.contact_email ?? "", r.not_due ?? 0, r.d1_30 ?? 0,
-                r.d31_60 ?? 0, r.d61_90 ?? 0, r.d90p ?? 0, r.balance]))}>
-              {translate("Export selected")}
-            </Button>
-          </div>
-        ) : null}
-        <CardContent>
-          {!rows ? <p className="py-8 text-center text-sm text-zinc-400">{translate("Loading…")}</p> : (
-          <DataTable<AccountRow> selectable
-            id="receivables.accounts.v2" exportName="receivables" rows={shown} rowKey={(r) => r.name}
-            onRowClick={(r) => navigate(`/receivables/${encodeURIComponent(r.name)}`)}
+        <CardContent className="pt-4">
+          {!rows ? (failed ? null : (
+            <div className="space-y-3 py-2" role="status" aria-label={translate("Loading…")}>
+              {[0, 1, 2, 3].map((i) => <div key={i} className="h-8 animate-pulse rounded-lg bg-zinc-100" />)}
+            </div>
+          )) : (
+          <DataTable<AccountRow> selectable plain
+            id="receivables.accounts.v3" exportName="receivables" rows={shown} rowKey={(r) => r.name}
+            onRowClick={(r) => navigate(page(r.name))}
             empty={rows.length ? translate("No account matches.") : translate("No company accounts yet. Open one, or check out a stay billed to a company on credit.")}
+            toolbar={(
+              <label className="relative w-full sm:max-w-sm">
+                <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+                <input type="search" className="h-9 w-full rounded-lg border border-zinc-300 ps-8 pe-3 text-sm max-lg:h-11"
+                  aria-label={translate("Search company, account no. or contact")}
+                  placeholder={translate("Search company, account no. or contact")}
+                  value={q} onChange={(e) => setQ(e.target.value)} />
+              </label>
+            )}
+            selectionBar={({ selected, selectAll, clear }) => (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm">
+                <span className="font-medium text-brand-700">
+                  {translate("{n} selected · {v0} owed", { n: selected.length, v0: fmtMoney(selected.reduce((a, r) => a + r.balance, 0)) })}
+                </span>
+                {selected.length < shown.length ? (
+                  <Button variant="ghost" onClick={selectAll}>{translate("Select all {n}", { n: shown.length })}</Button>
+                ) : null}
+                <Button variant="ghost" onClick={clear}>{translate("Clear selection")}</Button>
+                <span className="flex-1" />
+                {canEdit ? (
+                  <>
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white ps-2">
+                      <input type="month" value={month} onChange={(e) => setMonth(e.target.value)}
+                        aria-label={translate("Month")} className="bg-transparent text-sm outline-none" />
+                      <Button variant="ghost" disabled={busy || !month}
+                        onClick={() => void sendBulk("monthly", selected, clear)}>{translate("Send month-end bills")}</Button>
+                    </span>
+                    <Button variant="outline" disabled={busy}
+                      onClick={() => void sendBulk("statement", selected, clear)}>{translate("Email statements")}</Button>
+                  </>
+                ) : null}
+                <Button variant="outline" onClick={() => downloadCsv("receivables-selected",
+                  [translate("Account"), translate("Company"), translate("Contact email"), translate("Not due"), "1-30", "31-60", "61-90", "90+", translate("Balance")],
+                  selected.map((r) => [r.account_number ?? "", r.company_name, r.contact_email ?? "", r.not_due ?? 0, r.d1_30 ?? 0,
+                    r.d31_60 ?? 0, r.d61_90 ?? 0, r.d90p ?? 0, r.balance]))}>
+                  {translate("Export selected")}
+                </Button>
+              </div>
+            )}
             columns={[
-              ...(canEdit ? [{ key: "pick", label: "", noSort: true, render: (r: AccountRow) => (
-                <input type="checkbox" checked={picked.has(r.name)} aria-label={translate("Select {v0}", { v0: r.company_name })}
-                  onClick={(e) => e.stopPropagation()} onChange={() => toggle(r.name)} />) }] : []),
-              { key: "company_name", label: translate("Company"), render: (r) => (<div className="text-start">
-                <Link className="font-medium hover:underline" to={`/receivables/${encodeURIComponent(r.name)}`}
-                  onClick={(e) => e.stopPropagation()}>{r.company_name}</Link>
-                {r.restricted ? <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">{translate("Restricted")}</span> : null}
-                {r.travel_agent ? <span className="ms-2 rounded bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-800">{translate("OTA / agent")}</span> : null}
-                {overLimit(r) ? <span className="ms-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-700">{translate("Over limit")}</span> : null}
-                <span className="block font-mono text-xs text-zinc-400">{[r.account_number, r.contact_name].filter(Boolean).join(" · ")}</span>
-              </div>) },
-              { key: "account_number", label: translate("Account"), hidden: true },
-              { key: "contact_email", label: translate("Contact email"), hidden: true },
-              { key: "credit_days", label: translate("Terms"), render: (r) => <span className="text-xs text-zinc-500">{translate("{n} days", { n: r.credit_days ?? 0 })}</span> },
-              { key: "credit_limit", label: translate("Credit limit"), align: "right", hidden: true, render: (r) => money(r.credit_limit) },
-              { key: "unbilled", label: translate("In house, not billed"), align: "right", hidden: true, render: (r) => money(r.unbilled) },
-              { key: "not_due", label: translate("Not due"), align: "right", render: (r) => money(r.not_due) },
-              { key: "d1_30", label: translate("1 to 30 late"), align: "right", render: (r) => late(r.d1_30) },
-              { key: "d31_60", label: translate("31 to 60"), align: "right", render: (r) => late(r.d31_60) },
-              { key: "d61_90", label: translate("61 to 90"), align: "right", render: (r) => late(r.d61_90) },
-              { key: "d90p", label: "90+", align: "right", render: (r) => late(r.d90p) },
-              { key: "balance", label: translate("Balance"), align: "right", render: (r) => <span className="font-medium">{fmtMoney(r.balance)}</span> },
-              { key: "last_payment_date", label: translate("Last paid"), align: "right", render: (r) => r.last_payment_date ? (
-                <span className="text-xs text-zinc-500">{fmtMoney(r.last_payment ?? 0)}<span className="block">{r.last_payment_date}</span></span>) : "-" },
+              { key: "company_name", label: translate("Company"), render: (r) => (<>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <Link className="font-medium hover:underline" to={page(r.name)}
+                    onClick={(e) => e.stopPropagation()}>{r.company_name}</Link>
+                  {overLimit(r) ? <Badge tone="rose">{translate("Over limit")}</Badge> : null}
+                  {r.restricted ? <Badge tone="amber">{translate("Restricted")}</Badge> : null}
+                  {r.travel_agent ? <Badge tone="sky">{translate("OTA / agent")}</Badge> : null}
+                </span>
+                <span className="block text-xs text-zinc-500 @[90rem]:hidden">{[r.account_number, r.contact_name].filter(Boolean).join(" · ")}</span>
+              </>) },
+              { key: "account_number", label: translate("Account"), className: "hidden @[90rem]:table-cell" },
+              { key: "contact_email", label: translate("Contact email"), className: "hidden @[90rem]:table-cell", render: (r) => r.contact_email || "-" },
+              { key: "credit_days", label: translate("Terms"), className: AGE,
+                render: (r) => <span className="text-zinc-500">{translate("{n} days", { n: r.credit_days ?? 0 })}</span> },
+              { key: "credit_limit", label: translate("Credit limit"), align: "right", className: WIDE, render: (r) => money(r.credit_limit) },
+              { key: "unbilled", label: translate("In house, not billed"), align: "right", className: WIDE, render: (r) => money(r.unbilled) },
+              { key: "not_due", label: translate("Not due"), align: "right", className: AGE, render: (r) => money(r.not_due) },
+              { key: "d1_30", label: translate("1 to 30 late"), align: "right", className: AGE, render: (r) => late(r.d1_30, "bg-amber-50 text-amber-800") },
+              { key: "d31_60", label: translate("31 to 60"), align: "right", className: AGE, render: (r) => late(r.d31_60, "bg-amber-200 text-amber-900") },
+              { key: "d61_90", label: translate("61 to 90"), align: "right", className: AGE, render: (r) => late(r.d61_90, "bg-rose-50 text-rose-700") },
+              { key: "d90p", label: "90+", align: "right", className: AGE, render: (r) => late(r.d90p, "bg-rose-200 text-rose-900") },
+              { key: "balance", label: translate("Balance"), align: "right", render: (r) => (<>
+                <span className="font-semibold">{signed(r.balance)}</span>
+                {r.overdue > 0.005 ? (
+                  <span className="block text-xs text-rose-700 @[40rem]:hidden">{translate("Overdue")} {fmtMoney(r.overdue)}</span>
+                ) : null}
+              </>) },
+              { key: "last_payment_date", label: translate("Last paid"), align: "right", className: AGE, render: (r) => r.last_payment_date ? (
+                <span className="text-zinc-500" title={fmtMoney(r.last_payment ?? 0)}>{shortDay(r.last_payment_date)}</span>) : "-" },
             ]}
           />
           )}
         </CardContent>
       </Card>
+      {summary ? (
+        <p className="text-xs text-zinc-500">
+          {translate("{v0} received this month", { v0: fmtMoney(summary.received_this_month) })}
+          {summary.deposits_held ? ` · ${translate("{v0} advances held", { v0: fmtMoney(summary.deposits_held) })}` : ""}
+        </p>
+      ) : null}
 
       {setup ? (
         <AccountSetup
@@ -390,23 +430,25 @@ function lastMonth() {
 
 function AccountPage({ account }: { account: string }) {
   const language = useUILanguage()
+  const navigate = useNavigate()
   const { roles } = useAuth()
   const isFinance = roles.some((r) => FINANCE.includes(r))
   const [acc, setAcc] = useState<Account | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [month, setMonth] = useState(lastMonth)
+  const [failed, setFailed] = useState<string | null>(null)
   const [preview, setPreview] = useState<null | "statement" | "monthly">(null)
   const [tab, setTab] = useState<"open" | "bills" | "payments" | "history">("open")
   const [sheet, setSheet] = useState<
-    null | "setup" | "invoice" | "payment" | { view: string } | { transfer: OpenItem } | { action: Action }
+    null | "setup" | "invoice" | "payment" | { pick: "transfer" | "writeoff" } | { view: string } | { transfer: OpenItem } | { action: Action }
   >(null)
 
   const [history, setHistory] = useState<HistoryRow[]>([])
   const load = useCallback(() => {
+    setFailed(null)
     call<Account>("kamra.ledger.city_ledger_account", { account })
       .then(setAcc)
-      .catch((e) => setErr(serverError(e)))
+      .catch((e) => setFailed(serverError(e)))
     call<{ entries: HistoryRow[] }>("kamra.ledger.city_ledger_history", { account })
       .then((r) => setHistory(r.entries))
       .catch(() => setHistory([]))
@@ -415,7 +457,8 @@ function AccountPage({ account }: { account: string }) {
 
   const done = (msg: string) => {
     setSheet(null)
-    setNotice(msg)
+    setErr(null)
+    pushDone(msg)
     load()
   }
 
@@ -424,7 +467,7 @@ function AccountPage({ account }: { account: string }) {
       const res = await call<{ sent_to: string[]; number: string }>("kamra.statements.email_monthly_bill", {
         account, month, lang: serverLang(language),
       })
-      setNotice(translate("{v0} sent to {v1}", { v0: res.number, v1: res.sent_to.join(", ") }))
+      pushDone(translate("{v0} sent to {v1}", { v0: res.number, v1: res.sent_to.join(", ") }))
       return true
     } catch (e) {
       setErr(serverError(e))
@@ -437,7 +480,7 @@ function AccountPage({ account }: { account: string }) {
       const res = await call<{ sent_to: string[] }>("kamra.statements.email_company_statement", {
         account, lang: serverLang(language),
       })
-      setNotice(translate("Statement sent to {v0}", { v0: res.sent_to.join(", ") }))
+      pushDone(translate("Statement sent to {v0}", { v0: res.sent_to.join(", ") }))
       return true
     } catch (e) {
       setErr(serverError(e))
@@ -448,58 +491,49 @@ function AccountPage({ account }: { account: string }) {
   if (!acc) {
     return (
       <div className="space-y-3">
-        <BackLink />
-        {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : <p className="text-sm text-zinc-400">{translate("Loading account…")}</p>}
+        <PageBack to="/receivables">{translate("Money owed to us")}</PageBack>
+        {failed ? <LoadFailedBanner error={failed} onRetry={load} /> : (
+          <div className="space-y-3" role="status" aria-label={translate("Loading account…")}>
+            {["h-10", "h-28", "h-48"].map((h) => <div key={h} className={cn("animate-pulse rounded-xl bg-zinc-100", h)} />)}
+          </div>
+        )}
       </div>
     )
   }
 
+  const over = acc.available_credit != null && acc.available_credit < 0
+  const open = acc.open_items
   return (
-    <div className="w-full space-y-5">
-      <BackLink />
+    <div className="w-full space-y-4">
+      <PageBack to="/receivables">{translate("Money owed to us")}</PageBack>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-mono text-xs text-zinc-400">{acc.account_number}</p>
-          <h1 className="text-2xl font-semibold">{acc.company}</h1>
+        <div className="min-w-0">
+          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+            {acc.company}
+            {over ? <Badge tone="rose">{translate("Over limit")}</Badge> : null}
+            {acc.restricted ? <Badge tone="amber">{translate("Restricted")}</Badge> : null}
+          </h1>
           <p className="text-sm text-zinc-500">
-            {translate("Due {n} days after the invoice date", { n: acc.credit_days ?? 0 })}
-            {acc.credit_limit > 0
-              ? translate(" · Credit limit {v0}", { v0: fmtMoney(acc.credit_limit) })
-              : translate(" · No credit limit")}
+            {[acc.account_number, translate("Due {n} days after the invoice date", { n: acc.credit_days ?? 0 })].filter(Boolean).join(" · ")}
           </p>
-          {acc.billing_address ? (
-            <p className="mt-1 whitespace-pre-line text-xs text-zinc-500">{acc.billing_address}</p>
-          ) : null}
         </div>
         {isFinance ? (
           <div className="flex flex-wrap items-start gap-2">
-            <Button variant="outline" disabled={acc.restricted} onClick={() => setSheet("invoice")}>
-              <Plus className="size-4" />{translate("New invoice")}
-            </Button>
             <Button onClick={() => setSheet("payment")}>{translate("Record payment")}</Button>
-            <details className="relative">
-              <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium hover:bg-zinc-50">
-                {translate("More")}<ChevronDown className="size-4" aria-hidden />
-              </summary>
-              <div className="absolute end-0 z-20 mt-1 w-56 rounded-lg border border-zinc-200 bg-white p-1 shadow-lg">
-                {([
-                  [translate("Statement"), () => setPreview("statement")],
-                  [translate("Month-end bill"), () => setPreview("monthly")],
-                  [translate("Account setup"), () => setSheet("setup")],
-                ] as const).map(([label, fn]) => (
-                  <button key={label} type="button"
-                    className="block w-full rounded-md px-3 py-2 text-start text-sm hover:bg-zinc-100"
-                    onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement).open = false; fn() }}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </details>
+            <Button variant="outline" disabled={acc.restricted} onClick={() => setSheet("invoice")}>{translate("New invoice")}</Button>
+            <Button variant="outline" onClick={() => setPreview("statement")}>{translate("Statement")}</Button>
+            <Menu label={translate("More")} trigger={<>{translate("More")}<ChevronDown className="size-4" aria-hidden /></>}
+              items={[
+                { label: translate("Month-end bill"), run: () => setPreview("monthly") },
+                { label: translate("Transfer a bill"), run: () => setSheet({ pick: "transfer" }), off: !open.length },
+                { label: translate("Write off"), run: () => setSheet({ pick: "writeoff" }), off: !open.length },
+                { label: translate("Account setup"), run: () => setSheet("setup") },
+              ]} />
           </div>
         ) : null}
       </div>
-      {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
-      {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
+      {failed ? <LoadFailedBanner error={failed} onRetry={load} /> : null}
+      {err ? <p role="alert" className="text-sm text-rose-600">{translate(err)}</p> : null}
       {acc.restricted ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
           {translate("Restricted: no new bills go on this account.")}
@@ -507,27 +541,30 @@ function AccountPage({ account }: { account: string }) {
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <Stat label={translate("Balance")} value={fmtMoney(acc.balance)} />
-        {/* billed: invoices on the account; unbilled: stays in house still running on the company's folio */}
-        <Stat label={translate("Billed, unpaid")} value={fmtMoney(acc.open_balance)} />
-        <Stat label={translate("In house, not billed")} value={fmtMoney(acc.in_house)} />
-        <Stat label={translate("Overdue")} value={fmtMoney(acc.overdue)} tone={acc.overdue > 0 ? "text-rose-700" : undefined} />
-        <Stat label={translate("Credit available")}
-          value={acc.available_credit == null ? translate("No limit") : fmtMoney(acc.available_credit)}
-          tone={acc.available_credit != null && acc.available_credit < 0 ? "text-rose-700" : undefined}
-        />
-      </div>
-      {acc.unapplied_credit > 0 ? (
-        <p className="-mt-2 text-xs text-zinc-500">
-          {translate("{v0} paid ahead settles the next bill.", { v0: fmtMoney(acc.unapplied_credit) })}
-        </p>
-      ) : null}
+      <PaymentsToConfirm acc={acc} canDecide={isFinance} onDecide={(action) => setSheet({ action })} />
 
-      <AgingBar acc={acc} />
+      <div className="rounded-xl border border-zinc-200 bg-white p-4">
+        <div className="flex flex-wrap items-start gap-x-10 gap-y-4">
+          <div>
+            <div className="text-xs text-zinc-500">{translate("Balance")}</div>
+            <div className="text-3xl font-semibold tabular-nums">{signed(acc.balance)}</div>
+          </div>
+          <dl className="grid basis-full grid-cols-2 gap-x-6 gap-y-3 text-sm sm:flex-1 sm:basis-auto sm:grid-cols-3 xl:grid-cols-5">
+            <Stat label={translate("Overdue")} value={fmtMoney(acc.overdue)} tone={acc.overdue > 0 ? "text-rose-700" : undefined} />
+            {/* stays in house still running on the company's folio */}
+            <Stat label={translate("In house, not billed")} value={fmtMoney(acc.in_house)} />
+            <Stat label={translate("Credit limit")} value={acc.credit_limit > 0 ? fmtMoney(acc.credit_limit) : translate("No limit")} />
+            <Stat label={translate("Credit available")}
+              value={acc.available_credit == null ? translate("No limit") : signed(acc.available_credit)}
+              tone={over ? "text-rose-700" : undefined} />
+            <Stat label={translate("Unapplied credit")} value={fmtMoney(acc.unapplied_credit)} />
+          </dl>
+        </div>
+        <AgingBar acc={acc} />
+      </div>
       {/* write-offs waiting for a manager (kamra.receivables.write_off_ar_bill) */}
       <AllowanceRequests property={getCurrentProperty()} cityLedgerAccount={acc.account} onChanged={load} />
-      <WithheldTax account={acc.account} />
+      {isFinance ? <WithheldTax account={acc.account} /> : null}
 
       <div role="tablist" aria-label={translate("Account activity")}
         className="inline-flex flex-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-sm">
@@ -535,7 +572,7 @@ function AccountPage({ account }: { account: string }) {
           ["open", translate("Open bills · {n}", { n: acc.open_items.length })],
           ["bills", translate("All bills")],
           ["payments", translate("Payments")],
-          ["history", translate("Account history")],
+          ["history", translate("Account activity")],
         ] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`rounded-md px-3 py-1.5 ${tab === k ? "bg-white font-medium shadow-sm" : "text-zinc-600 hover:text-zinc-900"}`}>
@@ -547,81 +584,58 @@ function AccountPage({ account }: { account: string }) {
       {tab === "open" || tab === "bills" ? (
       <Card>
         <CardContent className="pt-4">
-          <DataTable<OpenItem> selectable
+          <DataTable<OpenItem> selectable plain
             id="receivables.invoices" exportName={`${tab === "open" ? "open-bills" : "bills"}-${acc.company}`}
-            rows={(tab === "open" ? acc.open_items : (acc.bills ?? acc.open_items)).slice().reverse()} rowKey={(it) => it.folio}
+            rows={(tab === "open" ? open : (acc.bills ?? open)).slice().reverse()} rowKey={(it) => it.folio}
             onRowClick={(it) => setSheet({ view: it.folio })}
-            empty={translate("No invoices yet.")}
+            empty={tab === "open" ? translate("No open bills. A payment now is kept as credit.") : translate("No invoices yet.")}
             columns={[
               { key: "invoice_number", label: translate("Invoice"), value: (it) => it.invoice_number || it.folio,
-                render: (it) => <span className="font-mono text-xs">{it.invoice_number || it.folio}</span> },
+                render: (it) => (<>
+                  <span className="whitespace-nowrap font-medium">{it.invoice_number || it.folio}</span>
+                  {it.disputed ? <Badge tone="amber" className="ms-1.5">{translate("Disputed")}</Badge> : null}
+                  {it.disputed && it.dispute_note ? <span className="block text-xs text-zinc-500">{it.dispute_note}</span> : null}
+                </>) },
               { key: "guest_name", label: translate("For"), render: (it) => it.folio_type === "Account"
                 ? <span className="text-zinc-500">{translate("Direct invoice")}</span>
-                : <>{it.guest_name || "-"}{it.reservation ? <span className="block font-mono text-xs text-zinc-400">{it.reservation}</span> : null}</> },
-              { key: "invoice_date", label: translate("Billed on") },
-              { key: "due_date", label: translate("Due"), render: (it) => it.days_overdue ? (
-                <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${it.days_overdue > 30 ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
-                  {translate("{n} days late", { n: it.days_overdue })}</span>
-              ) : <span>{it.due_date || "-"}</span> },
-              { key: "billed", label: translate("Debit"), align: "right", render: (it) => fmtMoney(it.billed) },
-              { key: "paid", label: translate("Credit"), align: "right", render: (it) => it.paid ? fmtMoney(it.paid) : "-" },
+                : <>{it.guest_name || "-"}{it.reservation ? <span className="block text-xs text-zinc-500">{it.reservation}</span> : null}</> },
+              { key: "invoice_date", label: translate("Billed on"), className: "hidden whitespace-nowrap @[40rem]:table-cell", render: (it) => shortDay(it.invoice_date) },
+              { key: "due_date", label: translate("Due"), className: "whitespace-nowrap", render: (it) => (<>
+                {it.due_date ? shortDay(it.due_date) : "-"}
+                {it.days_overdue ? (
+                  <span className={cn("block text-xs font-medium", it.days_overdue > 30 ? "text-rose-700" : "text-amber-700")}>
+                    {translate("{n} days late", { n: it.days_overdue })}</span>
+                ) : null}
+              </>) },
+              { key: "billed", label: translate("Debit"), align: "right", className: "hidden @[40rem]:table-cell", render: (it) => fmtMoney(it.billed) },
+              { key: "paid", label: translate("Credit"), align: "right", className: "hidden @[40rem]:table-cell", render: (it) => it.paid ? fmtMoney(it.paid) : "-" },
               { key: "outstanding", label: translate("Total Balance"), align: "right", render: (it) => it.outstanding > 0.005
-                ? <span className="font-medium">{fmtMoney(it.outstanding)}</span>
-                : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">{translate("Paid")}</span> },
-              { key: "actions", label: "", noSort: true, align: "right", render: (it) => (
-                <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                  <Button variant="outline" onClick={() => setSheet({ view: it.folio })}>{translate("View")}</Button>
-                  {isFinance ? (
-                    <>
-                      {it.outstanding > 0.005 ? (
-                        <>
-                          <Button variant="outline" onClick={() => setSheet({ transfer: it })}>{translate("Transfer")}</Button>
-                          <Button variant="outline" onClick={() => setSheet({ action: { kind: "writeoff", item: it } })}>
-                            {translate("Write off")}
-                          </Button>
-                        </>
-                      ) : null}
-                      <Button variant="outline" onClick={() => setSheet({ action: { kind: "dispute", item: it } })}>
-                        {it.disputed ? translate("Clear dispute") : translate("Dispute")}
-                      </Button>
-                    </>
-                  ) : null}
-                </div>) },
+                ? <span className="font-semibold">{fmtMoney(it.outstanding)}</span>
+                : <Badge tone="green">{translate("Paid")}</Badge> },
+              { key: "actions", label: "", noSort: true, align: "right", render: (it) => {
+                const owes = it.outstanding > 0.005
+                return (
+                  <Menu small label={translate("Actions for {v0}", { v0: it.invoice_number || it.folio })}
+                    trigger={<Ellipsis className="size-4" aria-hidden />}
+                    items={[
+                      ...(it.reservation
+                        ? [{ label: translate("Open the stay's bill"), run: () => navigate(`/billing/${encodeURIComponent(it.folio)}`) }]
+                        : [{ label: translate("View"), run: () => setSheet({ view: it.folio }) }]),
+                      ...(isFinance ? [
+                        { label: it.disputed ? translate("Clear the dispute") : translate("Dispute this bill"),
+                          run: () => setSheet({ action: { kind: "dispute" as const, item: it } }) },
+                        ...(owes ? [
+                          { label: translate("Transfer"), run: () => setSheet({ transfer: it }) },
+                          { label: translate("Write off"), run: () => setSheet({ action: { kind: "writeoff" as const, item: it } }) },
+                        ] : []),
+                      ] : []),
+                    ]} />
+                )
+              } },
             ]}
           />
         </CardContent>
       </Card>
-      ) : null}
-
-      {acc.pending_payments?.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{translate("Payments to confirm")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="mb-2 text-xs text-zinc-500">{translate("Recorded by an AI agent. They change nothing on the account until Finance confirms them with a PIN.")}</p>
-            <ul className="divide-y divide-zinc-100 text-sm">
-              {acc.pending_payments.map((r) => (
-                <li key={r.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>
-                    <b className="tabular-nums">{fmtMoney(r.amount)}</b> · {translate(r.mode || "Bank Transfer")}
-                    {r.reference ? ` · ${r.reference}` : ""}
-                    <span className="block text-xs text-zinc-500">
-                      {translate("Received {v0}, recorded by {v1}", { v0: r.received_on || "-", v1: r.requested_by })}
-                      {r.channel ? ` (${r.channel})` : ""}
-                    </span>
-                  </span>
-                  {isFinance ? (
-                    <span className="flex gap-1.5">
-                      <Button variant="outline" onClick={() => setSheet({ action: { kind: "reject", request: r } })}>{translate("Reject")}</Button>
-                      <Button onClick={() => setSheet({ action: { kind: "confirm", request: r } })}>{translate("Confirm")}</Button>
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
       ) : null}
 
       {tab === "payments" ? (
@@ -634,18 +648,18 @@ function AccountPage({ account }: { account: string }) {
               {acc.payments.map((p) => (
                 <li key={p.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>
-                    {p.posting_date} · {p.reference || "-"}
+                    {shortDay(p.posting_date)} · {p.reference || "-"}
                     {p.received_on && p.received_on !== p.posting_date
-                      ? <span className="ml-1 text-xs text-zinc-500">({translate("received {v0}", { v0: p.received_on })})</span>
+                      ? <span className="ms-1 text-xs text-zinc-500">({translate("received {v0}", { v0: shortDay(p.received_on) })})</span>
                       : null}
-                    {p.reversed ? <span className="ml-2 rounded bg-zinc-100 px-1.5 text-xs text-zinc-600">{translate("Reversed")}</span> : null}
+                    {p.reversed ? <span className="ms-2 rounded bg-zinc-100 px-1.5 text-xs text-zinc-600">{translate("Reversed")}</span> : null}
                   </span>
                   <span className="flex items-center gap-2">
                     <span className={`tabular-nums ${p.reverses ? "text-rose-700" : ""}`}>
-                      {fmtMoney(p.reverses ? -(p.debit ?? 0) : p.credit)}
+                      {signed(p.reverses ? -(p.debit ?? 0) : p.credit)}
                     </span>
                     {isFinance && !p.reverses && !p.reversed && p.credit > 0 ? (
-                      <Button variant="outline" onClick={() => setSheet({ action: { kind: "reverse", payment: p } })}>{translate("Reverse")}</Button>
+                      <Button variant="outline" onClick={() => setSheet({ action: { kind: "reverse", payment: p } })}>{translate("Reverse payment")}</Button>
                     ) : null}
                   </span>
                 </li>
@@ -660,12 +674,12 @@ function AccountPage({ account }: { account: string }) {
       {tab === "history" ? (
         <Card>
           <CardContent className="pt-4">
-            <DataTable<HistoryRow> selectable
+            <DataTable<HistoryRow> selectable plain
               id="receivables.history" exportName={`account-history-${acc.company}`}
               rows={history.slice().reverse()} rowKey={(h) => h.name}
               empty={translate("Nothing on the account yet.")}
               columns={[
-                { key: "posting_date", label: translate("Date"), render: (h) => <span className="whitespace-nowrap">{h.posting_date}</span> },
+                { key: "posting_date", label: translate("Date"), render: (h) => <span className="whitespace-nowrap">{shortDay(h.posting_date)}</span> },
                 { key: "kind", label: translate("Entry"), value: (h) => translate(h.kind), render: (h) => translate(h.kind) },
                 { key: "details", label: translate("Details"),
                   value: (h) => [h.invoice_number || h.folio || h.reference || h.notes || "",
@@ -680,13 +694,13 @@ function AccountPage({ account }: { account: string }) {
                     {h.applied.map((a) => (
                       <button key={a.folio} type="button" onClick={() => setSheet({ view: a.folio })}
                         className="block text-xs text-zinc-500 hover:underline">
-                        {a.invoice_number || a.folio}{a.guest_name ? ` · ${a.guest_name}` : ""} · {fmtMoney(a.amount)}
+                        {a.invoice_number || a.folio}{a.guest_name ? ` · ${a.guest_name}` : ""} · {signed(a.amount)}
                       </button>
                     ))}
                   </>) },
                 { key: "debit", label: translate("Debit"), align: "right", render: (h) => h.debit ? fmtMoney(h.debit) : "" },
                 { key: "credit", label: translate("Credit"), align: "right", render: (h) => h.credit ? fmtMoney(h.credit) : "" },
-                { key: "balance", label: translate("Total Balance"), align: "right", render: (h) => <span className="font-medium">{fmtMoney(h.balance)}</span> },
+                { key: "balance", label: translate("Total Balance"), align: "right", render: (h) => <span className="font-medium">{signed(h.balance)}</span> },
               ]}
             />
           </CardContent>
@@ -713,6 +727,25 @@ function AccountPage({ account }: { account: string }) {
           onClose={() => setSheet(null)}
           onCreated={(inv) => done(translate("Invoice {v0} raised on the account.", { v0: inv }))}
         />
+      ) : null}
+      {sheet && typeof sheet === "object" && "pick" in sheet ? (
+        <Sheet title={sheet.pick === "transfer" ? translate("Transfer a bill") : translate("Write off as bad debt")}
+          description={translate("Pick the bill")} onClose={() => setSheet(null)}>
+          <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 text-sm">
+            {open.map((it) => (
+              <li key={it.folio}>
+                <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-zinc-50"
+                  onClick={() => setSheet(sheet.pick === "transfer" ? { transfer: it } : { action: { kind: "writeoff", item: it } })}>
+                  <span>
+                    <span className="font-medium">{it.invoice_number || it.folio}</span>
+                    <span className="block text-xs text-zinc-500">{[it.guest_name, shortDay(it.invoice_date)].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="font-semibold tabular-nums">{fmtMoney(it.outstanding)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
       ) : null}
       {sheet && typeof sheet === "object" && "view" in sheet ? (
         <InvoiceView folio={sheet.view} company={acc.company} onClose={() => setSheet(null)} />
@@ -844,7 +877,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
           <ul className="rounded-lg border border-zinc-200 px-3 py-2">
             {plan.map((row) => (
               <li key={row.folio} className="flex justify-between">
-                <span className="font-mono text-xs">{row.folio}</span>
+                <span>{props.acc.open_items.find((it) => it.folio === row.folio)?.invoice_number || row.folio}</span>
                 <span className="tabular-nums">{fmtMoney(row.amount)}</span>
               </li>
             ))}
@@ -864,7 +897,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
         ) : null}
         {a.kind !== "confirm" && !clearing ? (
           <label className="block">
-            <span className="mb-1 block text-zinc-500">{needsNote ? translate("Note") : translate("Note (optional)")}</span>
+            <span className="mb-1 block text-zinc-500">{needsNote ? translate("Reason") : translate("Note (optional)")}</span>
             <textarea className={field} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
         ) : null}
@@ -893,13 +926,13 @@ function AgingBar({ acc }: { acc: Account }) {
   const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0)
   if (total < 0.005) return null
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
+    <div className="mt-4 border-t border-zinc-100 pt-3">
       <div className="text-xs text-zinc-500">{translate("Age of what is owed")}</div>
       <div className="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-zinc-100" aria-hidden>
         {parts.map((p) => p.v > 0 ? <div key={p.k} className={p.cls} style={{ width: `${(p.v / total) * 100}%` }} /> : null)}
       </div>
       <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
-        {parts.map((p) => (
+        {parts.filter((p) => p.v > 0.005).map((p) => (
           <li key={p.k} className="inline-flex items-center gap-1.5">
             <span className={`size-2 rounded-full ${p.cls}`} aria-hidden />
             <b className="tabular-nums text-zinc-800">{fmtMoney(p.v)}</b> {translate(p.k)}
@@ -977,25 +1010,111 @@ function DocumentPreview(props: {
   )
 }
 
-function BackLink() {
-  useUILanguage()
-  return (
-    <Link to="/receivables" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800">
-      <ArrowLeft className="size-4" />{translate("Receivables")}
-    </Link>
-  )
-}
-
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  useUILanguage()
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
-      <div className="text-xs text-zinc-400">{label}</div>
-      <div className={`text-lg font-semibold tabular-nums ${tone ?? ""}`}>{value}</div>
+    <div>
+      <dt className="text-xs text-zinc-500">{label}</dt>
+      <dd className={cn("font-semibold tabular-nums", tone)}>{value}</dd>
     </div>
   )
 }
 
+/** A button that opens a short list of actions. It floats over the page, so
+ *  a table that scrolls sideways does not cut it off. */
+function Menu({ label, trigger, items, small = false }: {
+  label: string; trigger: ReactNode; small?: boolean
+  items: { label: string; run: () => void; off?: boolean }[]
+}) {
+  const button = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null)
+  const WIDTH = 224
+  const close = () => { setAt(null); button.current?.focus() }
+  const toggle = () => {
+    if (at) return setAt(null)
+    const r = button.current!.getBoundingClientRect()
+    const rtl = getComputedStyle(button.current!).direction === "rtl"
+    const left = Math.min(Math.max(rtl ? r.left : r.right - WIDTH, 8), window.innerWidth - WIDTH - 8)
+    const height = items.length * 36 + 10
+    setAt({ left, top: r.bottom + 4 + height > window.innerHeight ? Math.max(r.top - height - 4, 8) : r.bottom + 4 })
+  }
+  useEffect(() => {
+    if (!at) return
+    list.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus()
+    const shut = () => setAt(null)
+    window.addEventListener("scroll", shut, true)
+    window.addEventListener("resize", shut)
+    return () => { window.removeEventListener("scroll", shut, true); window.removeEventListener("resize", shut) }
+  }, [at])
+  return (
+    <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => {
+      if (!at) return
+      if (e.key === "Escape") { e.stopPropagation(); close() }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault()
+        const all = [...(list.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])]
+        const i = all.indexOf(document.activeElement as HTMLButtonElement) + (e.key === "ArrowDown" ? 1 : -1)
+        all[(i + all.length) % all.length]?.focus()
+      }
+    }}>
+      <button ref={button} type="button" aria-haspopup="menu" aria-expanded={!!at} aria-label={small ? label : undefined}
+        title={small ? label : undefined} onClick={toggle}
+        className={small
+          ? "grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 max-lg:size-11"
+          : "inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium hover:bg-zinc-50"}>
+        {trigger}
+      </button>
+      {at ? createPortal(
+        <>
+          <div className="fixed inset-0 z-40" aria-hidden onClick={(e) => { e.stopPropagation(); setAt(null) }} />
+          <div ref={list} role="menu" aria-label={label} style={{ top: at.top, left: at.left, width: WIDTH }}
+            className="fixed z-50 rounded-lg border border-zinc-200 bg-white py-1 text-start shadow-lg">
+            {items.map((it) => (
+              <button key={it.label} type="button" role="menuitem" disabled={it.off}
+                className="block w-full px-3 py-2 text-start text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                onClick={(e) => { e.stopPropagation(); setAt(null); it.run() }}>
+                {it.label}
+              </button>
+            ))}
+          </div>
+        </>, document.body) : null}
+    </span>
+  )
+}
+
+/** Payments an AI agent recorded. Nothing changes until Finance confirms. */
+function PaymentsToConfirm({ acc, canDecide, onDecide }: {
+  acc: Account; canDecide: boolean
+  onDecide: (action: { kind: "confirm" | "reject"; request: NonNullable<Account["pending_payments"]>[number] }) => void
+}) {
+  if (!acc.pending_payments?.length) return null
+  return (
+    <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <h2 className="font-semibold">{translate("Payments to confirm")} · {acc.pending_payments.length}</h2>
+      <p className="text-xs">{translate("Recorded by an AI agent. They change nothing on the account until Finance confirms them with a PIN.")}</p>
+      <ul>
+        {acc.pending_payments.map((r) => (
+          <li key={r.name} className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <b className="tabular-nums">{fmtMoney(r.amount)}</b> · {translate(r.mode || "Bank Transfer")}
+              {r.reference ? ` · ${r.reference}` : ""}
+              <span className="block text-xs">
+                {translate("Received {v0}, recorded by {v1}", { v0: r.received_on ? shortDay(r.received_on) : "-", v1: r.requested_by })}
+                {r.channel ? ` (${r.channel})` : ""}
+              </span>
+            </span>
+            {canDecide ? (
+              <span className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => onDecide({ kind: "reject", request: r })}>{translate("Reject payment")}</Button>
+                <Button onClick={() => onDecide({ kind: "confirm", request: r })}>{translate("Confirm payment")}</Button>
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 // ── account setup ───────────────────────────────────────────────────────────
 
 function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (account: string) => void }) {
@@ -1105,6 +1224,13 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
             <span className="block text-xs text-zinc-400">{translate("The guest paid it already: what it owes here is that money, still to be paid out to the hotel.")}</span>
           </span>
         </label>
+        {a ? (
+          <p>
+            <span className="mb-1 block text-zinc-500">{translate("Contact email")}</span>
+            <span className="font-medium">{a.contact_email || translate("None yet. Statements can't be emailed.")}</span>
+            <Link to="/companies" className="ms-2 text-brand-700 hover:underline">{translate("Change in Companies")}</Link>
+          </p>
+        ) : null}
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Billing address")}</span>
           <textarea className={field} rows={3} value={address} onChange={(e) => setAddress(e.target.value)} />
@@ -1204,7 +1330,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
     <Sheet
       wide
       title={translate("New invoice")}
-      description={`${props.acc.company} · ${props.acc.account_number ?? ""}`}
+      description={`${translate("Bill a company on credit")} · ${props.acc.company}`}
       onClose={props.onClose}
       footer={
         <div className="flex items-center justify-between gap-2">
@@ -1235,16 +1361,16 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
         </label>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="text-xs uppercase text-zinc-400">
+          <table className="w-full text-start">
+            <thead className="text-xs text-zinc-500">
               <tr>
-                <th className="py-2 pr-2">{translate("Charge")}</th>
-                <th className="py-2 pr-2">{translate("Description")}</th>
-                <th className="w-28 py-2 pr-2 text-right">{translate("Price")}</th>
-                <th className="w-16 py-2 pr-2 text-right">{translate("Qty")}</th>
-                <th className="w-24 py-2 pr-2">{taxLabel()}</th>
-                <th className="w-28 py-2 pr-2 text-right">{translate("Total")}</th>
-                <th className="w-8 py-2" />
+                <th className="text-start py-2 pe-2">{translate("Charge")}</th>
+                <th className="text-start py-2 pe-2">{translate("Description")}</th>
+                <th className="w-28 py-2 pe-2 text-end">{translate("Price")}</th>
+                <th className="w-16 py-2 pe-2 text-end">{translate("Qty")}</th>
+                <th className="text-start w-24 py-2 pe-2">{taxLabel()}</th>
+                <th className="w-28 py-2 pe-2 text-end">{translate("Total")}</th>
+                <th className="text-start w-8 py-2" />
               </tr>
             </thead>
             <tbody>
@@ -1252,24 +1378,24 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                 const fnb = fnbRate(l)
                 return (
                   <tr key={i} className="border-t border-zinc-100 align-top">
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pe-2">
                       <select className={field} value={l.charge_type} onChange={(e) => set(i, { charge_type: e.target.value })}>
                         {BILLABLE.map((c) => <option key={c} value={c}>{codes[c] ?? translate(c)}</option>)}
                       </select>
                     </td>
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pe-2">
                       <input className={field} value={l.description} maxLength={140}
                         onChange={(e) => set(i, { description: e.target.value })} />
                     </td>
-                    <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="0" step="0.01" inputMode="decimal"
+                    <td className="py-2 pe-2">
+                      <input className={`${field} text-end`} type="number" min="0" step="0.01" inputMode="decimal"
                         value={l.amount} onChange={(e) => set(i, { amount: e.target.value })} />
                     </td>
-                    <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="1" step="1"
+                    <td className="py-2 pe-2">
+                      <input className={`${field} text-end`} type="number" min="1" step="1"
                         value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />
                     </td>
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pe-2">
                       <select className={field} value={fnb ?? l.gst_rate} disabled={fnb != null}
                         title={fnb != null ? translate("Food & beverage is taxed at the hotel's F&B rate") : undefined}
                         onChange={(e) => set(i, { gst_rate: Number(e.target.value) })}>
@@ -1277,7 +1403,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                           <option key={r} value={r}>{r}%</option>)}
                       </select>
                     </td>
-                    <td className="py-2 pr-2 pt-3.5 text-right tabular-nums">
+                    <td className="py-2 pe-2 pt-3.5 text-end tabular-nums">
                       {fmtMoney(net(l) + Math.round(net(l) * rateOf(l)) / 100)}
                     </td>
                     <td className="py-2">
@@ -1360,29 +1486,29 @@ function InvoiceView(props: { folio: string; company: string; onClose: () => voi
             {inv.reservation ? ` · ${inv.reservation}` : ""}
             {inv.closed_on ? ` · ${inv.closed_on.slice(0, 10)}` : ""}
           </p>
-          <table className="w-full text-left">
-            <thead className="text-xs uppercase text-zinc-400">
+          <table className="w-full text-start">
+            <thead className="text-xs text-zinc-500">
               <tr>
-                <th className="py-2 pr-3">{translate("Date")}</th>
-                <th className="py-2 pr-3">{translate("Description")}</th>
-                <th className="py-2 pr-3 text-right">{translate("Qty")}</th>
-                <th className="py-2 pr-3 text-right">{translate("Amount")}</th>
-                <th className="py-2 pr-3 text-right">{taxLabel()}</th>
-                <th className="py-2 text-right">{translate("Total")}</th>
+                <th className="text-start py-2 pe-3">{translate("Date")}</th>
+                <th className="text-start py-2 pe-3">{translate("Description")}</th>
+                <th className="py-2 pe-3 text-end">{translate("Qty")}</th>
+                <th className="py-2 pe-3 text-end">{translate("Amount")}</th>
+                <th className="py-2 pe-3 text-end">{taxLabel()}</th>
+                <th className="py-2 text-end">{translate("Total")}</th>
               </tr>
             </thead>
             <tbody>
               {inv.lines.map((l, i) => (
                 <tr key={i} className="border-t border-zinc-100">
-                  <td className="py-2 pr-3">{l.posting_date}</td>
-                  <td className="py-2 pr-3">
+                  <td className="py-2 pe-3">{l.posting_date}</td>
+                  <td className="py-2 pe-3">
                     {l.transaction_code ? <span className="mr-1.5 font-mono text-xs text-zinc-400">{l.transaction_code}</span> : null}
                     {l.description}
                   </td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{l.qty}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{fmtMoney(l.amount)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{l.gst_rate}%</td>
-                  <td className="py-2 text-right tabular-nums">{fmtMoney(l.total)}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{l.qty}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{fmtMoney(l.amount)}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{l.gst_rate}%</td>
+                  <td className="py-2 text-end tabular-nums">{fmtMoney(l.total)}</td>
                 </tr>
               ))}
             </tbody>
