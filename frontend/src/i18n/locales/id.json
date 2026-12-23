@@ -3158,6 +3158,8 @@
   "Lawn": "Taman",
   "Layouts it takes": "Tata letak yang didukung",
   "Leave POS": "Keluar dari POS",
+  "Send KOT": "Kirim KOT",
+  "Running bill": "Tagihan berjalan",
   "Leave blank for the provider default": "Kosongkan untuk memakai default penyedia",
   "Leave blank to never release. At this time, today's arrivals with no advance, payment or deposit on the folio, and that are not an OTA or company booking, are cancelled with no fee and the room goes back on sale. Late arrivals and bookings made after this time are kept.": "Kosongkan agar tidak pernah dilepas. Pada jam ini, booking yang dijadwalkan tiba hari ini akan dibatalkan tanpa biaya dan kamar akan kembali tersedia untuk dijual, jika folionya belum memiliki uang muka, pembayaran, atau deposit serta booking tersebut bukan booking OTA atau perusahaan. Kedatangan terlambat dan booking yang dibuat setelah jam ini akan tetap dipertahankan.",
   "Leave blank to number it for you": "Kosongkan agar diberi nomor otomatis",

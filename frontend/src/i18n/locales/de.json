@@ -3151,6 +3151,8 @@
   "Lawn": "Rasenfläche",
   "Layouts it takes": "Unterstützte Layouts",
   "Leave POS": "POS verlassen",
+  "Send KOT": "KOT senden",
+  "Running bill": "Offene Rechnung",
   "Leave blank for the provider default": "Leer lassen für den Standard des Anbieters",
   "Leave blank to never release. At this time, today's arrivals with no advance, payment or deposit on the folio, and that are not an OTA or company booking, are cancelled with no fee and the room goes back on sale. Late arrivals and bookings made after this time are kept.": "Leer lassen, um nie freizugeben. Zu diesem Zeitpunkt werden die heutigen Anreisen ohne Anzahlung, Zahlung oder Kaution auf dem Gästekonto, die keine OTA- oder Firmenbuchung sind, gebührenfrei storniert, und die Einheit geht wieder in den Verkauf. Späte Anreisen und nach diesem Zeitpunkt vorgenommene Buchungen bleiben bestehen.",
   "Leave blank to number it for you": "Leer lassen, damit automatisch nummeriert wird",

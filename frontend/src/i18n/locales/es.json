@@ -2910,6 +2910,8 @@
   "Lawn": "Jardín",
   "Layouts it takes": "Montajes admitidos",
   "Leave POS": "Salir del punto de venta",
+  "Send KOT": "Enviar KOT",
+  "Running bill": "Cuenta abierta",
   "Leave blank for the provider default": "Deje en blanco para usar la dirección predeterminada del proveedor",
   "Leave blank to never release. At this time, today's arrivals with no advance, payment or deposit on the folio, and that are not an OTA or company booking, are cancelled with no fee and the room goes back on sale. Late arrivals and bookings made after this time are kept.": "Deje en blanco para no liberar reservas. A esta hora se cancelan sin cargo las llegadas de hoy sin anticipos, pagos o depósitos en el folio, excepto reservas de agencias y empresas. La habitación vuelve a la venta. Se conservan las llegadas tardías y las reservas posteriores a esta hora.",
   "Leave blank to number it for you": "Déjalo en blanco para numerarla automáticamente",

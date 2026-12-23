@@ -16,6 +16,7 @@ import {
   waitingOrder, billWithWaiting, withStored, type Waiting,
 } from "../lib/waitingItems"
 import WaitingBadge from "./pos/WaitingBadge"
+import OpenBillsList from "./pos/OpenBillsList"
 import OrderHistory from "./pos/OrderHistory"
 import MoveRoomBill from "./pos/MoveRoomBill"
 import ModifierSheet, { type ModGroup, extrasOf } from "./pos/ModifierSheet"
@@ -23,6 +24,9 @@ import VoidApproval, { type VoidArgs } from "./pos/VoidApproval"
 import CompanyBill, { type CompanyBillArgs } from "./pos/CompanyBill"
 import { useNavigate } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { pushDone } from "../lib/notifications"
+import { PageTitle } from "../components/ui/page-title"
 import { subscribeRealtime } from "../lib/realtime"
 import { serverError } from "../lib/resource"
 import type { OutletWaiterList } from "../components/OutletWaiters"
@@ -236,11 +240,11 @@ interface InHouseRoom {
 }
 
 const TILE: Record<TableTile["state"], string> = {
-  vacant: "border-zinc-200 bg-white text-zinc-600 hover:border-brand-400 hover:text-brand-700",
+  vacant: "border-emerald-200 bg-emerald-50/60 text-emerald-900 hover:border-emerald-400",
   running: "border-amber-300 bg-amber-50 text-amber-900 hover:border-amber-400",
-  fired: "border-sky-300 bg-sky-50 text-sky-900 hover:border-sky-400",
-  ready: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-400",
-  reserved: "border-violet-300 bg-violet-50 text-violet-900 hover:border-violet-400",
+  fired: "border-amber-300 bg-amber-50 text-amber-900 hover:border-amber-400",
+  ready: "border-amber-300 bg-amber-50 text-amber-900 hover:border-amber-400",
+  reserved: "border-indigo-200 bg-indigo-50 text-indigo-700 hover:border-indigo-300",
   cleaning: "border-zinc-300 bg-zinc-100 text-zinc-500 hover:border-brand-400",
 }
 
@@ -262,6 +266,7 @@ const OUTLET_KEY = "kamra_pos_outlet"
 export default function POS() {
   const { t, tn } = useT()
   const { ensureUnlocked } = useCashierAuth()
+  const { user } = useAuth()
   // pay_order settles Cash, Card and the country's instant modes
   const loc = useLocale()
   const posModes = loc.outlet_payment_modes
@@ -440,7 +445,6 @@ export default function POS() {
   const [customTable, setCustomTable] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [printNote, setPrintNote] = useState<string | null>(null)
   // A KOT that waited on the browser's print dialog: tell this till, once,
   // how to print silently.
   const [printTip, setPrintTip] = useState(false)
@@ -457,6 +461,8 @@ export default function POS() {
   // header overflow, and bill-actions menu
   const [mobilePane, setMobilePane] = useState<"tables" | "menu" | "bill">("menu")
   const [tablesOpen, setTablesOpen] = useState(false)
+  // what the side list shows: the outlet's tables, or its open bills
+  const [side, setSide] = useState<"tables" | "bills">("tables")
   const [moreOpen, setMoreOpen] = useState(false)
   const [billMenuOpen, setBillMenuOpen] = useState(false)
   const [billsPopupOpen, setBillsPopupOpen] = useState(false)
@@ -822,7 +828,7 @@ export default function POS() {
           ? t("Some items have no kitchen printer; turn on Print KOT to print them here.")
           : t("KOT {kot} is on the kitchen display. Turn on Print KOT to send it to the printer.", { kot: kotNo })))
     }
-    setPrintNote(notes.join(" "))
+    pushDone(notes.join(" "))
     if (!willPrintKot || !mine.items.length) return
     printSavedKot(mine)
   }
@@ -987,6 +993,7 @@ export default function POS() {
     await act(async () => {
       await ensureUnlocked()
       await call("kamra.pos.pay_order", { order, mode, ...cardArgs(mode, card?.network, card?.last4) })
+      pushDone(t("Paid by {mode}", { mode: translate(mode) }))
       await sendBill(order)
       newOrder()
     })
@@ -994,8 +1001,10 @@ export default function POS() {
   /** Close at zero: Deliver posts NC bills / room-service to their homes. */
   async function settleDeliver() {
     if (!selected) return
+    const toRoom = !!detail?.room && !detail.nc
     await act(async () => {
       await call("kamra.pos.deliver_order", { order: selected })
+      if (toRoom) pushDone(t("Posted to the room folio"))
       newOrder()
     })
   }
@@ -1007,6 +1016,7 @@ export default function POS() {
     await act(async () => {
       await call("kamra.pos.charge_to_room", { order, room: postRoom })
       await call("kamra.pos.deliver_order", { order })
+      pushDone(t("Posted to the room folio"))
       setPostRoom("")
       newOrder()
     })
@@ -1051,7 +1061,7 @@ export default function POS() {
     const last = (detail.kot_tickets || []).at(-1)
     if (last?.items?.length) {
       printSavedKot(last, true)
-      setPrintNote(translate("Reprinting KOT #{v0}.", { v0: String(last.kot_no) }))
+      pushDone(translate("Reprinting KOT #{v0}.", { v0: String(last.kot_no) }))
       return
     }
     const items: KotLine[] = detail.items.filter((i) => !i.voided && i.kot_status !== "New")
@@ -1215,8 +1225,15 @@ export default function POS() {
       : [[null, visibleTables]]
 
   const isNewCustomerType = !selected && (orderType === "Takeaway" || orderType === "Delivery")
-  const runningBills = open.filter((o) => !o.kot_fired)
-  const kitchenBills = open.filter((o) => o.kot_fired && o.pending > 0)
+  const canSplit = !busy && !!selected && !!detail && detail.status !== "Delivered"
+    && detail.items.filter((i) => !i.voided).length >= 2
+  function startSplit() { setSplitMode(true); setSplitSel(new Set()) }
+  /** The side list: always there on a wide screen, a drawer on a tablet, a pane on a phone. */
+  function showSide(which: "tables" | "bills") {
+    setSide(which)
+    setTablesOpen(window.matchMedia("(min-width: 48rem) and (max-width: 79.99rem)").matches)
+    setMobilePane("tables")
+  }
   const billItemCount = (selected && detail ? detail.items.filter((i) => !i.voided).length : 0)
     + cart.reduce((s, l) => s + l.qty, 0)
 
@@ -1224,18 +1241,18 @@ export default function POS() {
      Menu + bill own the main row so items stay visible (POSNext-style). */
   const tablesPane = (
     <>
-            <div className="shrink-0 rounded-xl border border-zinc-200 bg-white p-3">
+            <div className="shrink-0">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">{t("Running tables")}</h3>
+                <h2 className="text-sm font-semibold text-zinc-800">{t("Tables")}</h2>
                 {tables.length > 0 && (
                   <button onClick={() => setReserveOpen((v) => !v)}
-                    className="rounded-lg border border-zinc-200 px-2 py-0.5 text-xs font-medium text-zinc-600 hover:border-violet-400 hover:text-violet-700">
-                    + {t("Reserve")}
+                    className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">
+                    <Plus className="me-0.5 inline size-3.5" />{t("Reserve")}
                   </button>
                 )}
               </div>
               {reserveOpen && (
-                <div className="mb-2 space-y-1.5 rounded-xl border border-violet-200 bg-violet-50 p-2">
+                <div className="mb-2 space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50 p-2">
                   <div className="grid grid-cols-2 gap-1.5">
                     <select className={inputCls + " !py-1 text-xs"} value={resForm.table}
                       onChange={(e) => setResForm({ ...resForm, table: e.target.value })}>
@@ -1263,15 +1280,16 @@ export default function POS() {
               {tables.length > 0 ? (
                 <>
                   <div className="relative mb-2">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-                    <input className={inputCls + " !py-1 pl-8 text-xs"} placeholder={t("Search table…")}
+                    <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+                    <input className={inputCls + " h-11 !ps-8"} placeholder={t("Search table…")}
                       value={tableQuery} onChange={(e) => setTableQuery(e.target.value)} />
                   </div>
                   <div className="mb-1 flex flex-wrap gap-1">
                     {([["all", t("All ({n})", { n: tables.length })], ["available", t("Available ({n})", { n: availableCount })],
                        ["occupied", t("Occupied ({n})", { n: tables.length - availableCount })]] as const).map(([k, l]) => (
                       <button key={k} onClick={() => setTableFilter(k)}
-                        className={"rounded-full px-2 py-0.5 text-xs font-medium " +
+                        aria-pressed={tableFilter === k}
+                        className={"min-h-9 rounded-full px-2 text-xs font-medium " +
                           (tableFilter === k ? "bg-brand-600 text-white" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200")}>
                         {l}
                       </button>
@@ -1281,7 +1299,8 @@ export default function POS() {
                     <div className="mb-2 flex flex-wrap gap-1">
                       {["All", ...areas].map((a) => (
                         <button key={a} onClick={() => setAreaFilter(a)}
-                          className={"rounded-full px-2 py-0.5 text-xs " +
+                          aria-pressed={areaFilter === a}
+                          className={"min-h-9 rounded-full px-2.5 text-xs " +
                             (areaFilter === a ? "bg-zinc-800 font-medium text-white" : "bg-white text-zinc-500 ring-1 ring-zinc-200 hover:ring-zinc-400")}>
                           {a === "All" ? t("All") : a}
                         </button>
@@ -1293,7 +1312,7 @@ export default function POS() {
                       {groupName && (
                         <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">{groupName}</h4>
                       )}
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {group.map((tile) => (
                           <button key={tile.table}
                             onClick={() => tile.state === "reserved" ? setResTile(resTile === tile.table ? null : tile.table)
@@ -1301,7 +1320,7 @@ export default function POS() {
                                 : tile.bills === 0 ? newOrder(tile.table)
                                   : tile.bills === 1 ? openTab(tile.orders[0].order)
                                     : setChooser(chooser === tile.table ? null : tile.table)}
-                            className={"relative rounded-xl border p-2 text-left transition " + TILE[tile.state] +
+                            className={"relative min-h-16 rounded-xl border p-2 text-start transition " + TILE[tile.state] +
                               (tile.temp ? " border-dashed" : "") +
                               (tile.orders.some((b) => b.order === selected) || chooser === tile.table ? " ring-2 ring-brand-600 ring-offset-1" :
                                 tile.bills === 0 && selected === null && table === tile.table ? " ring-2 ring-brand-600 ring-offset-1" : "")}>
@@ -1312,8 +1331,10 @@ export default function POS() {
                             )}
                             <div className="flex items-baseline justify-between gap-1">
                               <span className="truncate text-sm font-bold">{tile.table}</span>
-                              {tile.bills > 0 && tile.since && (
-                                <span className="shrink-0 text-xs font-medium opacity-60">{ago(tile.since)}</span>
+                              {(tile.state === "fired" || tile.state === "ready") && (
+                                <span className={cn("shrink-0 text-xs font-semibold", tile.state === "ready" && "text-emerald-700")}>
+                                  {tile.state === "ready" ? t("Ready") : t("In kitchen")}
+                                </span>
                               )}
                             </div>
                             <div className="truncate text-xs opacity-70">
@@ -1323,12 +1344,17 @@ export default function POS() {
                                   : tile.state === "cleaning" ? t("Cleaning")
                                     : tile.seats ? t("{n} seats", { n: tile.seats }) : " "}
                             </div>
+                            {tile.bills > 0 && tile.since && (
+                              <div className="truncate text-xs opacity-70" title={ago(tile.since)}>
+                                {t("Started {time}", { time: tile.since.slice(11, 16) })}
+                              </div>
+                            )}
                             <WaitingBadge className="mt-1 inline-block"
                               n={tile.orders.reduce((sum, b) => sum + waitingOn(b.order), 0)} />
                           </button>
                         ))}
                         {groupName === null && visibleTables.length === 0 && (
-                          <p className="col-span-3 py-3 text-center text-xs text-zinc-400">{t("No tables match.")}</p>
+                          <p className="col-span-2 py-3 text-center text-xs text-zinc-400">{t("No tables match.")}</p>
                         )}
                       </div>
                     </div>
@@ -1337,15 +1363,15 @@ export default function POS() {
                     const t = tables.find((x) => x.table === resTile)
                     if (!t || t.state !== "reserved") return null
                     return (
-                      <div className="mb-2 space-y-1.5 rounded-xl border border-violet-200 bg-violet-50 p-2">
+                      <div className="mb-2 space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50 p-2">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-violet-900">
+                          <span className="font-semibold text-indigo-700">
                             {t.table} · {t.res_time} · {t.res_guest}
                             {t.res_party ? translate(" · {v0} pax", { v0: String(t.res_party) }) : ""}
                           </span>
-                          <button onClick={() => setResTile(null)} className="text-violet-400 hover:text-violet-700">✕</button>
+                          <button onClick={() => setResTile(null)} className="text-indigo-300 hover:text-indigo-700">✕</button>
                         </div>
-                        {t.res_phone && <p className="text-xs text-violet-700">{t.res_phone}</p>}
+                        {t.res_phone && <p className="text-xs text-indigo-700">{t.res_phone}</p>}
                         <div className="flex gap-1.5">
                           <Button className="flex-1 !py-1 text-xs" disabled={busy} onClick={() => seatReservation(t)}>{translate("Seat now")}</Button>
                           <Button variant="outline" className="!px-2 !py-1 text-xs" disabled={busy} onClick={() => closeReservation(t, "No Show")}>{translate("No show")}</Button>
@@ -1356,20 +1382,18 @@ export default function POS() {
                   })()}
                   {/* what the tile colours mean */}
                   <div className="mb-2 flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-zinc-500">
-                    {([["Vacant", "border border-zinc-300 bg-white"],
-                       ["Running", "border border-amber-300 bg-amber-50"],
-                       ["In kitchen", "border border-sky-300 bg-sky-50"],
-                       ["Ready", "border border-emerald-300 bg-emerald-50"],
-                       ["Reserved", "border border-violet-300 bg-violet-50"],
-                       ["Cleaning", "border border-zinc-300 bg-zinc-100"]] as const).map(([l, c]) => (
+                    {([[t("Available"), "border border-emerald-200 bg-emerald-50"],
+                       [t("Running bill"), "border border-amber-300 bg-amber-50"],
+                       [t("Reserved"), "border border-indigo-200 bg-indigo-50"],
+                       [t("Cleaning"), "border border-zinc-300 bg-zinc-100"]] as const).map(([l, c]) => (
                       <span key={l} className="flex items-center gap-1">
                         <span className={"size-2.5 rounded " + c} />{l}
                       </span>
                     ))}
                   </div>
                   <button onClick={() => { newOrder(); setOrderType("Dine In"); setCustomTable(true) }}
-                    className="w-full rounded-xl border border-dashed border-zinc-300 px-2 py-1.5 text-xs font-medium text-zinc-500 transition hover:border-brand-500 hover:text-brand-700">
-                    <Plus className="mr-0.5 inline size-3.5" />{translate("Temp table")}</button>
+                    className="min-h-11 w-full rounded-xl border border-dashed border-zinc-300 px-2 text-xs font-medium text-zinc-600 transition hover:border-brand-500 hover:text-brand-700">
+                    <Plus className="me-0.5 inline size-3.5" />{t("Temp / custom table…")}</button>
                   {chooser && (() => {
                     const t = tables.find((x) => x.table === chooser)
                     if (!t) return null
@@ -1401,7 +1425,7 @@ export default function POS() {
                   <div className="flex flex-wrap gap-1">
                     {looseBills.map((o) => (
                       <button key={o.name} onClick={() => openTab(o.name)}
-                        className={"rounded-lg border px-2 py-1 text-xs transition " +
+                        className={"min-h-11 rounded-lg border px-2.5 text-xs transition " +
                           (selected === o.name ? "border-brand-600 bg-brand-50 font-semibold text-brand-700" : "border-zinc-200 bg-white hover:border-brand-400")}>
                         {translate(o.label)} <span className="tabular-nums text-zinc-400">{cur()}{fmtAmount(o.order_total)}</span>
                         <WaitingBadge n={waitingOn(o.name)} className="ms-1" />
@@ -1412,71 +1436,18 @@ export default function POS() {
               )}
             </div>
 
-            {(runningBills.length > 0 || kitchenBills.length > 0) && (
-              <div className="shrink-0 rounded-xl border border-zinc-200 bg-white p-3">
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{t("Open bills")}</h3>
-                {runningBills.length > 0 && (
-                  <div className="mb-2">
-                    <p className="mb-1 text-xs font-semibold uppercase text-amber-700">{t("Open, not sent to kitchen")}</p>
-                    <ul className="space-y-1">
-                      {runningBills.map((o) => (
-                        <li key={o.name}>
-                          <button onClick={() => openTab(o.name)}
-                            className={cn("flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs",
-                              o.stale ? "border-rose-300 bg-rose-50" : "border-amber-200 bg-amber-50",
-                              selected === o.name && "ring-2 ring-brand-600")}>
-                            <span className={cn("min-w-0 truncate font-semibold", o.stale ? "text-rose-900" : "text-amber-900")}>
-                              {o.source === "QR" && <span className="me-1 rounded bg-brand-600 px-1 text-[10px] font-bold text-white">{t("QR")}</span>}
-                              {translate(o.label)}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-1.5">
-                              <WaitingBadge n={waitingOn(o.name)} />
-                              <span className={cn("rounded-full px-1.5 py-0.5 text-xs font-semibold",
-                                o.stale ? "bg-rose-600 text-white" : "bg-amber-200 text-amber-900")}
-                                title={t("Not sent to the kitchen for {mins} min", { mins: o.age_min ?? 0 })}>
-                                {ago(o.creation)}
-                              </span>
-                              <span className="tabular-nums text-amber-800">{cur()}{fmtAmount(o.order_total)}</span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    {runningBills.some((o) => o.stale) && (
-                      <p className="mt-1 text-xs text-rose-700">{t("Red bills were never sent. Send them, or cancel with a reason.")}</p>
-                    )}
-                  </div>
-                )}
-                {kitchenBills.length > 0 && (
-                  <div>
-                    <p className="mb-1 text-xs font-semibold uppercase text-sky-700">{t("In kitchen / not settled")}</p>
-                    <ul className="space-y-1">
-                      {kitchenBills.map((o) => (
-                        <li key={o.name}>
-                          <button onClick={() => openTab(o.name)}
-                            className={"flex w-full items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs " +
-                              (selected === o.name ? "ring-2 ring-brand-600" : "")}>
-                            <span className="font-semibold text-sky-900">
-                              {translate(o.label)}{o.kot_no ? translate(" · KOT {v0}", { v0: String(o.kot_no) }) : ""}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-1.5">
-                              <WaitingBadge n={waitingOn(o.name)} />
-                              <span className="tabular-nums text-sky-800">{cur()}{fmtAmount(o.order_total)}</span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
+    </>
+  )
 
-            <div className="shrink-0 rounded-xl border border-zinc-200 bg-white p-3">
+  const billsPane = (
+    <>
+            <OpenBillsList outlet={outlet} open={open} selected={selected} waitingOn={waitingOn}
+              onOpen={(name) => void openTab(name)} />
+            <div className="shrink-0 border-t border-zinc-100 pt-3">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">{t("Recent")}</h3>
+                <h2 className="text-sm font-semibold text-zinc-800">{t("Recent")}</h2>
                 <button onClick={() => { setTablesOpen(false); setPanel("orders") }}
-                  className="text-xs font-semibold text-brand-700 hover:underline">
+                  className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">
                   {t("All orders")}
                 </button>
               </div>
@@ -1509,118 +1480,62 @@ export default function POS() {
   )
 
   return (
-    <div ref={rootRef} className={cn("flex h-full min-h-0 flex-col gap-3", floorOn && "bg-zinc-50 p-3")}>
-      {/* header - outlet, order type, New Bill; secondary tools in overflow */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 text-xl font-bold text-zinc-800">
-          <UtensilsCrossed className="size-5 text-brand-600" />
-          <span className="hidden sm:inline">{t("Restaurant POS")}</span>
-          <select className={inputCls + " !w-auto font-normal"} value={outlet} onChange={(e) => {
-            setOutlet(e.target.value); newOrder()
-            try { localStorage.setItem(OUTLET_KEY, e.target.value) } catch { /* private mode */ }
-          }}>
-            {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-          </select>
-        </h1>
-        <div className="flex rounded-xl border border-zinc-200 bg-white p-1 shadow-sm">
-          {ORDER_TYPES.map((ot) => (
-            <button key={ot} onClick={() => { setOrderType(ot); if (selected) newOrder(); }}
-              className={"rounded-lg px-3 py-1.5 text-sm transition " +
-                ((selected && detail ? detail.order_type : orderType) === ot
-                  ? "bg-brand-600 font-semibold text-white"
-                  : "text-zinc-600 hover:bg-zinc-50")}>
-              {t(ot)}
+    <div ref={rootRef} data-till className={cn("flex h-full min-h-0 flex-col gap-3", floorOn && "bg-zinc-50 p-3")}>
+      <PageTitle>{t("Restaurant POS")}</PageTitle>
+      {/* one bar: the outlet and who is on the till, the lists, New Bill and the rest under "..." */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <select className={inputCls + " h-11 min-w-0 font-medium max-md:flex-1 max-md:basis-0 md:!w-auto md:max-w-[14rem]"} value={outlet} aria-label={t("Outlet")} onChange={(e) => {
+          setOutlet(e.target.value); newOrder()
+          try { localStorage.setItem(OUTLET_KEY, e.target.value) } catch { /* private mode */ }
+        }}>
+          {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
+        </select>
+        {user && (
+          <span className="hidden truncate text-sm text-zinc-600 lg:inline">{t("Cashier: {name}", { name: user })}</span>
+        )}
+        <div className="hidden rounded-xl bg-zinc-100 p-1 md:flex">
+          {([["tables", t("Tables"), LayoutGrid], ["bills", t("Bills"), ListOrdered]] as const).map(([k, l, Icon]) => (
+            <button key={k} type="button" onClick={() => showSide(k)} aria-pressed={side === k}
+              className={cn("relative inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition",
+                side === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900")}>
+              <Icon className="size-4" aria-hidden />{l}
+              {k === "bills" && open.length > 0 && <span className="tabular-nums text-zinc-500">{open.length}</span>}
+              {k === "bills" && open.some((o) => o.stale) && <span className="size-2 rounded-full bg-rose-600" aria-label={t("A bill was never sent")} />}
             </button>
           ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setTablesOpen(true)}
-            className="hidden items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 md:inline-flex">
-            <LayoutGrid className="size-4" />{t("Tables")}
-            {tables.filter((x) => x.state !== "vacant" && x.state !== "cleaning").length > 0 && (
-              <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-bold text-white">
-                {tables.filter((x) => x.state !== "vacant" && x.state !== "cleaning").length}
-              </span>
-            )}
+          <button type="button" onClick={() => setHistoryOpen(true)}
+            title={t("Every past bill: search, filter by date, type and payment, and export")}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-zinc-600 transition hover:text-zinc-900">
+            <History className="size-4" aria-hidden />{t("History")}
           </button>
+        </div>
+        <div className="ms-auto flex items-center gap-2">
+          <span className="hidden text-xs text-zinc-500 xl:inline">{translate("F2 New · F3 Bills · F4 Settle · Esc menus")}</span>
           {floorOn && (
             <button type="button" onClick={exitFloor}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
               title={t("Show the app menu (Esc)")}>
               <Menu className="size-4" />{t("Menu")}
             </button>
           )}
-          {/* old and open bills are always one labelled tap away, never only under the menu */}
-          <button type="button" onClick={() => setPanel("orders")}
-            className="relative inline-flex items-center gap-1.5 rounded-lg border border-brand-600 bg-white px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-            title={t("Today's orders, and the bills still open")}>
-            <ListOrdered className="size-4" />
-            {t("Orders")}
-            {open.some((o) => o.stale) && <span className="size-2 rounded-full bg-rose-600" aria-label={t("A bill was never sent")} />}
-          </button>
-          <button type="button" onClick={() => setHistoryOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-3 py-2 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
-            title={t("Every past bill: search, filter by date, type and payment, and export")}>
-            <History className="size-4" />
-            {t("Order history")}
-          </button>
-          <Button onClick={() => newOrder()}>
+          <Button className="h-11" onClick={() => newOrder()}>
             <Plus className="size-4" />{t("New Bill")}
-            <kbd className="rounded bg-white/20 px-1 text-xs">F2</kbd>
+            <kbd className="hidden rounded bg-white/20 px-1 text-xs sm:inline">F2</kbd>
           </Button>
           <div className="relative">
             <button type="button" onClick={() => setMoreOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-400 bg-white px-2.5 py-2 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
+              className="grid size-11 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100"
               title={t("More")} aria-label={t("More")} aria-expanded={moreOpen}>
-              <MoreVertical className="size-4" />
-              <span className="hidden lg:inline">{t("More")}</span>
-              {open.some((o) => o.stale) && (
-                <span className="absolute right-1 top-1 size-2 rounded-full bg-rose-600" aria-label={t("A bill was never sent")} />
-              )}
+              <MoreVertical className="size-5" />
             </button>
             {moreOpen && (
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setMoreOpen(false)} aria-hidden />
-                <div className="absolute right-0 top-full z-30 mt-1 w-72 max-h-[min(70vh,28rem)] overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
-                  <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
-                    {t("Open bills")}{open.length > 0 ? ` · ${open.length}` : ""}
-                  </div>
-                  {open.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-zinc-400">{t("No open bills")}</p>
-                  ) : (
-                    open.map((o) => {
-                      const hint = !o.kot_fired
-                        ? (o.stale ? t("Not sent") : t("Draft"))
-                        : o.pending > 0 ? t("In kitchen") : t("Ready / unpaid")
-                      return (
-                        <button key={o.name} type="button"
-                          onClick={() => { setMoreOpen(false); void openTab(o.name) }}
-                          className={cn(
-                            "flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-zinc-50",
-                            selected === o.name && "bg-brand-50",
-                            !!o.stale && "text-rose-800",
-                          )}>
-                          <span className="min-w-0 flex-1 truncate font-medium">{translate(o.label)}</span>
-                          <WaitingBadge n={waitingOn(o.name)} />
-                          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-400">{translate(hint)}</span>
-                          <span className="shrink-0 tabular-nums text-xs font-semibold text-zinc-700">{cur()}{fmtAmount(o.order_total)}</span>
-                        </button>
-                      )
-                    })
-                  )}
-                  <button type="button" onClick={() => { setPanel("orders"); setMoreOpen(false) }}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium text-brand-700 hover:bg-brand-50">
-                    <ListOrdered className="size-4" />
-                    {t("See all orders / history")}
-                  </button>
+                <div className="absolute end-0 top-full z-30 mt-1 w-72 max-h-[min(70vh,28rem)] overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
                   <button type="button" onClick={() => { setHistoryOpen(true); setMoreOpen(false) }}
-                    title={t("Every past bill: search, filter by date, type and payment, and export")}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium text-brand-700 hover:bg-brand-50">
-                    <History className="size-4" />
-                    {t("Order history")}
+                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-start text-sm text-zinc-700 hover:bg-zinc-50 md:hidden">
+                    <History className="size-4 text-zinc-500" />{t("History")}
                   </button>
-
-                  <div className="my-1 border-t border-zinc-100" />
                   {autoKot ? (
                     <div className="flex items-center gap-2.5 px-3 py-2 text-sm text-brand-800">
                       <Printer className="size-4" />
@@ -1650,7 +1565,7 @@ export default function POS() {
                     <LogOut className="size-4 text-zinc-500" />
                     {t("Leave POS")}
                   </button>
-                  <p className="border-t border-zinc-100 px-3 py-2 text-xs leading-snug text-zinc-400">
+                  <p className="border-t border-zinc-100 px-3 py-2 text-xs leading-snug text-zinc-500 xl:hidden">
                     <Keyboard className="me-1 inline size-3 align-text-bottom" />{translate("F2 New · F3 Bills · F4 Settle · Esc menus")}</p>
                 </div>
               </>
@@ -1661,13 +1576,19 @@ export default function POS() {
 
       {/* phone: pane switcher */}
       <div className="flex shrink-0 rounded-xl border border-zinc-200 bg-white p-1 shadow-sm md:hidden">
-        {([["tables", t("Tables")], ["menu", t("Menu")], ["bill", t("Bill")]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setMobilePane(k)}
-            className={cn("flex-1 rounded-lg px-3 py-2 text-sm font-medium transition",
-              mobilePane === k ? "bg-brand-600 text-white" : "text-zinc-600")}>
-            {l}{k === "bill" && billItemCount > 0 ? ` · ${Math.round(billItemCount)}` : ""}
-          </button>
-        ))}
+        {([["tables", t("Tables")], ["bills", t("Bills")], ["menu", t("Menu")], ["bill", t("Bill")]] as const).map(([k, l]) => {
+          const on = k === "tables" || k === "bills" ? mobilePane === "tables" && side === k : mobilePane === k
+          const n = k === "bills" ? open.length : k === "bill" ? Math.round(billItemCount) : 0
+          return (
+            <button key={k} type="button" aria-pressed={on}
+              onClick={() => k === "tables" || k === "bills" ? showSide(k) : setMobilePane(k)}
+              className={cn("h-11 flex-1 rounded-lg px-2 text-sm font-medium transition",
+                on ? "bg-brand-600 text-white" : "text-zinc-600")}>
+              {l}{n > 0 ? ` · ${n}` : ""}
+              {k === "bills" && open.some((o) => o.stale) && <span className="ms-1 inline-block size-2 rounded-full bg-rose-600" aria-label={t("A bill was never sent")} />}
+            </button>
+          )
+        })}
       </div>
 
       {error && <div className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>}
@@ -1682,29 +1603,11 @@ export default function POS() {
           <button className="text-xs font-semibold" onClick={() => setPrintTip(false)}>{t("Dismiss")}</button>
         </div>
       )}
-      {printNote && (
-        <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          <span>{printNote}</span>
-          <button className="text-xs font-semibold" onClick={() => setPrintNote(null)}>{t("Dismiss")}</button>
-        </div>
-      )}
-      {open.length > 0 && (
-        <div className="shrink-0">
-          <RunningStrip
-            waitingOn={waitingOn}
-            open={open}
-            selected={selected}
-            onOpen={(name) => void openTab(name, { popup: true })}
-            onSeeAll={() => setBillsPopupOpen(true)}
-          />
-        </div>
-      )}
-
       <div className="flex min-h-0 flex-1 items-stretch gap-3">
-        {/* tables: phone pane only - desktop uses the header drawer */}
-        <div className={cn("min-h-0 w-full flex-col gap-2 overflow-y-auto md:hidden",
+        {/* tables or open bills: beside the menu on a wide screen, a pane on a phone, a drawer between */}
+        <div className={cn("min-h-0 w-full flex-col gap-3 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-3 md:hidden xl:flex xl:w-68 xl:shrink-0",
           mobilePane === "tables" ? "flex" : "hidden")}>
-          {tablesPane}
+          {side === "tables" ? tablesPane : billsPane}
         </div>
 
         {/* ── menu: category rail + item grid (the long add-items surface) ── */}
@@ -1712,53 +1615,29 @@ export default function POS() {
           "flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm",
           mobilePane === "menu" ? "flex" : "hidden md:flex",
         )}>
-          {/* long side categories */}
-          <nav className="hidden w-[9.5rem] shrink-0 flex-col overflow-y-auto border-e border-zinc-100 bg-zinc-50/80 sm:flex lg:w-44" aria-label={t("Categories")}>
-            <p className="sticky top-0 z-10 border-b border-zinc-100 bg-zinc-50/95 px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-zinc-400">
-              {t("Menu")}
-            </p>
-            {(["All", ...cats.map((c) => c.category)] as string[]).map((c) => {
-              const active = cat === c && !query.trim()
-              const count = c === "All" ? allItems.length : (cats.find((x) => x.category === c)?.items.length ?? 0)
-              return (
-                <button key={c} type="button" onClick={() => { setCat(c); setQuery("") }}
-                  className={cn(
-                    "flex items-center justify-between gap-2 border-b border-zinc-100/80 px-3 py-3 text-left text-sm transition",
-                    active
-                      ? "bg-brand-600 font-semibold text-white"
-                      : "font-medium text-zinc-700 hover:bg-white hover:text-brand-800",
-                  )}>
-                  <span className="min-w-0 truncate">{c === "All" ? t("All") : c}</span>
-                  <span className={cn("shrink-0 tabular-nums text-xs", active ? "text-white/80" : "text-zinc-400")}>
-                    {count}
-                  </span>
-                </button>
-              )
-            })}
-          </nav>
-
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="shrink-0 space-y-2 border-b border-zinc-100 p-3">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
-                <input className={inputCls + " h-11 pl-9 text-base"} placeholder={t("Search menu items…")}
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+                <input className={inputCls + " h-11 !ps-9 text-base"} placeholder={t("Search menu items…")}
                   value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
-              {/* phone: horizontal chips when the side rail is hidden */}
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5 sm:hidden">
-                {["All", ...cats.map((c) => c.category)].map((c) => (
-                  <button key={c} type="button" onClick={() => { setCat(c); setQuery("") }}
-                    className={cn("shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition",
-                      cat === c && !query.trim()
-                        ? "bg-brand-600 text-white"
-                        : "bg-zinc-100 text-zinc-600")}>
-                    {c === "All" ? t("All") : c}
-                  </button>
-                ))}
+              <div role="group" aria-label={t("Categories")}
+                className="flex gap-1.5 overflow-x-auto pb-0.5 sm:max-h-[9.25rem] sm:flex-wrap sm:overflow-y-auto">
+                {["All", ...cats.map((c) => c.category)].map((c) => {
+                  const active = cat === c && !query.trim()
+                  return (
+                    <button key={c} type="button" onClick={() => { setCat(c); setQuery("") }} aria-pressed={active}
+                      className={cn("h-11 shrink-0 rounded-full px-4 text-sm font-medium transition",
+                        active ? "bg-brand-600 text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200")}>
+                      {c === "All" ? t("All") : c}
+                    </button>
+                  )
+                })}
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4 2xl:grid-cols-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2.5">
                 {shownItems.map((it) => <MenuCard key={it.name} it={it} onAdd={() => tapItem(it)} />)}
                 {shownItems.length === 0 && (
                   <p className="col-span-full py-16 text-center text-sm text-zinc-400">{t("No matches.")}</p>
@@ -1771,11 +1650,22 @@ export default function POS() {
         {/* ── right cart: header | tall item scroll | pay footer (Restro-style) ── */}
         <div className={cn(
           "grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm",
-          "md:w-[min(42vw,36rem)] md:shrink-0 md:basis-[min(42vw,36rem)]",
+          "md:w-[min(42vw,26rem)] md:shrink-0",
           mobilePane === "bill" ? "grid" : "hidden md:grid",
         )}>
           {/* row 1 - thin who/where chrome */}
           <div className="space-y-1.5 border-b border-zinc-100 px-3 py-2">
+            {!selected && (
+              <div role="group" aria-label={t("Order type")} className="flex rounded-xl bg-zinc-100 p-1">
+                {ORDER_TYPES.map((ot) => (
+                  <button key={ot} type="button" onClick={() => setOrderType(ot)} aria-pressed={orderType === ot}
+                    className={cn("h-9 flex-auto rounded-lg px-1.5 text-xs font-medium transition",
+                      orderType === ot ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900")}>
+                    {t(ot)}
+                  </button>
+                ))}
+              </div>
+            )}
             {selected && detail ? (
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
@@ -1795,12 +1685,12 @@ export default function POS() {
                   {detail.table_no && detail.status !== "Delivered" && (
                     <button type="button" title={t("New bill on this table")}
                       onClick={() => newOrder(detail.table_no!)}
-                      className="rounded-md border border-dashed border-zinc-300 px-1.5 py-0.5 text-xs font-medium text-zinc-500 hover:border-brand-500 hover:text-brand-700">
+                      className="h-9 rounded-md border border-dashed border-zinc-300 px-2 text-xs font-medium text-zinc-500 hover:border-brand-500 hover:text-brand-700">
                       + {t("bill")}
                     </button>
                   )}
                   <button type="button" onClick={() => setBillsPopupOpen(true)}
-                    className="rounded-md border border-zinc-200 p-1 text-zinc-500 hover:border-brand-400 hover:bg-brand-50"
+                    className="grid size-9 place-items-center rounded-md border border-zinc-200 text-zinc-500 hover:border-brand-400 hover:bg-brand-50"
                     title={t("Open full bill")} aria-label={t("Open full bill")}>
                     <Maximize2 className="size-3.5" />
                   </button>
@@ -1812,7 +1702,7 @@ export default function POS() {
                   <>
                     <div className="grid grid-cols-2 gap-1.5">
                       {tables.length > 0 && !customTable ? (
-                        <select className={inputCls + " !py-1.5 text-sm"} value={chooser || table}
+                        <select className={inputCls + " h-11 text-sm"} value={chooser || table}
                           onChange={(e) => pickCartTable(e.target.value)}>
                           <option value="">{t("Table…")}</option>
                           {tables.map((t) => (
@@ -1831,14 +1721,14 @@ export default function POS() {
                           )}
                         </div>
                       )}
-                      <div className="flex items-center gap-1 rounded-lg border border-zinc-300 px-2">
+                      <div className="flex h-11 items-center gap-1 rounded-lg border border-zinc-300 px-2">
                         <Users className="size-3.5 text-zinc-400" />
                         <input className="w-full bg-transparent py-1.5 text-sm focus:outline-none" placeholder={t("Guests")}
                           inputMode="numeric" value={guests} onChange={(e) => setGuests(e.target.value.replace(/\D/g, ""))} />
                       </div>
                     </div>
                     {tables.some((x) => x.bills > 0) && (
-                      <p className="text-xs leading-snug text-zinc-400">
+                      <p className="text-xs leading-snug text-zinc-500 md:hidden">
                         {t("Pick a table with an open bill to add items to it.")}
                       </p>
                     )}
@@ -1882,16 +1772,17 @@ export default function POS() {
                 {isNewCustomerType && (
                   <>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <input className={inputCls + " !py-1.5"} placeholder={t("Customer name")} value={custName} onChange={(e) => setCustName(e.target.value)} />
-                      <input className={inputCls + " !py-1.5"} placeholder={t("Phone")} value={custPhone} onChange={(e) => setCustPhone(e.target.value)} />
+                      <input className={inputCls + " h-11"} placeholder={t("Customer name")} value={custName} onChange={(e) => setCustName(e.target.value)} />
+                      <input className={inputCls + " h-11"} placeholder={t("Phone")} value={custPhone} onChange={(e) => setCustPhone(e.target.value)} />
                     </div>
                     {orderType === "Delivery" && (
-                      <input className={inputCls + " !py-1.5"} placeholder={t("Delivery address")} value={custAddr} onChange={(e) => setCustAddr(e.target.value)} />
+                      <input className={inputCls + " h-11"} placeholder={t("Delivery address")} value={custAddr} onChange={(e) => setCustAddr(e.target.value)} />
                     )}
                   </>
                 )}
               </div>
             )}
+            <div className="flex gap-1.5">
             {(() => {
               const roomId = selected && detail ? detail.room : (orderType === "Room Service" || orderType === "Dine In") ? room || null : null
               const stay = roomId ? rooms.find((r) => r.room === roomId) : undefined
@@ -1901,9 +1792,9 @@ export default function POS() {
               const blocked = stay && Number(stay.room_charges_allowed ?? 1) === 0
               return (
                 <button type="button" onClick={() => setPanel("guest")}
-                  className={cn("flex w-full items-center gap-1.5 rounded-md border px-2 py-1 text-start text-xs transition",
+                  className={cn("flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-2 text-start text-xs transition",
                     name ? "border-zinc-200 bg-zinc-50 hover:border-brand-400" : "border-dashed border-zinc-300 text-zinc-500 hover:border-brand-500 hover:text-brand-700")}>
-                  {roomId ? <BedDouble className="size-3 shrink-0 text-violet-600" /> : <UserRound className="size-3 shrink-0" />}
+                  {roomId ? <BedDouble className="size-3 shrink-0 text-indigo-700" /> : <UserRound className="size-3 shrink-0" />}
                   <span className="min-w-0 flex-1 truncate">
                     {name
                       ? <><span className="font-semibold text-zinc-800">{name}</span>{stay ? <span className="text-zinc-500"> · {t("Room {n}", { n: stay.room_number })}</span> : null}</>
@@ -1914,9 +1805,8 @@ export default function POS() {
               )
             })()}
             {(!detail || (detail.status !== "Delivered" && detail.status !== "Cancelled")) && (
-              <>
-                <div className="flex items-center gap-1.5">
-                <input list="pos-waiters" className={inputCls + " !py-1 text-xs"} value={waiter}
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <input list="pos-waiters" className={inputCls + " h-11 min-w-0 text-xs"} value={waiter}
                   aria-label={t("Waiter")}
                   placeholder={detail?.served_by ? t("Waiter: {name}", { name: detail.served_by }) : t("Waiter (optional)")}
                   onChange={(e) => setWaiter(e.target.value)}
@@ -1932,8 +1822,8 @@ export default function POS() {
                   </button>
                 )}
                 </div>
-              </>
             )}
+            </div>
           </div>
 
           {/* row 2 - THIS is the cart: tall scroll, large readable lines */}
@@ -1951,9 +1841,9 @@ export default function POS() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2">
               {cart.length === 0 && !(selected && detail?.items.length) ? (
-                <div className="flex h-full min-h-[18rem] flex-col items-center justify-center gap-2 px-4 text-center">
+                <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 px-4 text-center">
                   <UtensilsCrossed className="size-12 text-zinc-300" />
-                  <p className="text-base font-semibold text-zinc-600">{t("No items yet")}</p>
+                  <p className="text-base font-semibold text-zinc-600">{t("No items on this bill yet.")}</p>
                   <p className="max-w-[14rem] text-xs text-zinc-400">{t("Select items from the menu")}</p>
                 </div>
               ) : (
@@ -2133,31 +2023,48 @@ export default function POS() {
 
           {/* row 3 - compact totals + actions only */}
           <div className="border-t border-zinc-200 bg-white px-3 py-2">
-            <div className="mb-2 flex items-end justify-between gap-2">
-              <div className="min-w-0 text-xs leading-snug text-zinc-500">
-                <div>{t("Subtotal")} {cur()}{fmtAmount(fig.subtotal - fig.discount)}{shown.levy ? <> · {levyLabel} {cur()}{fmtAmount(fig.levy)}</> : null}{shown.tax ? <> · {loc.tax_label} {cur()}{fmtAmount(fig.taxes[0])}</> : null}{showRounding ? <> · {t("Rounding")} {cur()}{fmtAmount(fig.rounding)}</> : null}</div>
-                {discOpen ? (
-                  <span className="mt-1 flex items-center gap-1">
-                    <input autoFocus className={inputCls + " !w-24 !py-0.5 text-xs"} placeholder={translate(`${cur()}`)} inputMode="numeric"
-                      value={discount} onChange={(e) => setDiscount(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && applyDiscount()} />
-                    <Button variant="outline" className="!px-2 !py-0.5 text-xs" disabled={busy} onClick={applyDiscount}>{translate("OK")}</Button>
-                  </span>
-                ) : (
-                  <button type="button" onClick={() => setDiscOpen(true)}
-                    className="mt-0.5 inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
-                    <Tag className="size-3" />
-                    {typedDiscount > 0
-                      ? `−${cur()}${fmtAmount(typedDiscount)}`
-                      : t("Discount")}
-                  </button>
-                )}
+            <dl className="mb-2 space-y-1 text-sm text-zinc-600">
+              <div className="flex justify-between gap-2">
+                <dt>{t("Subtotal")}</dt><dd className="tabular-nums">{cur()}{fmtAmount(fig.subtotal)}</dd>
               </div>
-              <div className="text-right">
-                <div className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{t("Total")}</div>
-                <div className="text-[1.65rem] font-bold tabular-nums leading-none text-zinc-900">{cur()}{fmtAmount(shown.total)}</div>
+              <div className="flex min-h-6 items-center justify-between gap-2">
+                <dt>
+                  {discOpen ? (
+                    <span className="flex items-center gap-1">
+                      <input autoFocus className={inputCls + " !w-24 !py-0.5 text-xs"} placeholder={cur()} aria-label={t("Discount")} inputMode="numeric"
+                        value={discount} onChange={(e) => setDiscount(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && applyDiscount()} />
+                      <Button variant="outline" className="!px-2 !py-0.5 text-xs" disabled={busy} onClick={applyDiscount}>{translate("OK")}</Button>
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => setDiscOpen(true)}
+                      className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
+                      <Tag className="size-3.5" />{t("Discount")}
+                    </button>
+                  )}
+                </dt>
+                {typedDiscount > 0 && <dd className="tabular-nums">−{cur()}{fmtAmount(fig.discount)}</dd>}
               </div>
-            </div>
+              {!!shown.levy && (
+                <div className="flex justify-between gap-2">
+                  <dt>{levyLabel}</dt><dd className="tabular-nums">{cur()}{fmtAmount(fig.levy)}</dd>
+                </div>
+              )}
+              {!!shown.tax && (
+                <div className="flex justify-between gap-2">
+                  <dt>{loc.tax_label}</dt><dd className="tabular-nums">{cur()}{fmtAmount(fig.taxes[0])}</dd>
+                </div>
+              )}
+              {showRounding && (
+                <div className="flex justify-between gap-2">
+                  <dt>{t("Rounding")}</dt><dd className="tabular-nums">{cur()}{fmtAmount(fig.rounding)}</dd>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-2 border-t border-zinc-100 pt-1 text-zinc-900">
+                <dt className="font-semibold">{t("Total")}</dt>
+                <dd className="text-2xl font-bold tabular-nums leading-tight">{cur()}{fmtAmount(shown.total)}</dd>
+              </div>
+            </dl>
 
             {ncOpen && selected && (
               <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
@@ -2186,6 +2093,15 @@ export default function POS() {
               </div>
             )}
 
+            {/* on a short screen these two are under "...", so the items keep their room */}
+            <div className="mb-1.5 flex gap-1.5 [@media(max-height:50rem)]:hidden">
+              <Button variant="outline" className="h-11 flex-1" disabled={busy || !!selected || cart.length === 0} onClick={() => { void hold() }}>
+                <PauseCircle className="size-4 text-zinc-500" />{t("Hold bill")}
+              </Button>
+              <Button variant="outline" className="h-11 flex-1" disabled={!canSplit} onClick={startSplit}>
+                <Scissors className="size-4 text-zinc-500" />{t("Split")}
+              </Button>
+            </div>
             <div className="relative flex gap-1.5">
               <button type="button" onClick={() => setBillMenuOpen((v) => !v)}
                 className="grid size-11 shrink-0 place-items-center rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
@@ -2195,16 +2111,20 @@ export default function POS() {
               {billMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setBillMenuOpen(false)} aria-hidden />
-                  <div className="absolute bottom-full left-0 z-20 mb-1 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
+                  <div className="absolute bottom-full start-0 z-20 mb-1 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
                     <button type="button" disabled={busy || !selected}
                       onClick={() => { setBillMenuOpen(false); printBill() }}
                       className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">
                       <Receipt className="size-4 text-zinc-500" />{t("Print bill")}
                     </button>
-                    <button type="button"
-                      disabled={busy || !selected || !detail || detail.items.filter((i) => !i.voided).length < 2 || detail.status === "Delivered"}
-                      onClick={() => { setBillMenuOpen(false); setSplitMode(true); setSplitSel(new Set()) }}
-                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">
+                    <button type="button" disabled={busy || !!selected || cart.length === 0}
+                      onClick={() => { setBillMenuOpen(false); void hold() }}
+                      className="hidden w-full items-center gap-2.5 px-3 py-2.5 text-start text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 [@media(max-height:50rem)]:flex">
+                      <PauseCircle className="size-4 text-zinc-500" />{t("Hold bill")}
+                    </button>
+                    <button type="button" disabled={!canSplit}
+                      onClick={() => { setBillMenuOpen(false); startSplit() }}
+                      className="hidden w-full items-center gap-2.5 px-3 py-2.5 text-start text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 [@media(max-height:50rem)]:flex">
                       <Scissors className="size-4 text-zinc-500" />{t("Split")}
                     </button>
                     <button type="button"
@@ -2212,11 +2132,6 @@ export default function POS() {
                       onClick={() => { setBillMenuOpen(false); detail?.nc ? saveNc(true) : setNcOpen(true) }}
                       className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-amber-800 hover:bg-amber-50 disabled:opacity-40">
                       <Gift className="size-4" />{detail?.nc ? t("Undo NC") : t("Complimentary")}
-                    </button>
-                    <button type="button" disabled={busy || !!selected || cart.length === 0}
-                      onClick={() => { setBillMenuOpen(false); hold() }}
-                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">
-                      <PauseCircle className="size-4 text-zinc-500" />{t("Hold bill")}
                     </button>
                     <button type="button" disabled={busy || !selected || !detail?.kot_no}
                       onClick={() => { setBillMenuOpen(false); reprintKot() }}
@@ -2227,23 +2142,24 @@ export default function POS() {
                       disabled={busy || !selected || !detail || detail.status === "Delivered" || detail.status === "Cancelled"}
                       onClick={() => { setBillMenuOpen(false); setCancelling(true); setVoiding(null); setSettling(false) }}
                       className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40">
-                      <Ban className="size-4" />{t("Cancel")}
+                      <Ban className="size-4" />{t("Cancel bill")}
                     </button>
                   </div>
                 </>
               )}
-              <Button variant="outline"
-                className="h-11 flex-1 border-brand-300 bg-brand-50 text-sm font-semibold text-brand-800 hover:bg-brand-100"
+              {/* the next step is the blue one: send what is new, or take payment */}
+              <Button variant={cart.length > 0 ? "primary" : "outline"} className="h-11 flex-1 text-sm font-semibold"
                 disabled={busy || cart.length === 0 || !ready}
                 onClick={kotAction}>
                 <Send className="size-4" />
-                {selected ? t("KOT") : autoKot ? t("Send & print") : t("KOT")}
+                {!selected && autoKot ? t("Send & print") : t("Send KOT")}
               </Button>
-              <Button className="h-11 flex-[1.35] text-sm font-semibold"
+              <Button variant={cart.length > 0 ? "outline" : "primary"} className="h-11 flex-1 text-sm font-semibold"
                 disabled={busy || (selected ? !ready : cart.length === 0)}
                 onClick={proceedToPay}>
                 <Wallet className="size-4" />
                 {t("Settle")}
+                <kbd className="hidden rounded bg-zinc-500/15 px-1 text-xs lg:inline">F4</kbd>
               </Button>
             </div>
           </div>
@@ -2334,9 +2250,9 @@ export default function POS() {
 
       {/* tables drawer - desktop/tablet; phones use the Tables pane */}
       {tablesOpen && (
-        <div className="fixed inset-0 z-40 hidden md:block">
+        <div className="fixed inset-0 z-40 hidden md:block xl:hidden">
           <div className="absolute inset-0 bg-black/40 animate-fade-in" onClick={() => setTablesOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[22rem] flex-col gap-2 overflow-y-auto border-e border-zinc-200 bg-zinc-50 p-3 shadow-2xl animate-sheet-in xl:w-[24rem]">
+          <div className="absolute inset-y-0 start-0 flex w-[22rem] flex-col gap-3 overflow-y-auto border-e border-zinc-200 bg-white p-3 shadow-2xl animate-sheet-in">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-zinc-700">{t("Tables & running bills")}</h2>
               <button className="rounded-md p-1.5 text-zinc-400 hover:text-zinc-700" aria-label={t("Close")}
@@ -2344,7 +2260,7 @@ export default function POS() {
                 <XCircle className="size-4" />
               </button>
             </div>
-            {tablesPane}
+            {side === "tables" ? tablesPane : billsPane}
           </div>
         </div>
       )}
@@ -2388,7 +2304,7 @@ function RoomPicker({ rooms, value, onChange, onOpen, placeholder }: {
 }) {
   const { t } = useT()
   return (
-    <select className={inputCls} value={value} onFocus={onOpen}
+    <select className={inputCls + " h-11"} value={value} onFocus={onOpen}
       onChange={(e) => onChange(e.target.value)}>
       <option value="">{placeholder}</option>
       {rooms.map((r) => {
@@ -2401,50 +2317,6 @@ function RoomPicker({ rooms, value, onChange, onOpen, placeholder }: {
         )
       })}
     </select>
-  )
-}
-
-function RunningStrip({
-  open, selected, waitingOn, onOpen, onSeeAll,
-}: {
-  waitingOn: (order: string) => number
-  open: OpenOrder[]
-  selected: string | null
-  onOpen: (name: string) => void
-  onSeeAll: () => void
-}) {
-  const { t } = useT()
-  if (!open.length) return null
-  return (
-    <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-      <button type="button" onClick={onSeeAll}
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-brand-400 bg-brand-50 px-2.5 text-xs font-bold text-brand-800 hover:border-brand-500"
-        title={t("See all open bills")}>
-        <Maximize2 className="size-3.5" />
-        {t("All")} · {open.length}
-      </button>
-      {open.map((o) => {
-        const tone = !o.kot_fired
-          ? (o.stale ? "border-rose-400 bg-rose-50 text-rose-950" : "border-amber-400 bg-amber-50 text-amber-950")
-          : o.pending > 0
-            ? "border-sky-400 bg-sky-50 text-sky-950"
-            : "border-emerald-400 bg-emerald-50 text-emerald-950"
-        const tag = !o.kot_fired ? ago(o.creation)
-          : o.pending > 0 ? t("In kitchen") : t("Ready / unpaid")
-        return (
-          <button key={o.name} type="button" onClick={() => onOpen(o.name)}
-            className={"inline-flex h-9 max-w-[11rem] shrink-0 items-center gap-2 rounded-lg border px-2.5 text-left " + tone +
-              (selected === o.name ? " ring-2 ring-brand-600 ring-offset-1" : "")}>
-            <span className="min-w-0 truncate text-xs font-bold">{translate(o.label)}</span>
-            <span className="shrink-0 text-xs font-semibold tabular-nums opacity-80">
-              {cur()}{fmtAmount(o.order_total)}
-            </span>
-            {waitingOn(o.name) ? <WaitingBadge n={waitingOn(o.name)} />
-              : <span className="hidden shrink-0 text-xs font-bold uppercase tracking-wide opacity-70 sm:inline">{tag}</span>}
-          </button>
-        )
-      })}
-    </div>
   )
 }
 
@@ -2469,7 +2341,7 @@ function MenuCard({ it, onAdd }: { it: MenuItem; onAdd: () => void }) {
   return (
     <button type="button" onClick={onAdd}
       className="group flex min-h-[5rem] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white text-left shadow-sm transition hover:border-brand-500 hover:shadow-md active:scale-[0.98]">
-      {it.image && <img src={it.image} alt="" className="h-20 w-full object-cover" />}
+      {it.image && <img src={it.image} alt="" className="h-20 w-full object-cover" onError={(e) => { e.currentTarget.hidden = true }} />}
       <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
         <div className="flex items-start gap-1.5">
           <VegMark veg={it.is_veg} />
