@@ -114,6 +114,39 @@ class TerminalSessionsTestCase(TillTestCase):
 		self.assertEqual(frappe.db.get_value(
 			"Cashier Transaction", {"session": s_bar}, "outlet"), self.outlet)
 
+	def test_a_drop_and_a_paid_out_leave_the_till_they_name(self):
+		lobby = self.terminal("Lobby")
+		self.as_user(self.ONE)
+		s_default = cashier.open_session(PROP_A, 1000)["name"]
+		s_lobby = cashier.open_session(PROP_A, 1000, cashier_terminal=lobby)["name"]  # newest
+		out = cashier.cash_drop(PROP_A, 200, session=s_default, reason="Drawer full")
+		self.assertEqual((out["name"], out["drops"], out["expected_cash"]), (s_default, 200, 800))
+		self.assertEqual(out["transactions"][0]["notes"], "Drawer full")
+		out = cashier.post_paid_out(PROP_A, 50, "Taxi", session=s_default)
+		self.assertEqual((out["name"], out["paid_outs"]), (s_default, 50))
+		self.assertEqual(cashier.current_session(PROP_A, session=s_lobby)["expected_cash"], 1000)
+		# none named: the newest, as before
+		self.assertEqual(cashier.cash_drop(PROP_A, 10)["name"], s_lobby)
+
+	def test_the_default_till_can_be_picked_among_several(self):
+		lobby = self.terminal("Lobby")
+		self.as_user(self.ONE)
+		s_default = cashier.open_session(PROP_A, 0)["name"]
+		s_lobby = cashier.open_session(PROP_A, 0, cashier_terminal=lobby)["name"]
+		self.assertEqual(cashier.current_session(PROP_A)["name"], s_lobby)
+		self.assertEqual(cashier.current_session(PROP_A, session=s_default)["name"], s_default)
+
+	def test_a_drop_cannot_name_someone_elses_or_a_closed_till(self):
+		self.as_user(self.TWO)
+		theirs = cashier.open_session(PROP_A, 500)["name"]
+		self.as_user(self.ONE)
+		mine = cashier.open_session(PROP_A, 500)["name"]
+		with self.assertRaises(frappe.ValidationError):
+			cashier.cash_drop(PROP_A, 10, session=theirs)
+		cashier.close_session(mine, 500)
+		with self.assertRaises(frappe.ValidationError):
+			cashier.post_paid_out(PROP_A, 10, "Taxi", session=mine)
+
 	def test_validation(self):
 		other = frappe.get_doc({"doctype": "Cashier Terminal", "property": PROP_B,
 		                        "terminal_name": "Elsewhere"}).insert(ignore_permissions=True).name

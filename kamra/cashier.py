@@ -145,6 +145,16 @@ def require_open_session(property: str, outlet: str | None = None,
 	return sess
 
 
+def _till_for(property: str, session: str | None) -> str:
+	"""The till cash leaves: the one named, which must be the caller's own and
+	open, else the newest (require_open_session)."""
+	if not session:
+		return require_open_session(property, till_only=True)
+	if session not in _open_session_names(property, _till_owner()):
+		frappe.throw(frappe._("That till is not open under your name."))
+	return session
+
+
 _TOTAL_FIELDS = ("system_cash", "system_card", "system_upi", "system_other",
                  "paid_outs", "drops", "petty_cash", "expected_cash")
 
@@ -371,11 +381,15 @@ def open_session(property: str, opening_float: float | None = None,
 
 @frappe.whitelist()
 @require_perm("Cashier Session", "view_tills")
-def current_session(property: str, cashier_terminal: str | None = None):
+def current_session(property: str, cashier_terminal: str | None = None,
+                    session: str | None = None):
 	"""Caller's open session, or null. With several open, the newest unless
-	`cashier_terminal` names one."""
+	`cashier_terminal` or `session` names one; a named session that is no
+	longer open gives the newest too."""
 	user = _till_owner()
 	names = _open_session_names(property, user)
+	if session in names:
+		names = [session]
 	if cashier_terminal:
 		names = [n for n in names
 		         if frappe.db.get_value("Cashier Session", n, "cashier_terminal") == cashier_terminal]
@@ -538,15 +552,17 @@ def _sync_shift_handover(sess) -> None:
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "operate_till")
 def post_paid_out(property: str, amount: float, reason: str,
-                  payee: str | None = None, pin: str | None = None):
-	"""Cash leaving the drawer (vendor / guest paid-out)."""
+                  payee: str | None = None, pin: str | None = None,
+                  session: str | None = None):
+	"""Cash leaving the drawer (vendor / guest paid-out). `session` names the
+	till when the caller has several open."""
 	if float(amount) <= 0:
 		frappe.throw("Amount must be positive.")
 	if not (reason or "").strip():
 		frappe.throw("A reason is required.")
 	from kamra.authz import require_cashier_pin
 	require_cashier_pin(property, pin)
-	sess = require_open_session(property, till_only=True)
+	sess = _till_for(property, session)
 	record_cashier_txn(
 		property, "Paid Out", "Cash", -abs(float(amount)),
 		reference=(payee or "")[:80] or None,
@@ -559,12 +575,14 @@ def post_paid_out(property: str, amount: float, reason: str,
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "operate_till")
 def cash_drop(property: str, amount: float, location: str | None = None,
-              pin: str | None = None, to_terminal: str | None = None):
+              pin: str | None = None, to_terminal: str | None = None,
+              session: str | None = None, reason: str | None = None):
 	"""Move cash from the till to a drop safe / general cashier.
 
 	`to_terminal` names a Cash Office terminal: the drop is then a pending
 	transfer the cash office confirms when the money arrives. Without it the
-	drop is just recorded against `location`, as before."""
+	drop is just recorded against `location`, as before. `session` names the
+	till when the caller has several open; `reason` goes on the record."""
 	if float(amount) <= 0:
 		frappe.throw("Amount must be positive.")
 	from kamra.authz import require_cashier_pin
@@ -578,12 +596,12 @@ def cash_drop(property: str, amount: float, location: str | None = None,
 			frappe.throw("That cash office is not available at this property.")
 		if office.kind != "Cash Office":
 			frappe.throw(f"{office.terminal_name} is not a cash office.")
-	sess = require_open_session(property, till_only=True)
+	sess = _till_for(property, session)
 	where = office.terminal_name if office else (location or "safe")
 	record_cashier_txn(
 		property, "Drop", "Cash", -abs(float(amount)),
 		reference=where[:80],
-		notes=f"Cash drop to {where}",
+		notes=(reason or "").strip()[:200] or f"Cash drop to {where}",
 		session=sess,
 	)
 	if office:
