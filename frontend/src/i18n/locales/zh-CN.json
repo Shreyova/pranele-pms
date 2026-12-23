@@ -1249,6 +1249,8 @@
   "Booking request - waiting for your answer": "预订申请 - 等待你回复",
   "Booking requests": "预订申请",
   "Needs you now": "需要您处理",
+  "Case opened for {room}": "已为{room}开立个案",
+  "Case closed for {room}": "{room}的个案已关闭",
   "This is more than the till has": "超出钱箱现有金额",
   "Expected cash is {amount}. It would go to {after}.": "预期现金为 {amount}，之后将变为 {after}。",
   "Change amount": "修改金额",

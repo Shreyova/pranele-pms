@@ -1139,6 +1139,8 @@
   "Booking request - waiting for your answer": "Ombi la uhifadhi - linasubiri jibu lako",
   "Booking requests": "Maombi ya uhifadhi",
   "Needs you now": "Inakuhitaji sasa",
+  "Case opened for {room}": "Kesi imefunguliwa kwa {room}",
+  "Case closed for {room}": "Kesi ya {room} imefungwa",
   "This is more than the till has": "Hii ni zaidi ya pesa zilizo kwenye droo",
   "Expected cash is {amount}. It would go to {after}.": "Taslimu inayotarajiwa ni {amount}. Itakuwa {after}.",
   "Change amount": "Badilisha kiasi",

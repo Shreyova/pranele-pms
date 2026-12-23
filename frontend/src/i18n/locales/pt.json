@@ -1142,6 +1142,8 @@
   "Booking request - waiting for your answer": "Pedido de reserva - aguardando sua resposta",
   "Booking requests": "Pedidos de reserva",
   "Needs you now": "Precisa de si agora",
+  "Case opened for {room}": "Caso aberto para {room}",
+  "Case closed for {room}": "Caso encerrado para {room}",
   "This is more than the till has": "É mais do que há no caixa",
   "Expected cash is {amount}. It would go to {after}.": "O dinheiro esperado é {amount}. Ficaria em {after}.",
   "Change amount": "Alterar valor",

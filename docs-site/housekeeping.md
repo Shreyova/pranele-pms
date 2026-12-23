@@ -53,13 +53,16 @@ from **Task deadlines**.
 
 1. Open **Housekeeping → Housekeeping Board**.
 2. Each tile shows the room number, its status, the guest staying in it,
-   and the open task with its type and assignee. A bed icon means the
-   room is occupied; an arrow icon means the guest is due out today.
+   and the open task with its type and assignee. It also says
+   **Occupied**, **Due out**, or when an out-of-service room is
+   **Back on**. An amber outline means the room has a
+   [status case](#room-status-cases).
 3. Use the buttons along the top to show only **Dirty**, **Clean**,
    **Inspected**, **Ready** or **Out of Order** rooms, rooms **Due out**
    today, or rooms that **Has task**. Each button shows its count. The
    **Ready** button only appears while at least one room is **Ready**.
-4. Use **All Floors** / **Floor 1** … to show one floor.
+4. Use the room type list and **All Floors** / **Floor 1** … to narrow it
+   further. Rooms without a floor are under **No floor set**.
 
 The board updates by itself when someone changes a room or a task. Press
 **Refresh** to reload now.
@@ -69,17 +72,15 @@ the next weeks) and per-room numbers, open [Rooms](/rooms).
 
 ## Change a room's status
 
-1. On the Housekeeping Board, click the room.
-2. Pick **Mark Clean**, **Mark Dirty**, **Mark Inspected**, **Mark
-   Ready** or **Mark Out of Order**.
-
-![A room's menu on the Housekeeping Board with the Mark options and, below them, the list to assign the room's task to a housekeeper](/img/housekeeping/room-board-menu.png)
+- **Clean** and **Dirty** are on each tile: press one.
+- For **Inspected**, **Ready** or **Out of Order**, click the room and
+  change it in the panel that opens, or use **Select rooms**.
 
 **Ready** means the room passed its inspection, for hotels that inspect
 every checkout clean (see [Settings](#settings)). Those hotels use
 **Clean** for "cleaned, waiting for the supervisor" and **Ready** for
 "passed, sell it", so **Mark Inspected** is not offered there. Attendants only see
-**Mark Clean** and **Mark Dirty**. Passing a room (**Inspected** or
+**Clean** and **Dirty**. Passing a room (**Inspected** or
 **Ready**) or taking it **Out of Order** is for a supervisor, the front
 desk or a Hotel Admin. Kamra checks this on the server too, and logs every
 change.
@@ -252,8 +253,9 @@ on it. The failed inspection counts against that housekeeper's pass rate.
 When the front office and housekeeping disagree on a room (the board shows
 Occupied with no guest in house, a guest is in a room the board shows
 Vacant, or an out-of-order room has a guest), the **Housekeeping Board**
-lists it under **Room status cases**. Press **Open case** to give it an
-owner (you, or a housekeeper you pick). One room has one open case at a
+outlines it in amber and lists it under **Room status cases**. Press
+**Open case**, on the room or in the list, to give it an owner (you, or
+the person picked in **Owner for new cases**). One room has one open case at a
 time. Whoever sorts it out presses **Close case** and says what was found;
 the reason stays on the record and on the Activity log. Switch it off in
 **Settings → Housekeeping → Room status cases**.
@@ -272,9 +274,8 @@ turn time**.
 Staff take rooms from the **Available** pool themselves. A supervisor can
 also hand a room's open task to a named person:
 
-1. On the Housekeeping Board, click the room.
-2. Under **Assign *task* to** (for example **Assign Checkout Clean to**),
-   pick the person in **Choose a housekeeper…**.
+1. On the Housekeeping Board, find the room. Its open task is on the tile.
+2. Pick the person in the list under the task.
 
 The task then shows on that person's **My Tasks** as **assigned to you**
 until they accept or decline it. The list only has enabled users with the

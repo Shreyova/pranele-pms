@@ -1139,6 +1139,8 @@
   "Booking request - waiting for your answer": "ಬುಕಿಂಗ್ ವಿನಂತಿ - ನಿಮ್ಮ ಉತ್ತರಕ್ಕೆ ಕಾಯುತ್ತಿದೆ",
   "Booking requests": "ಬುಕಿಂಗ್ ವಿನಂತಿಗಳು",
   "Needs you now": "ಈಗ ನಿಮ್ಮ ಗಮನ ಬೇಕು",
+  "Case opened for {room}": "{room} ಗಾಗಿ ಪ್ರಕರಣ ತೆರೆಯಲಾಗಿದೆ",
+  "Case closed for {room}": "{room} ರ ಪ್ರಕರಣ ಮುಚ್ಚಲಾಗಿದೆ",
   "This is more than the till has": "ಇದು ಟಿಲ್‌ನಲ್ಲಿರುವುದಕ್ಕಿಂತ ಹೆಚ್ಚು",
   "Expected cash is {amount}. It would go to {after}.": "ನಿರೀಕ್ಷಿತ ನಗದು {amount}. ಅದು {after} ಆಗುತ್ತದೆ.",
   "Change amount": "ಮೊತ್ತ ಬದಲಿಸಿ",

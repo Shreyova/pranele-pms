@@ -1049,6 +1049,8 @@
   "Booking request - waiting for your answer": "คำขอจอง - รอการตอบรับจากคุณ",
   "Booking requests": "คำขอจอง",
   "Needs you now": "ต้องการคุณตอนนี้",
+  "Case opened for {room}": "เปิดเคสสำหรับ {room} แล้ว",
+  "Case closed for {room}": "ปิดเคสของ {room} แล้ว",
   "This is more than the till has": "มากกว่าเงินที่มีในลิ้นชัก",
   "Expected cash is {amount}. It would go to {after}.": "เงินสดที่ควรมีคือ {amount} จะกลายเป็น {after}",
   "Change amount": "แก้ไขจำนวนเงิน",

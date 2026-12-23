@@ -1397,6 +1397,8 @@
   "Booking page accent": "Akzentfarbe der Buchungsseite",
   "Booking requests": "Buchungsanfragen",
   "Needs you now": "Jetzt zu erledigen",
+  "Case opened for {room}": "Fall für {room} eröffnet",
+  "Case closed for {room}": "Fall für {room} geschlossen",
   "This is more than the till has": "Das ist mehr, als in der Kasse ist",
   "Expected cash is {amount}. It would go to {after}.": "Der erwartete Bargeldbestand ist {amount}. Er würde auf {after} gehen.",
   "Change amount": "Betrag ändern",
