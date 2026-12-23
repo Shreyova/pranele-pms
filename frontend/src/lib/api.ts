@@ -636,6 +636,7 @@ export interface PropertyRow {
   city: string | null
   /** "Hotel" or "Short Term Rental": which menu the property gets */
   property_kind?: string | null
+  logo_url?: string | null
   /** how many rooms (units) it has; missing on an older server */
   rooms?: number
 }

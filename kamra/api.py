@@ -5600,7 +5600,7 @@ def my_properties(with_rooms: bool = False):
 	props = frappe.get_list(
 		"Property",
 		filters={"disabled": 0},
-		fields=["name", "property_name", "city", "property_kind"],
+		fields=["name", "property_name", "city", "property_kind", "logo_url"],
 		order_by="property_name asc",
 	)
 	if cint(with_rooms) and props:
