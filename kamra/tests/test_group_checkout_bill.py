@@ -113,6 +113,8 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 		self.assertIn(CODE, [b["code"] for b in ctx["blockers"]])
 		self.assertFalse(ctx["actions"]["can_checkout"])
 		self.assertFalse(ctx["settled"])
+		# nobody else is in house: no "0 other rooms of the group" line
+		self.assertNotIn("group", [n["code"] for n in ctx["notices"]])
 		shown = ctx["group_bill"]["owed"]
 		self.assertGreater(shown, 0)
 		self.assertEqual([(c["folio"], c["folio_type"], c["amount"])
@@ -146,6 +148,26 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 		self.assertTrue(again["actions"]["can_checkout"])
 		self.assertTrue(api.check_out(last.name)["ok"])
 		self.assertEqual(self.status(last), "Checked Out")
+		self.assertAlmostEqual(_balance(self.bill_of(gb)), 0, places=2)
+
+	def test_a_group_bill_that_is_not_open_yet_can_be_paid(self):
+		"""One room, and its night not posted yet: the preview opens the group
+		bill and rolls it back, so its number belongs to nobody. Paying by that
+		number failed, or could land on the next bill opened anywhere."""
+		gb, (only,) = self.group(count=1)
+		ctx = checkout_context(only.name)
+		row = ctx["collect"][0]
+		self.assertTrue(row["not_open_yet"])
+		self.assertIsNone(self.bill_of(gb))
+		self.assertFalse(frappe.db.exists("Folio", row["folio"]))
+		out = api.add_folio_payments([{
+			"reservation": only.name, "folio_type": row["folio_type"],
+			"mode": "Cash", "amount": row["amount"]}])
+		self.assertEqual(out["folios"], [self.bill_of(gb)])
+		again = checkout_context(only.name)
+		self.assertTrue(again["actions"]["can_checkout"])
+		self.assertFalse(any(f["not_open_yet"] for f in again["folios"]))
+		api.check_out(only.name)
 		self.assertAlmostEqual(_balance(self.bill_of(gb)), 0, places=2)
 
 	def test_the_last_room_of_a_company_group_moves_the_bill_to_the_city_ledger(self):

@@ -48,7 +48,9 @@ export function splitProblem(lines: PayLine[], due: number, msg: (s: string) => 
 }
 
 export type PaymentRow = {
-  folio: string
+  folio?: string
+  reservation?: string
+  folio_type?: string
   mode: string
   amount: number
   reference?: string
@@ -59,12 +61,21 @@ export type PaymentRow = {
   overseas_card?: 1
 }
 
+export interface Owed {
+  folio: string
+  amount: number
+  /** check-out will open this bill; until then `folio` is only a guess */
+  not_open_yet?: boolean
+  reservation?: string
+  folio_type?: string
+}
+
 // Share the lines across the folios that owe, in order, splitting a line where
 // one folio's balance ends. Each row carries a stable idempotency key (the
 // line's key plus the folio) so a retry never pays twice.
-export function allocate(lines: PayLine[], owed: { folio: string; amount: number }[]): PaymentRow[] {
+export function allocate(lines: PayLine[], owed: Owed[]): PaymentRow[] {
   const rows: PaymentRow[] = []
-  const need = owed.map((o) => ({ folio: o.folio, left: cents(o.amount) }))
+  const need = owed.map((o) => ({ ...o, left: cents(o.amount) }))
   let f = 0
   for (const line of lines) {
     let todo = cents(lineAmount(line))
@@ -72,7 +83,11 @@ export function allocate(lines: PayLine[], owed: { folio: string; amount: number
       const take = cents(Math.min(todo, need[f].left))
       if (take > 0) {
         rows.push({
-          folio: need[f].folio, mode: line.mode, amount: take, kind: "Payment",
+          // a bill that is not open yet has no real number: say whose it is
+          ...(need[f].not_open_yet
+            ? { reservation: need[f].reservation, folio_type: need[f].folio_type }
+            : { folio: need[f].folio }),
+          mode: line.mode, amount: take, kind: "Payment",
           reference: line.reference.trim() || undefined,
           ...cardArgs(line.mode, line.network, line.last4),
           ...(line.overseas && line.mode === "Card" ? { overseas_card: 1 as const } : {}),

@@ -56,6 +56,8 @@ interface ChargeLine {
 interface FolioRow {
   folio: string
   name: string
+  /** Check-out will open this bill: until then its number is only a guess. */
+  not_open_yet?: boolean
   folio_type: string
   status: string
   invoice_number: string | null
@@ -193,7 +195,7 @@ export interface CheckoutContext {
   city_ledger: { folio: string; folio_type?: string; company: string; company_name: string; amount: number }[]
   credit: { checks: CreditCheck[]; ok: boolean; blocked: boolean; can_override: boolean } | null
   deposit: { name: string; status: string; held: number; folio: string | null } | null
-  collect: { folio: string; folio_type: string; amount: number; invoiced: boolean; group_bill?: boolean }[]
+  collect: { folio: string; folio_type: string; amount: number; invoiced: boolean; group_bill?: boolean; not_open_yet?: boolean }[]
   /** Set on the last room of a group in house: the group's bill is settled with it. */
   group_bill?: {
     group_booking: string
@@ -501,7 +503,7 @@ export default function CheckOutDialog(props: {
     return run(async () => {
       // every line is posted in one request: all of them or none
       await call("kamra.api.add_folio_payments", {
-        payments: allocate(payLines, ctx?.collect ?? []),
+        payments: allocate(payLines, (ctx?.collect ?? []).map((c) => ({ ...c, reservation: props.reservation }))),
       })
       // a fresh single line for whatever is owed next
       setPayLines([])
@@ -1163,7 +1165,8 @@ export default function CheckOutDialog(props: {
                     {ctx.folios.map((f) => (
                       <li key={f.folio} className="flex flex-wrap items-center justify-between gap-2">
                         <span>
-                          {t("{type} folio", { type: t(f.folio_type) })} · {f.folio}
+                          {t("{type} folio", { type: t(f.folio_type) })}
+                          {f.not_open_yet ? "" : ` · ${f.folio}`}
                           {f.invoice_number ? ` · ${f.invoice_number}` : ""}
                           {" · "}
                           {f.side === "company"
@@ -1177,11 +1180,13 @@ export default function CheckOutDialog(props: {
                               : t("Billed to guest")}
                           {" · "}{f.balance < 0 ? t("Advance") : t("Balance")} {fmt(Math.abs(f.balance))}
                         </span>
-                        <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
-                          {t("Open folio")}
-                          <ExternalLink className="size-3" aria-hidden />
-                        </a>
+                        {!f.not_open_yet && (
+                          <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
+                            {t("Open folio")}
+                            <ExternalLink className="size-3" aria-hidden />
+                          </a>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -1199,7 +1204,7 @@ export default function CheckOutDialog(props: {
                           <ul className="space-y-1 text-sm text-sky-900">
                             {ctx.city_ledger.map((c) => (
                               <li key={c.folio} className="flex flex-wrap justify-between gap-2">
-                                <span>{t("{type} folio", { type: t(c.folio_type ?? "Company") })} · {c.folio} → {c.company_name}</span>
+                                <span>{t("{type} folio", { type: t(c.folio_type ?? "Company") })}{ctx.folios.some((f) => f.folio === c.folio && f.not_open_yet) ? "" : ` · ${c.folio}`} → {c.company_name}</span>
                                 <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
                               </li>
                             ))}
@@ -1269,7 +1274,7 @@ export default function CheckOutDialog(props: {
                           group: groupBill.group_name || groupBill.group_booking,
                           amount: fmt(groupOwed),
                         })}
-                        {groupBill.folios[0] && (
+                        {groupBill.folios[0] && !ctx.folios.some((f) => f.folio === groupBill.folios[0] && f.not_open_yet) && (
                           <>
                             {" "}
                             <a href={folioLink(groupBill.folios[0])} target="_blank" rel="noreferrer"
@@ -1304,7 +1309,7 @@ export default function CheckOutDialog(props: {
                       <ul className="mb-3 space-y-1 text-sm text-zinc-700">
                         {ctx.collect.map((c) => (
                           <li key={c.folio} className="flex justify-between gap-2">
-                            <span>{t("{type} folio", { type: t(c.folio_type) })} · {c.folio}</span>
+                            <span>{t("{type} folio", { type: t(c.folio_type) })}{c.not_open_yet ? "" : ` · ${c.folio}`}</span>
                             <span className="font-medium tabular-nums">{fmt(c.amount)}</span>
                           </li>
                         ))}

@@ -53,6 +53,7 @@ import { cur, fmtAmount } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { overstays } from "../lib/needsYou"
 import { roomLabel } from "../lib/roomLabel"
+import { stayNights } from "../lib/stayNights"
 import { roomsReady } from "../lib/roomsReady"
 import { arrivalTime } from "../lib/timeChoices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
@@ -291,7 +292,7 @@ function ReservationList(props: {
               <span className="mt-0.5 block text-xs text-zinc-500">
                 {[
                   row.room ? roomLabel(row.room, props.rooms, t) : t("Unassigned"),
-                  tn(row.nights, "{n} night", "{n} nights"),
+                  stayNights(row.nights, t, tn),
                   row.status === "Confirmed" && row.late_arrival ? t("Late") : "",
                   row.status === "Confirmed" && row.eta ? arrivalTime(row.eta, uiDateLocale(undefined)) : "",
                 ].filter(Boolean).join(" · ")}
@@ -533,7 +534,7 @@ function InHouseTable({
                   )}
                 </td>
                 <td className="py-2.5 text-zinc-500">
-                  {tn(row.nights, "{n} night", "{n} nights")} ·{" "}
+                  {stayNights(row.nights, t, tn)} ·{" "}
                   {tn(row.adults, "{n} adult", "{n} adults")}
                 </td>
                 <td className="py-2.5 pe-1 text-end">

@@ -2509,6 +2509,18 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 MAX_SPLIT_LINES = 20
 
 
+def _open_bill(reservation: str, folio_type: str | None) -> str:
+	"""The stay's company bill or its group's bill, opened if it is not yet."""
+	from kamra.folio import open_company_folio, open_group_folio
+	res = frappe.get_doc("Reservation", reservation)
+	assert_property_access(res.property)
+	if folio_type == "Group" and res.get("group_booking"):
+		return open_group_folio(res.group_booking)
+	if folio_type == "Company":
+		return open_company_folio(res)
+	frappe.throw(_("Say which bill takes the payment."))
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Folio", "bill")
 def add_folio_payments(payments, pin: str | None = None):
@@ -2516,7 +2528,10 @@ def add_folio_payments(payments, pin: str | None = None):
 	part by cash, part by card, part by UPI.
 
 	`payments` is a list of {folio, mode, amount, reference?, kind?,
-	idempotency_key?, card_network?, card_last4?, overseas_card?}. Each row is posted exactly as add_folio_payment
+	idempotency_key?, card_network?, card_last4?, overseas_card?}. A bill
+	that is not open yet (`not_open_yet` in checkout_context) has no folio
+	to name: give {reservation, folio_type: "Company" or "Group"} instead
+	and it is opened first. Each row is posted exactly as add_folio_payment
 	posts it (till, ledger, activity log), and all rows share one
 	transaction, so if any row is refused none is kept and the folio is
 	never left half-paid. Returns the folios touched and how many rows
@@ -2528,7 +2543,8 @@ def add_folio_payments(payments, pin: str | None = None):
 	if len(payments) > MAX_SPLIT_LINES:
 		frappe.throw(f"At most {MAX_SPLIT_LINES} payments at a time.")
 	for i, row in enumerate(payments, 1):
-		if not isinstance(row, dict) or not row.get("folio") or not row.get("mode"):
+		if (not isinstance(row, dict) or not row.get("mode")
+		        or not (row.get("folio") or row.get("reservation"))):
 			frappe.throw(f"Payment {i}: a folio and a mode are needed.")
 		if float(row.get("amount") or 0) <= 0:
 			frappe.throw(f"Payment {i}: the amount must be positive.")
@@ -2538,8 +2554,9 @@ def add_folio_payments(payments, pin: str | None = None):
 	frappe.db.savepoint("split_payment")
 	try:
 		for row in payments:
+			folio = row.get("folio") or _open_bill(row["reservation"], row.get("folio_type"))
 			add_folio_payment(
-				row["folio"], row["mode"], float(row["amount"]),
+				folio, row["mode"], float(row["amount"]),
 				reference=(row.get("reference") or "").strip() or None,
 				pin=pin, kind=row.get("kind") or "Payment",
 				currency=row.get("currency"),
@@ -2548,8 +2565,8 @@ def add_folio_payments(payments, pin: str | None = None):
 				card_last4=row.get("card_last4"),
 				overseas_card=cint(row.get("overseas_card")),
 			)
-			if row["folio"] not in folios:
-				folios.append(row["folio"])
+			if folio not in folios:
+				folios.append(folio)
 	except Exception:
 		frappe.db.rollback(save_point="split_payment")
 		raise
@@ -7754,7 +7771,13 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 		        "travel_agent", "group_booking", "hold_expires_on"],
 	)
 	# a stay that left on the first day is gone from the chart; a day-use stay
-	# on that day checks out the same day and is still on it
+	# on that day checks out the same day and is still on it. The ones that left
+	# are kept for the changeover scan: on a chart that opens on today, they are
+	# the guests today's arrivals are waiting for.
+	leaving_first_day: dict[str, list] = {}
+	for b in bookings:
+		if not b.is_day_use and getdate(b.check_out_date) <= start:
+			leaving_first_day.setdefault(b.room, []).append(b)
 	bookings = [b for b in bookings
 	            if b.is_day_use or getdate(b.check_out_date) > start]
 	# VIP flag rides in from the guest profile (one lookup per distinct guest)
@@ -7788,7 +7811,8 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 	# guest lands before (or within the hk buffer of) the outgoing one
 	conflicts = []
 	for r in rooms:
-		by_date_out = {str(b.check_out_date): b for b in r["bookings"]
+		by_date_out = {str(b.check_out_date): b
+		               for b in r["bookings"] + leaving_first_day.get(r.name, [])
 		               if b.planned_check_out_time}
 		for b in r["bookings"]:
 			out = by_date_out.get(str(b.check_in_date))
