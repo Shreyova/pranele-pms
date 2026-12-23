@@ -174,6 +174,8 @@ export interface FieldSpec {
   required?: boolean
   /** its own row, at half the form's width (the levy fields stack one under another) */
   ownRow?: boolean
+  /** with the screen's `formGroups`: the id of the card this field sits in (the first card when blank) */
+  group?: string
   /** what a NEW row starts with, when the doctype's own default is not empty/off */
   defaultValue?: unknown
   hint?: string // for image: recommended size/format
@@ -224,6 +226,17 @@ export interface ScreenConfig {
   }[]
   words?: ListWords
   form: FieldSpec[]
+  /** Draw the form as cards, one per group, in this order. Only the look: the
+   *  fields, their order and their rules come from `form`. */
+  formGroups?: {
+    id: string
+    name: string
+    icon: ComponentType<{ className?: string }>
+    /** the icon tile's colours, in full so Tailwind sees every class */
+    tone: string
+    /** the faint band behind the card's name */
+    band: string
+  }[]
   propertyScoped?: boolean
   /** Stamp the current property on a new record without filtering the
    *  list by it (companies and travel agents: site-wide for a chain, one
@@ -1552,8 +1565,15 @@ export function ResourceScreen({
             </Suspense>
           ) : (
             <div className="space-y-4">
+              {(config.formGroups ?? [null]).map((group) => {
+              const specs = config.form.filter((spec) =>
+                (!group || (spec.group ?? config.formGroups![0].id) === group.id) &&
+                (spec.dependsOn ? spec.dependsOn(draft) : true))
+              // a card with every field hidden by dependsOn is left out
+              if (group && !specs.length) return null
+              const fields = (
               <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-                {config.form.filter(spec => spec.dependsOn ? spec.dependsOn(draft) : true).map((spec) => {
+                {specs.map((spec) => {
                   const node = spec.type === "choice_groups" ? (
                     // a row of ticks, not one input: no <label> around it, or a click on any pill would hit the first
                     <div className="block sm:col-span-2">
@@ -1634,6 +1654,21 @@ export function ResourceScreen({
                   )
                 })}
               </div>
+              )
+              return group ? (
+                <section key={group.id} className="overflow-hidden rounded-xl border border-zinc-200">
+                  <header className={"flex items-center gap-2.5 border-b border-zinc-200 px-4 py-2.5 " + group.band}>
+                    <span className={"grid size-7 shrink-0 place-items-center rounded-lg " + group.tone}>
+                      <group.icon className="size-4" />
+                    </span>
+                    <h3 className="text-sm font-semibold text-zinc-800">{t(group.name)}</h3>
+                  </header>
+                  <div className="p-4">{fields}</div>
+                </section>
+              ) : (
+                <Fragment key="fields">{fields}</Fragment>
+              )
+              })}
               {editing !== "new" && config.extra && (
                 <Suspense fallback={null}>
                   <config.extra row={editing} reload={load} />
