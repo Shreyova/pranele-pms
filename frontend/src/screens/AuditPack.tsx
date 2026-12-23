@@ -794,7 +794,7 @@ export function AuditPackView({ audit, embedded = false }: { audit: string; embe
           ))}
         </ul>
         <div className="mt-2 border-t border-zinc-100 p-2">
-          <Button className="w-full" onClick={() => print(true)}>
+          <Button className={embedded ? "2xl:w-full" : "w-full"} onClick={() => print(true)}>
             <Printer className="size-4" aria-hidden />
             {t("Print all")}
           </Button>

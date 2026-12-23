@@ -2080,7 +2080,8 @@ def eod_overview():
 			as_dict=True)
 		last = frappe.db.get_value(
 			"Night Audit Run", {"property": p.name, "status": ("!=", "Draft")},
-			["name", "business_date", "status", "report_pack", "run_trigger"],
+			["name", "business_date", "status", "report_pack", "run_trigger",
+			 "room_charges_posted", "amount_posted", "exceptions", "creation"],
 			as_dict=True, order_by="business_date desc")
 		stuck = stuck_business_date(p.name)
 		held = _last_hold(p.name)
@@ -2101,6 +2102,10 @@ def eod_overview():
 			             "business_date": _iso(last.business_date),
 			             "status": last.status,
 			             "run_trigger": last.run_trigger,
+			             "room_charges_posted": cint(last.room_charges_posted),
+			             "amount_posted": flt(last.amount_posted),
+			             "exceptions": cint(last.exceptions),
+			             "creation": _iso(last.creation),
 			             "has_pack": bool(last.report_pack)} if last else None,
 		})
 	return out

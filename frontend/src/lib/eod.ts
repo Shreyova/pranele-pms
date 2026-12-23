@@ -139,6 +139,10 @@ export interface OverviewRow {
     business_date: string
     status: string
     run_trigger?: string
+    room_charges_posted: number
+    amount_posted: number
+    exceptions: number
+    creation: string
     has_pack?: boolean
   } | null
 }
