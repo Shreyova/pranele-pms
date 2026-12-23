@@ -182,6 +182,10 @@ jobs:
         run: npm run settings-cards:check
         working-directory: frontend
 
+      - name: Events (what is waiting, the window, the diary's bars)
+        run: npm run events:check
+        working-directory: frontend
+
       - name: Reports page (roles, modules, kinds of property)
         run: npm run reports-hub:check
         working-directory: frontend

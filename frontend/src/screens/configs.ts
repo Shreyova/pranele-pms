@@ -587,8 +587,6 @@ export const venueBookingsConfig: ScreenConfig = {
   dateFilter: { field: "event_date", label: "Event date" },
   title: "All Functions",
   recordName: "Function",
-  description:
-    "Every function, one row each: enquiry → tentative → confirmed → completed. Open one to work on it properly.",
   searchFields: ["customer_name", "venue", "event_name"],
   filters: [
     { field: "status", label: "Status", options: FUNCTION_STATUSES },

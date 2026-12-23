@@ -34,8 +34,9 @@ work on functions; Finance and Housekeeping can read them.
 - **Month Availability** shows every hall by session (morning, afternoon,
   evening) for a month. Click an open slot to start an enquiry on it. The
   bar at the top counts the weekend evenings still open.
-- **Function Diary** shows each hall for a fortnight. Click a day to check
-  it, or a function to open it. **Check a date** looks up one date.
+- **Function Diary** shows each hall for a fortnight, with one bar for each
+  function. Click a bar to open the function, or the **+** on an open day to
+  start an enquiry on it. **Check a date** looks up one date.
 
 ![Month Availability: four halls by morning, afternoon and evening for October, with a tentative booking on two evenings](/img/banquets/month.png)
 
@@ -49,18 +50,19 @@ overlap.
 ## Take an enquiry
 
 1. On **Banquets**, click **New enquiry**.
-2. Enter the **Customer name**, **Phone** and **Email**. Pick a
-   **Company** for corporate business; it decides which folio the bill
-   goes to.
-3. Pick the **Event type**, **Date** (and **Ends** for a multi-day
-   function), **Expected pax** and **Session**. A session (**Evening**
-   and so on) sets the hours and is saved on the function. Choose
-   **Custom Hours** to give your own **From** and **To**.
-4. Pick where the guest **Came from**.
-5. Under **Which hall**, pick a hall. Halls that are taken can't be
+2. Enter the **Customer**, **Phone** and **Email**. Pick a **Corporate
+   Account** for corporate business; it decides which folio the bill goes
+   to.
+3. Under **Hall**, pick a hall. Halls that are taken on the date can't be
    picked; Kamra warns when a hall is smaller than the pax count.
+4. Pick the **Date** (and **End date** for a multi-day function),
+   **Session**, **Event type** and **Expected pax**. A session
+   (**Evening** and so on) sets the hours and is saved on the function.
+   Choose **Custom Hours** to give your own **From** and **To**.
+5. Pick the **Sales owner** and where the guest **Came from**.
 6. Write **What they asked for** in the guest's words.
-7. Click **Open the enquiry**.
+7. Click **Open the enquiry**. It goes to the top of the list on
+   **Banquets**.
 
 To start from a saved event template, pick it in **Start from a
 template** at the top first. It fills the event type, session, pax and
@@ -332,8 +334,9 @@ on the folio instead.
 On the Banquets home, open **Month by month**. Each month shows the value
 of confirmed functions and of those still in play, dated by the event,
 with the totals by status. It covers the next six months from the 1st;
-set **From** and **To** to look at any other period. **Still in play**
-also shows the weighted value: enquiries at 20%, tentative holds at 50%
+set **From** and **To** to look at any other period, which also sets the
+list of functions. **Enquiries and tentative holds** also shows the
+weighted value: enquiries at 20%, tentative holds at 50%
 and confirmed functions in full.
 
 ## Keep equipment from being double-booked
@@ -342,7 +345,7 @@ In **Menus & services**, set **Units owned** on a service the hotel
 counts (projectors, LED walls, podiums). A confirmed function can then
 not take more of it than the hotel owns while other confirmed functions
 run at the same time - confirming says what is short. On the Banquets
-home, the **Equipment** tab shows each counted item day by day:
+home, the **Equipment calendar** tab shows each counted item day by day:
 confirmed units plus tentative holds, amber when the holds would need
 more than you own. An hourly line counts as one unit.
 
