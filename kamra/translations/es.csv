@@ -726,7 +726,7 @@ late checkout,check-out tardío
 "The guest checked in online. Review what they sent, then confirm.",El huésped hizo el check-in en línea. Revise lo que envió y luego confirme.
 Ask for the guest's name and a government ID.,Pida el nombre del huésped y un documento oficial.
 No fixed deposit %: take an advance amount the guest agrees.,Sin % de anticipo fijo: cobre un importe de anticipo que el huésped acepte.
-"Review {0} open folio(s). Total charges {1}, paid {2}.","Revise {0} folio(s) abierto(s). Cargos totales {1}, pagado {2}."
+"Review {0} open bill(s). Total charges {1}, paid {2}.","Revise {0} folio(s) abierto(s). Cargos totales {1}, pagado {2}."
 No restaurant or minibar charges on this stay.,No hay cargos de restaurante ni de minibar en esta estancia.
 IDs are on file. Check them against the guest at the desk.,Los documentos están guardados. Contrólelos con el huésped en recepción.
 Confirm guest name and arrival before cancelling.,Confirme el nombre del huésped y la llegada antes de cancelar.
@@ -738,7 +738,7 @@ Cancelling {0} · arrival {1}.,Cancelando {0} · llegada {1}.
 Confirm tonight's rate and meal plan before collecting.,Confirme la tarifa de esta noche y el régimen de comidas antes de cobrar.
 Standard {0} · agreed {1} for {2}.,Estándar {0} · acordado {1} para {2}.
 Confirm {0} in restaurant / minibar charges with the guest.,Confirme con el huésped {0} en cargos de restaurante / minibar.
-No discount or voucher lines on the folio.,No hay líneas de descuento ni de vale en el folio.
+No discount or voucher lines on the bill.,No hay líneas de descuento ni de vale en el folio.
 ID still needed for: {0}.,Falta el documento de: {0}.
 {0}. Still to pay: {1}.,{0}. Falta pagar: {1}.
 "Pick a clean, empty room of the booked type.",Elija una habitación limpia y vacía del tipo reservado.

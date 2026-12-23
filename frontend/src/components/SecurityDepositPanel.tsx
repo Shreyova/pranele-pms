@@ -216,7 +216,7 @@ export default function SecurityDepositPanel(props: {
             ? t("Waived: {reason}", { reason: d.reason })
             : away.length
               ? away.map((h) => t("{amt} of it is held on bill {folio}.", { amt: fmt(h.amount), folio: h.folio })).join(" ")
-              : t("Held on the guest folio as a liability - not revenue.")}
+              : t("Held on the guest bill as a liability - not revenue.")}
       </p>
 
       {d.history.length > 0 && (
@@ -323,12 +323,12 @@ export default function SecurityDepositPanel(props: {
           </label>
           {mode === "withhold" && (
             <p className="text-xs text-zinc-500">
-              {t("Posts a damage charge to the folio; the held deposit pays it.")}
+              {t("Posts a damage charge to the bill; the held deposit pays it.")}
             </p>
           )}
           {mode === "refund" && d.folio_credit < d.held && (
             <p className="text-xs text-amber-700">
-              {t("The folio only has {amt} in credit - settle the bill first, or let the deposit cover it.", {
+              {t("The bill only has {amt} in credit - settle it first, or let the deposit cover it.", {
                 amt: fmt(d.folio_credit),
               })}
             </p>

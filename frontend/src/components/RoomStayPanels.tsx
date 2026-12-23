@@ -331,11 +331,11 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
         </Note>
       )}
 
-      <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Folios")}</h3>
+      <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Bills")}</h3>
       {folios === null ? (
         <p className="text-sm text-zinc-400">{t("Loading…")}</p>
       ) : folios.length === 0 ? (
-        <p className="text-sm text-zinc-400">{t("No folio yet.")}</p>
+        <p className="text-sm text-zinc-400">{t("No bill yet.")}</p>
       ) : (
         <ul className="space-y-2">
           {folios.map((f) => (
@@ -345,7 +345,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
             >
               <span className="min-w-0">
                 <span className="block font-medium text-zinc-800">
-                  {t("{type} folio", { type: t(f.folio_type) })}
+                  {t("{type} bill", { type: t(f.folio_type) })}
                   {f.company && ` · ${f.company}`}
                   {f.status === "Closed" && ` · ${t("Closed")}`}
                 </span>
@@ -369,7 +369,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
                   to={`/billing/${encodeURIComponent(f.name)}`}
                   className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-brand-700 hover:bg-brand-50"
                 >
-                  {t("Open full folio")}
+                  {t("Open full bill")}
                 </Link>
               </span>
             </li>
@@ -471,7 +471,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           {t("Add {levy}", { levy: loc.levy_choice })}
         </label>)}
         <p className="text-xs text-zinc-400">
-          {t("The hotel's billing rules pick the folio, and food and drink take the hotel's food tax rate.")}
+          {t("The hotel's billing rules pick the bill, and food and drink take the hotel's food tax rate.")}
         </p>
         <Button
           className="min-h-11 px-4"
@@ -500,7 +500,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {(folios?.length ?? 0) > 1 && (
             <label className="block text-sm text-zinc-600 sm:col-span-2">
-              {t("Folio")}
+              {t("Bill")}
               <select
                 value={pay.folio}
                 onChange={(e) => setPay({ ...pay, folio: e.target.value })}
@@ -508,7 +508,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
               >
                 {(folios ?? []).map((f) => (
                   <option key={f.name} value={f.name}>
-                    {t("{type} folio", { type: t(f.folio_type) })}{f.company ? ` · ${f.company}` : ""} · {fmtMoney(f.balance)}
+                    {t("{type} bill", { type: t(f.folio_type) })}{f.company ? ` · ${f.company}` : ""} · {fmtMoney(f.balance)}
                   </option>
                 ))}
               </select>

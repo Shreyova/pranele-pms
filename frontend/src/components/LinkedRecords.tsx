@@ -82,10 +82,10 @@ export default function LinkedRecords({
           key={f.name}
           className={chipCls}
           onClick={() => navigate(`/billing/${encodeURIComponent(f.name)}`)}
-          title={(f.invoice_number ? translate("Invoice {v0}", { v0: String(f.invoice_number) }) : translate("Open folio"))}
+          title={(f.invoice_number ? translate("Invoice {v0}", { v0: String(f.invoice_number) }) : translate("action|Open bill"))}
         >
           <Receipt className="size-3.5" aria-hidden />
-          {translate(f.folio_type)}{translate(" folio")}<span
+          {translate(f.folio_type)}{translate(" bill")}<span
             className={
               f.balance > 0 ? "text-amber-600" : "text-zinc-400"
             }

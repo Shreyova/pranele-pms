@@ -60,7 +60,7 @@ const SECTIONS: { title: string; items: ReportLink[] }[] = [
         perm: ["Property", "view_flash"], roles: FIGURE_ROLES },
       { to: "/reports/flash", label: "Manager flash", blurb: "Occupancy, ADR, RevPAR, revenue and collections for a day, with the month to date.", icon: ChartLine, app: "finance",
         perm: ["Property", "view_flash"], roles: FIGURE_ROLES },
-      { to: "/end-of-day", label: "Night audit history", blurb: "Each closed business date and its audit pack.", icon: MoonStar, app: "finance" },
+      { to: "/end-of-day", label: "Daily close history", blurb: "Each closed business date and its audit pack.", icon: MoonStar, app: "finance" },
       { to: "/cashier/shift-report", label: "Shift report", blurb: "What each till took, by payment mode.", icon: ScrollText, app: "finance" },
     ],
   },
@@ -77,7 +77,7 @@ const SECTIONS: { title: string; items: ReportLink[] }[] = [
     title: "Finance",
     items: [
       { to: "/ledgers", label: "Ledgers", blurb: "Guest, city ledger, deposit and AR aging.", icon: BookOpen, app: "finance" },
-      { to: "/folio-history", label: "Folio history", blurb: "Closed bills and invoices.", icon: History, app: "finance" },
+      { to: "/folio-history", label: "Past bills", blurb: "Closed bills and invoices.", icon: History, app: "finance" },
       { to: "/voids-allowances", label: "Voids and allowances", blurb: "Every void and allowance, with who and why.", icon: FileX2, app: "finance",
         perm: ["Folio", "audit_voids"], roles: MONEY_ROLES },
       { to: "/accounting-export", label: "Accounting export", blurb: "Books for your accounting software.", icon: FileSpreadsheet, app: "finance",

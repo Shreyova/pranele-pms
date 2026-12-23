@@ -182,7 +182,7 @@ export default function DepositPanel(props: {
         </div>
       </dl>
       <p className="mt-2 text-xs text-zinc-400">
-        {t("Carried to the guest folio - at check-in it counts against the bill.")}
+        {t("Carried to the guest's bill at check-in.")}
       </p>
 
       {deposit.link_url && !link && (

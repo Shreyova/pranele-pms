@@ -247,7 +247,7 @@ export default function CashierTill() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-600 hover:bg-zinc-50"
           >
             <History className="size-3.5" aria-hidden />
-            {t("Folios")}
+            {t("Bills")}
           </Link>
           <Link
             to="/ledgers"

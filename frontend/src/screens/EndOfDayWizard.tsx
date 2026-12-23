@@ -838,7 +838,7 @@ export default function EndOfDayWizard() {
         <div>
           <Link to="/end-of-day" className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-800">
             <ArrowLeft className="size-3.5" aria-hidden />
-            {t("Night Audit")}
+            {t("Daily close")}
           </Link>
           <h1 className="text-xl font-semibold text-zinc-900">
             {state.ran

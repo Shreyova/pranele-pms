@@ -176,7 +176,7 @@ function StayCard({ reservation }: { reservation: string }) {
             onClick={() => navigate(`/billing/${encodeURIComponent(stay.folio_name!)}`)}
           >
             <Receipt className="size-3.5" aria-hidden />
-            {t("Open folio")}
+            {t("action|Open bill")}
           </Button>
         )}
         {depositOpen && !waiving && (
