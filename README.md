@@ -82,6 +82,6 @@ We are grateful to the Kamra PMS and Frappe communities for their open work. Pra
 
 ## About
 
-Pranele is built by [Shreyova](https://shreyova.com), from Western Ghats, Karnataka. We build open, fair technology for small-town India.
+Pranele is built by [Shreyova](https://shreyova.com), from the Western Ghats, Karnataka. We build open, fair technology for small-town India.
 
 *Atithi devo bhava: the guest is god.*
