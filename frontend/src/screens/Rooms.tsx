@@ -10,6 +10,10 @@ import type { ShellContext } from "../AppShell"
 import { getRoomsBoard, type BoardRoom, type HkStatus, type RoomPermissions, type RoomsBoard } from "../lib/rooms"
 import { serverError } from "../lib/resource"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
+import { numberLabel } from "../lib/roomLabel"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import NoRooms from "../components/NoRooms"
 import { cn } from "../lib/utils"
 import { Button } from "../components/ui/button"
 import RoomDrawer from "../components/RoomDrawer"
@@ -158,6 +162,7 @@ export default function Rooms() {
     try {
       await setHousekeepingStatus(r.name, status)
       setError(null)
+      pushDone(t("{room} is now {status}", { room: numberLabel(r.room_number, t), status: t(status) }))
       load()
     } catch (e) {
       setError(serverError(e))
@@ -197,6 +202,12 @@ export default function Rooms() {
         (r.stay?.guest_name ?? "").toLowerCase().includes(q.trim().toLowerCase()) ||
         (r.arrival?.guest_name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
   )
+  const clearFilters = () => {
+    setQ("")
+    setFloor("all")
+    setType("all")
+    setStatus("all")
+  }
   const count = (f: StatusFilter) => rooms.filter((r) => matches(r, f, inspect)).length
   const chips: { id: StatusFilter; label: string }[] = [
     { id: "all", label: t("All rooms") },
@@ -274,11 +285,7 @@ export default function Rooms() {
         </Button>
       </div>
 
-      {error && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
-          {translate(error)}
-        </div>
-      )}
+      {error && <LoadFailedBanner error={error} onRetry={load} />}
 
       {view === "insights" ? (
         <RoomInsights onOpenRoom={(r) => setParam("room", r)} />
@@ -304,10 +311,22 @@ export default function Rooms() {
           </div>
 
           {!board ? (
-            !error && <p className="text-sm text-zinc-400">{t("Loading…")}</p>
+            !error && (
+              <div aria-busy="true" aria-label={t("Loading…")}
+                className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3 max-sm:grid-cols-2 max-sm:gap-2">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <div key={i} className="h-32 animate-pulse rounded-xl bg-zinc-100" />
+                ))}
+              </div>
+            )
+          ) : rooms.length === 0 ? (
+            <NoRooms />
           ) : shown.length === 0 ? (
             <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500">
-              {t("No room matches these filters.")}
+              {t("No room matches these filters.")}{" "}
+              <button type="button" onClick={clearFilters} className="font-medium text-brand-700 hover:underline">
+                {t("Clear filters")}
+              </button>
             </p>
           ) : (
             <div className="space-y-5">
