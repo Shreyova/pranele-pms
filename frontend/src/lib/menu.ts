@@ -74,11 +74,27 @@ const RENTAL_SETTINGS: Record<string, string> = {
   "/settings/housekeeping": "Turnovers",
 }
 
+/** A rental has no Revenue module: its channel manager is a connection like
+ *  the others in Settings. Someone with no Settings keeps it where it was. */
+function withRentalConnections(apps: AppDef[]): AppDef[] {
+  const page = apps.flatMap((a) => a.items).find((i) => i.to === "/channel-manager")
+  if (!page || !apps.some((a) => a.id === SETTINGS_APP)) return apps
+  return apps.flatMap((a) => {
+    if (a.id !== SETTINGS_APP) {
+      const items = a.items.filter((i) => i !== page)
+      return items.length ? [{ ...a, items }] : []
+    }
+    const at = a.items.findIndex((i) => i.card === "connections")
+    const moved: AppNavItem = { ...page, app: page.app ?? "revenue", card: "connections", group: "Integrations" }
+    return [{ ...a, items: at < 0 ? [...a.items, moved] : [...a.items.slice(0, at), moved, ...a.items.slice(at)] }]
+  })
+}
+
 /** The modules this person can reach (visibleApps), arranged for the
  *  property. Pages it does not list are kept, marked `tucked`, so opening
  *  one from search still finds its module and breadcrumb. */
 export function menuApps(apps: AppDef[], mode: PropertyMode): AppDef[] {
-  const laid = oneDailyClose(mode === "rental" ? withRentalCalendar(apps) : apps, mode)
+  const laid = oneDailyClose(mode === "rental" ? withRentalConnections(withRentalCalendar(apps)) : apps, mode)
   return laid.map((a) => ({
     ...a,
     items: a.items.map((i) => {

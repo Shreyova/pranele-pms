@@ -128,7 +128,7 @@ await page.keyboard.press("Escape")
 
 // --- Channel Manager (channel-manager.md) ---------------------------------------
 await open(page, "/channel-manager", 2500)
-await page.getByRole("button", { name: "New", exact: true }).click()
+await page.getByRole("button", { name: "Add Connection" }).click()
 await dlg.locator("select").first().waitFor()
 await page.waitForTimeout(1000)
 await fields.nth(0).selectOption("Channex")

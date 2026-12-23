@@ -82,7 +82,10 @@ assert.deepEqual(page(rental.cards, "rooms").pages.map((p) => p.label), ["Units"
 assert.deepEqual(page(rental.cards, "modules").pages.map((p) => p.label), ["Modules"])
 for (const mode of ["hotel", "resort"])
   assert.deepEqual(inMode(mode).cards.flatMap((c) => c.pages.map((p) => p.label)), admin.flatMap((c) => c.pages.map((p) => p.label)))
-assert.deepEqual(rental.items.map((i) => i.to), inMode("resort").items.map((i) => i.to))
+// its channel manager is one of the Connections, as it has no Revenue module
+assert.ok(page(rental.cards, "connections").pages.some((p) => p.label === "Channel Manager"))
+assert.ok(!inMode("resort").items.some((i) => i.to === "/channel-manager"))
+assert.deepEqual(rental.items.map((i) => i.to).filter((to) => to !== "/channel-manager"), inMode("resort").items.map((i) => i.to))
 
 // 4. the words
 const catalog = read("src/i18n/catalog.csv")

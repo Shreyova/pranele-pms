@@ -27,7 +27,7 @@ export type ImportPreview = {
 
 type FullSync = { queued?: boolean; needs_confirm?: boolean; last_full_sync?: string }
 
-const heading = "text-xs font-semibold uppercase tracking-wider text-zinc-500"
+const heading = "text-sm font-semibold text-zinc-800"
 
 /** The connection panel: what the ARI outbox holds, the mapping import
  *  (preview first, then apply) and the full sync, which asks before a
