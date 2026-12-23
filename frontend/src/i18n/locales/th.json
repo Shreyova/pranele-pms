@@ -2910,6 +2910,8 @@
   "Lawn": "สนามหญ้า",
   "Layouts it takes": "รูปแบบการจัดที่รองรับ",
   "Leave POS": "ออกจาก POS",
+  "Send KOT": "ส่ง KOT",
+  "Running bill": "บิลที่เปิดอยู่",
   "Leave blank for the provider default": "เว้นว่างเพื่อใช้ค่าเริ่มต้นของผู้ให้บริการ",
   "Leave blank to never release. At this time, today's arrivals with no advance, payment or deposit on the folio, and that are not an OTA or company booking, are cancelled with no fee and the room goes back on sale. Late arrivals and bookings made after this time are kept.": "เว้นว่างหากไม่ต้องการปล่อยห้อง ณ เวลานี้ แขกเข้าวันนี้ที่ไม่มีเงินล่วงหน้า การชำระเงิน หรือเงินมัดจำในโฟลิโอ และไม่ใช่การจองจาก OTA หรือบริษัท จะถูกยกเลิกโดยไม่มีค่าธรรมเนียม และห้องจะกลับมาเปิดขาย แขกที่มาถึงช้าและการจองที่ทำหลังเวลานี้จะยังคงไว้",
   "Leave blank to number it for you": "เว้นว่างไว้เพื่อให้ระบบออกเลขให้",

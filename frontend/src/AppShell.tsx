@@ -949,12 +949,21 @@ export default function AppShell() {
     : undefined
 
   // L1, the rail: tiles with labels, or tiles only (remembered)
-  const [railCollapsed, setRailCollapsed] = useRemembered("kamra:rail", "collapsed")
+  // The till needs the width: there both menus start folded, and opening one
+  // does not change what is remembered for the other pages.
+  const onTill = location.pathname === "/pos"
+  const [tillRail, setTillRail] = useState(true)
+  const [tillMenu, setTillMenu] = useState(true)
+  const [savedRail, setSavedRail] = useRemembered("kamra:rail", "collapsed")
+  const railCollapsed = onTill ? tillRail : savedRail
+  const setRailCollapsed = onTill ? setTillRail : setSavedRail
   const toggleRail = () => setRailCollapsed((c) => !c)
   // L2, the module's sub-menu: shown, or hidden for more room (remembered).
   // "[" toggles it, as in the wireframe; a click on the active module, or
   // the button in the top bar, brings it back.
-  const [menuCollapsed, setMenuCollapsed] = useRemembered("kamra:submenu", "collapsed")
+  const [savedMenu, setSavedMenu] = useRemembered("kamra:submenu", "collapsed")
+  const menuCollapsed = onTill ? tillMenu : savedMenu
+  const setMenuCollapsed = onTill ? setTillMenu : setSavedMenu
   // the panel on the right stays closed until there is something to show:
   // the booking picked on the page (Details, until you leave that list) or
   // the Kamra Agent (remembered). Both at once are two tabs. "]" closes it

@@ -48,7 +48,7 @@ export default function NotificationHost() {
 
   if (alerts.length === 0) return null
   return (
-    <div className="pointer-events-none fixed bottom-4 end-4 z-[60] flex [body:has([role=dialog])_&]:bottom-20 w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
+    <div className="pointer-events-none fixed bottom-4 end-4 z-[60] flex [body:has([role=dialog])_&]:bottom-20 max-md:[body:has([data-till])_&]:bottom-20 md:[body:has([data-till])_&]:end-[28rem] w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
       {alerts.map((a) => (
         <div key={a.id} role="status"
           className={cn(

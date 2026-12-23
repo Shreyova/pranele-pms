@@ -3948,6 +3948,8 @@ Leave blank to skip,Leave blank to skip,اتركه فارغاً للتخطي,Dej
 Leave empty for now.,Leave empty for now.,اتركه فارغًا للوقت الحالي.,Déjelo vacío para usar ahora.,Deixe em branco para usar agora.,留空表示现在。,screens/Inventory.tsx,,translated
 Leave off to share access yourself.,Leave off to share access yourself.,اتركه معطلا لمشاركة الوصول بنفسك.,Deje esta opción desactivada si desea compartir el acceso personalmente.,Deixe para compartilhar o acesso você mesmo.,关闭则自行分享访问权限。,screens/settings/AccessPages.tsx,,translated
 Leave POS,Leave POS,مغادرة POS,Salir del punto de venta,Sair do PDV,退出餐饮收银,screens/POS.tsx,,translated
+Send KOT,Send KOT,إرسال KOT,Enviar KOT,Enviar KOT,发送 KOT,,,translated
+Running bill,Running bill,فاتورة مفتوحة,Cuenta abierta,Conta aberta,进行中的账单,,,translated
 Leave without saving your changes?,Leave without saving your changes?,المغادرة دون حفظ التغييرات؟,¿Salir sin guardar los cambios?,Sair sem salvar suas alterações?,不保存更改就离开？,screens/settings/SettingsHub.tsx,,translated
 Leaves {when},Leaves {when},يغادر {when},Salida: {when},Folhas {when},{when} 离店,screens/Today.tsx,when,translated
 Leaving early,Leaving early,مغادرة مبكرة,Salida anticipada,Saída antecipada,提前离店,components/CheckOutDialog.tsx,,translated
