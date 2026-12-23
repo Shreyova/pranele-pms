@@ -808,6 +808,9 @@ the drawer, with the session's recent transactions below.
 - **Cash drop**: move cash to the safe or a cash office. Amount, a reason if
   you like, then **Post**.
 
+If the amount is more than the expected cash, Kamra warns you before it posts.
+Press **Change amount** to correct it, or **Post anyway** if it is right.
+
 ## Count the drawer and close the till
 
 1. Under **Count by note and coin**, enter how many of each you have, or
