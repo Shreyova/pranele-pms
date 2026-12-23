@@ -4481,6 +4481,7 @@
   "Opted out on {v0} ({v1})": "于 {v0} 选择拒收（{v1}）",
   "optional": "可选",
   "Optional": "可选",
+  "Still to do: {steps}": "待完成：{steps}",
   "Optional - what they said…": "可选 - 宾客原话…",
   "Optional code": "可选代码",
   "Optional: connect HeyKoala WhatsApp": "可选：连接 HeyKoala WhatsApp",

@@ -27,7 +27,7 @@ import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
 import NationalityList from "./NationalityList"
 import OtaAccountOffer, { type OtaOffer } from "./OtaAccountOffer"
 import { normalizeNationality } from "../lib/nationalities"
-import { ROOM_STEP, settled, willFinish } from "../lib/checkinSheet"
+import { ROOM_STEP, holdsCheckIn, settled } from "../lib/checkinSheet"
 import { stayDates } from "./EnquiryClashWarning"
 import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
@@ -777,7 +777,9 @@ export default function CheckInDialog(props: {
     signed: !!signature || onPaper,
     ticked: { ...ticked, guest_requests: asked },
   }
-  const later = flow && !inHouse ? sections.filter((s) => s.is_blocking && !willFinish(flow, s, draft)) : []
+  const waiting = flow && !inHouse ? sections.filter((s) => holdsCheckIn(flow, s, draft)) : []
+  // what stops a check-in whichever button is pressed
+  const stopped = !hasRoom || (!!earlyTo && !early) || needsSupervisor
 
   function statusOf(s: Step): ReactNode {
     if (!flow) return null
@@ -792,7 +794,7 @@ export default function CheckInDialog(props: {
       case ROOM_STEP:
         return roomNumber ? <b className="font-semibold text-zinc-900">{roomNumber}</b> : null
       case "security_deposit":
-        return flow.deposit.satisfied ? null : <span className="text-amber-700">{t("Not paid")}</span>
+        return flow.deposit.satisfied ? null : t("Optional")
       case "registration_card":
         return flow.grc.signed ? null : t("Not signed")
       case "guest_requests":
@@ -823,19 +825,19 @@ export default function CheckInDialog(props: {
             </>
           }
           error={error}
-          note={
-            later.length
-              ? t("Left for after check-in: {steps}", { steps: later.map(titleOf).join(", ") })
-              : undefined
-          }
           busy={busy || !flow}
           onContinue={() => void (inHouse ? saveAndClose() : confirm())}
-          continueDisabled={!inHouse && (!hasRoom || (!!earlyTo && !early) || needsSupervisor)}
+          onSecondary={waiting.length ? () => void confirm() : undefined}
+          secondaryLabel={t("Check in, finish later")}
+          secondaryDisabled={stopped}
+          continueDisabled={!inHouse && (stopped || waiting.length > 0)}
           disabledReason={!hasRoom
             ? rental ? t("Assign a unit before check-in.") : t("Assign a room before check-in.")
             : needsSupervisor
               ? t("A supervisor approves this check-in first.")
-              : t("Check-in needs the new price first.")}
+              : earlyTo && !early
+                ? t("Check-in needs the new price first.")
+                : t("Still to do: {steps}", { steps: waiting.map(titleOf).join(", ") })}
           continueLabel={
             busy
               ? t("Saving…")
@@ -1348,6 +1350,7 @@ export default function CheckInDialog(props: {
                         reservation={r.name}
                         deposit={flow.deposit.security}
                         canStart
+                        optional
                         onChanged={load}
                       />
                     )}

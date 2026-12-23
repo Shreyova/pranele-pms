@@ -121,9 +121,11 @@ arrival on **Today**, the booking under **Reservations**, a stay on the
 2. Go down the sheet and fill in what is missing. A section with nothing
    left to do is ticked and folded to one line: click its title to open it.
 3. Click **Check in to room 205** (the button names the room). This saves
-   everything on the sheet and checks the guest in. Only the room is
-   needed: anything else still open is named above the button and can be
-   finished later from the booking, with **Finish check-in**.
+   everything on the sheet and checks the guest in. The button stays off
+   while a required step is open, and the line above it says which.
+4. In a hurry? Click **Check in, finish later**. Only the room is needed:
+   the open steps are noted, and you finish them from the booking with
+   **Finish check-in**.
 
 Guest not at the desk yet? **Save for later** keeps what you filled in
 without checking anyone in.
@@ -139,7 +141,7 @@ registration card to print.
 | **Guest and IDs** | Check the name and phone, then the ID for the guest and everyone staying. You get one card per person on the booking (adults plus children): take each person's **Photo**, an **ID picture**, and the ID details, or press **Scan ID** to fill them from a scanner. Every adult needs an ID; a child only where your country's register asks for it. If the guest checked in online you see **Done online**: check what they sent against the person. | Yes |
 | **Who pays** | Pick who pays: the OTA (already paid, or guest pays here), the guest, the company, or the group. You see the stay total, what is paid and what is left. When the OTA already collected the room and the booking has no company, Kamra offers the OTA's company account: pick it, or open it in one click. See [OTA collected the room](#ota-collected-the-room). | Yes |
 | **Room** | Keep the assigned room, or pick a free room of the booked type. Clean rooms come first. **Upgrade or another type** shows the new price before you confirm. Tick **Give room keys** to note how many keys you gave and, if you like, the card numbers. | Always |
-| **Deposit and advance** | Take the security deposit, or waive it with a reason, and any advance still owed. Shown only when your property asks for a deposit or the booking owes an advance. | Yes |
+| **Deposit and advance** | Take the security deposit, or waive it with a reason, and any advance still owed. It is optional: **Check in** works without it, and you can still take it later from the booking. Shown only when your property asks for a deposit or the booking owes an advance. | Never |
 | **Registration card** | Open the card to show or print. The guest signs on the screen, or on the printed card. | Yes in India, optional elsewhere |
 | **Charges to the room** | Allow or block charges to the room. Blocked: the restaurant, laundry and minibar cannot put anything on this room, and the guest pays at the outlet. For an OTA prepaid stay with nothing held for extras, Kamra suggests blocking. | Yes |
 

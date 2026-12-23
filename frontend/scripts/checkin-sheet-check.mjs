@@ -11,7 +11,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { settled, willFinish } = mod
+const { settled, willFinish, holdsCheckIn } = mod
 
 const facts = (o = {}) => ({
   reservation: { status: "Confirmed" },
@@ -48,4 +48,10 @@ assert.equal(willFinish(facts(), step("billing_check"), none), true)
 assert.equal(willFinish(facts(), step("welcome_drink"), none), false)
 assert.equal(willFinish(facts(), step("welcome_drink"), { ...none, ticked: { welcome_drink: true } }), true)
 assert.equal(willFinish(facts(), step("welcome_drink", "done"), none), true)
+// the deposit is optional: an unpaid one never holds Check in
+const must = (key, state) => ({ ...step(key, state), is_blocking: 1 })
+assert.equal(holdsCheckIn(facts(), must("security_deposit"), none), false)
+// a missing ID does, until it is typed in
+assert.equal(holdsCheckIn(facts(), must("guest_ids"), none), true)
+assert.equal(holdsCheckIn(facts(), { ...step("guest_ids"), is_blocking: 0 }, none), false)
 console.log("checkin-sheet: ok")

@@ -5017,6 +5017,7 @@ Opted in on {v0} ({v1}),Opted in on {v0} ({v1}),وافق في {v0} ({v1}),Acept�
 Opted out on {v0} ({v1}),Opted out on {v0} ({v1}),ألغى الاشتراك في {v0} ({v1}),Se dio de baja el {v0} ({v1}),Cancelou em {v0} ({v1}),于 {v0} 选择拒收（{v1}）,screens/GuestJourney.tsx,v0 v1,translated
 optional,optional,اختياري,opcional,opcional,可选,screens/RegistrationCard.tsx,,translated
 Optional,Optional,اختياري,Opcional,Opcional,可选,components/CheckInDialog.tsx; components/ChoiceGroupsField.tsx; screens/pos/ModifierSheet.tsx,,translated
+Still to do: {steps},Still to do: {steps},المتبقي: {steps},Pendiente: {steps},Falta fazer: {steps},待完成：{steps},,steps,translated
 Optional - what they said…,Optional - what they said…,اختياري: ماذا قالوا…,Opcional: qué comunicaron…,Opcional - o que eles disseram… ​​,可选 - 宾客原话…,screens/BanquetFunction.tsx,,translated
 Optional code,Optional code,رمز اختياري,Código opcional,Código opcional,可选代码,components/BookingDialog.tsx,,translated
 "Optional, e.g. box or sack.","Optional, e.g. box or sack.",اختياري، مثل صندوق أو كيس.,"Opcional, p. ej. caja o saco.","Opcional, ex.: caixa ou saco.",可选，例如箱或袋。,,,translated

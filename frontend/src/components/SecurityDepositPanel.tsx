@@ -80,6 +80,8 @@ export default function SecurityDepositPanel(props: {
   deposit: SecurityDepositState
   /** only an in-house or upcoming stay offers to take one when none is set */
   canStart: boolean
+  /** the desk may go on without it: the policy amount is shown, not demanded */
+  optional?: boolean
   onChanged: () => void
 }) {
   const { t } = useT()
@@ -98,6 +100,7 @@ export default function SecurityDepositPanel(props: {
 
   const allowed = (m: Mode) => may(PERMS[m][0], PERMS[m][1], GATES[m])
   const away = (d.held_on ?? []).filter((h) => !h.own)
+  const status = props.optional && d.status === "Required" ? "None" : d.status
   const nothingYet = d.status === "None" && d.history.length === 0
   if (nothingYet && !props.canStart) return null
 
@@ -178,15 +181,15 @@ export default function SecurityDepositPanel(props: {
           <ShieldCheck className="size-4 text-zinc-400" aria-hidden />
           {t("Security deposit")}
         </h3>
-        <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + (TONE[d.status] ?? TONE.None)}>
-          {d.status === "None" ? t("None taken") : t(d.status)}
+        <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + (TONE[status] ?? TONE.None)}>
+          {status === "None" ? t("None taken") : t(status)}
         </span>
       </div>
 
       {!nothingYet && (
         <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-xs text-zinc-400">{t("Required")}</dt>
+            <dt className="text-xs text-zinc-400">{props.optional ? t("Amount") : t("Required")}</dt>
             <dd className="font-semibold tabular-nums text-zinc-900">
               {d.required > 0 ? fmt(d.required) : "-"}
             </dd>

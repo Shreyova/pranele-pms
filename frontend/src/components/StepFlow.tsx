@@ -24,8 +24,10 @@ export function StepFlowFooter(props: {
   onContinue?: () => void
   continueLabel?: string
   continueDisabled?: boolean
-  /** A quiet line above the buttons: what stays open. */
-  note?: string
+  /** A second way on beside Continue, for when Continue has to wait. */
+  onSecondary?: () => void
+  secondaryLabel?: string
+  secondaryDisabled?: boolean
   /** Why Continue is disabled, shown next to it, so a greyed-out button
    *  never leaves the desk guessing. */
   disabledReason?: string
@@ -44,7 +46,6 @@ export function StepFlowFooter(props: {
           {translate(props.disabledReason)}
         </p>
       ) : null}
-      {props.note ? <p className="text-end text-xs text-amber-700">{props.note}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         {props.start}
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
@@ -56,6 +57,11 @@ export function StepFlowFooter(props: {
           {props.onSkip && (
             <Button variant="ghost" className={BIG} disabled={props.busy} onClick={props.onSkip}>
               {t("Skip")}
+            </Button>
+          )}
+          {props.onSecondary && (
+            <Button variant="soft" className={BIG} disabled={props.busy || props.secondaryDisabled} onClick={props.onSecondary}>
+              {props.secondaryLabel}
             </Button>
           )}
           {props.onContinue && (

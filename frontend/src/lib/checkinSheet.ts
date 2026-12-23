@@ -58,3 +58,9 @@ export function willFinish(f: SheetFacts, s: SheetStep, d: SheetDraft): boolean 
       return !!d.ticked[s.step_key]
   }
 }
+
+/** Required and still open: Check in waits for these, and "Check in, finish
+ *  later" does not. The deposit is optional and never holds it. */
+export function holdsCheckIn(f: SheetFacts, s: SheetStep & { is_blocking?: unknown }, d: SheetDraft): boolean {
+  return !!s.is_blocking && s.step_key !== "security_deposit" && !willFinish(f, s, d)
+}
