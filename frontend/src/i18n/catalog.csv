@@ -1424,6 +1424,25 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+No tasks yet,No tasks yet,لا توجد مهام بعد,Aún no hay tareas,Ainda não há tarefas,还没有任务,,,translated
+New task,New task,مهمة جديدة,Nueva tarea,Nova tarefa,新任务,,,translated
+No tasks match,No tasks match,لا توجد مهام مطابقة,Ninguna tarea coincide,Nenhuma tarefa corresponde,没有符合的任务,,,translated
+Nothing matches.,Nothing matches.,لا توجد نتائج مطابقة.,Nada coincide.,Nada corresponde.,没有符合的内容。,,,translated
+Assigned to me,Assigned to me,مُسندة إليّ,Asignadas a mí,Atribuídas a mim,分配给我的,,,translated
+Status updated,Status updated,تم تحديث الحالة,Estado actualizado,Status atualizado,状态已更新,,,translated
+Choose a room,Choose a room,اختر غرفة,Elige una habitación,Escolha um quarto,请选择客房,,,translated
+Choose a unit,Choose a unit,اختر وحدة,Elige una unidad,Escolha uma unidade,请选择房源,,,translated
+Search room,Search room,ابحث عن غرفة,Buscar habitación,Buscar quarto,搜索客房,,,translated
+Search unit,Search unit,ابحث عن وحدة,Buscar unidad,Buscar unidade,搜索房源,,,translated
+Completed on,Completed on,اكتملت في,Completada el,Concluída em,完成时间,,,translated
+Inspection result,Inspection result,نتيجة الفحص,Resultado de la inspección,Resultado da inspeção,检查结果,,,translated
+Page {n} of {m},Page {n} of {m},الصفحة {n} من {m},Página {n} de {m},Página {n} de {m},第 {n} 页，共 {m} 页,,n m,translated
+Assignment,Assignment,الإسناد,Asignación,Atribuição,分配情况,,,translated
+Task saved,Task saved,تم حفظ المهمة,Tarea guardada,Tarefa salva,任务已保存,,,translated
+Why it failed,Why it failed,سبب الرسوب,Motivo del fallo,Motivo da reprovação,未通过原因,,,translated
+Last reject reason,Last reject reason,آخر سبب للرفض,Último motivo de rechazo,Último motivo de recusa,上次拒绝原因,,,translated
+{n} task updated,{n} task updated,تم تحديث {n} مهمة,{n} tarea actualizada,{n} tarefa atualizada,已更新 {n} 个任务,,n,translated
+{n} tasks updated,{n} tasks updated,تم تحديث {n} مهام,{n} tareas actualizadas,{n} tarefas atualizadas,已更新 {n} 个任务,,n,translated
 {room} is blocked,{room} is blocked,تم حجب {room},{room} está bloqueada,{room} está bloqueado,{room} 已锁定,,room,translated
 Dates changed,Dates changed,تم تغيير التواريخ,Fechas cambiadas,Datas alteradas,日期已更改,,,translated
 Times saved,Times saved,تم حفظ الأوقات,Horas guardadas,Horários salvos,时间已保存,,,translated

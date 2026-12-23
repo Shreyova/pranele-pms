@@ -12,6 +12,7 @@ import { Columns3, Download, Eye, EyeOff, PencilLine, Search, Trash2, Check } fr
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
+  countResource,
   createResource,
   deleteResource,
   listResource,
@@ -42,6 +43,9 @@ import {
 } from "../lib/weekdays"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
+import { pushDone } from "../lib/notifications"
+import { cn } from "../lib/utils"
+import { LoadFailedBanner } from "./ui/load-failed"
 import { HK_BADGE } from "../lib/hkTone"
 import {
   PrimaryAction,
@@ -172,6 +176,25 @@ export interface FieldSpec {
   lockedBy?: string
   /** Block dates before today unless the user may backdate (Finance / Hotel Admin). */
   notPast?: boolean
+  /** link: what each record shows, when its name is an id */
+  labels?: Record<string, string>
+  /** what to say when a required field is empty, before asking the server */
+  missing?: string
+  /** On a saved record a change is stored straight away, and this is said. */
+  savedText?: string
+}
+
+/** What this list says of itself, in English, instead of the general words. */
+export interface ListWords {
+  add?: string
+  search?: string
+  /** no records at all */
+  none?: string
+  /** records, but none the search and filters let through */
+  noMatch?: string
+  saved?: string
+  /** after a field was set on several rows */
+  updated?: [one: string, many: string]
 }
 
 export interface ScreenConfig {
@@ -186,7 +209,12 @@ export interface ScreenConfig {
     statusCheck?: boolean
     /** A cost per unit: keeps the decimals a small unit needs. */
     format?: "unitCost" | "weekdays"
+    /** link: what each record shows, when its name is an id */
+    labels?: Record<string, string>
+    /** a coloured dot before these values */
+    dots?: Record<string, string>
   }[]
+  words?: ListWords
   form: FieldSpec[]
   propertyScoped?: boolean
   /** Stamp the current property on a new record without filtering the
@@ -203,10 +231,14 @@ export interface ScreenConfig {
   searchFields?: string[]
   /** Dropdown filters shown in the toolbar (e.g. status). */
   filters?: FilterSpec[]
-  /** Always applied on top of them, with no control (e.g. only my tasks). */
+  /** Always applied on top of them (e.g. only my tasks). */
   fixedFilters?: [string, string, string][]
+  /** Names the fixed filters, with an × that takes them off. */
+  fixedFilterChip?: { label: string; onClear: () => void }
   /** Rows per page (adds pagination when set). */
   pageSize?: number
+  /** Count the records too, for "Page 2 of 4". */
+  countPages?: boolean
   /** Date-range filter on this date field (adds From/To pickers). */
   dateFilter?: { field: string; label: string }
   /** Custom section rendered in the drawer below the form (existing rows only). */
@@ -453,7 +485,7 @@ function FieldInput(props: {
           <option value="">-</option>
           {(props.linkOptions[spec.linkDoctype ?? ""] ?? []).map((o) => (
             <option key={o} value={o}>
-              {o}
+              {spec.labels?.[o] ?? o}
             </option>
           ))}
         </select>
@@ -616,10 +648,15 @@ export function ResourceScreen({
    *  generic form (e.g. a booking dialog). */
   add?: { label: string; onClick: () => void }
 }) {
-  const { t, lang } = useT()
+  const { t, tn, lang } = useT()
   const { roles, allowed } = useAuth()
   const canBackdate = roles.some((r) => BACKDATE_ROLES.includes(r))
+  const words = config.words ?? {}
   const [rows, setRows] = useState<Row[]>([])
+  const [loading, setLoading] = useState(true)
+  const [total, setTotal] = useState<number | null>(null)
+  // the row just saved, so it is easy to find again in the list
+  const [savedRow, setSavedRow] = useState<string | null>(null)
   const [editing, setEditing] = useState<Row | "new" | null>(null)
   const [draft, setDraft] = useState<Record<string, unknown>>({})
   // the record as the form opened it, to tell what was changed (null: new)
@@ -724,10 +761,25 @@ export function ResourceScreen({
         setError(null)
       })
       .catch((e) => setError(serverError(e)))
+      .finally(() => setLoading(false))
+    if (config.countPages)
+      countResource(config.doctype, { filters, orFilters })
+        .then(setTotal)
+        .catch(() => setTotal(null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.doctype, debounced, filterVals, page, dateFrom, dateTo, onDay])
 
   useEffect(load, [load])
+
+  const narrowed = !!(debounced || dateFrom || dateTo || onDay || Object.values(filterVals).some(Boolean))
+  const clearFilters = () => {
+    setSearch("")
+    setDebounced("")
+    setFilterVals({})
+    setDateFrom("")
+    setDateTo("")
+    setOnDay("")
+  }
 
   const selectable = config.selectable !== false
   const selection = useRowSelection<Row>(rows, rowKeyOf, [
@@ -866,6 +918,8 @@ export function ResourceScreen({
       const out = await eachRow(bulkEdit.rows, (r) =>
         updateResource(config.doctype, r.name, { [editField]: editValue ?? null }))
       closeBulkEdit(out)
+      const n = out.filter((o) => !o.error).length
+      if (words.updated && n) pushDone(tn(n, ...words.updated))
     } finally {
       setBusy(false)
     }
@@ -874,7 +928,7 @@ export function ResourceScreen({
 
   const addButton = add ?? (config.allowCreate !== false
     ? {
-        label: config.recordName ? t("Add {thing}", { thing: t(config.recordName) }) : t("New"),
+        label: words.add ? t(words.add) : config.recordName ? t("Add {thing}", { thing: t(config.recordName) }) : t("New"),
         onClick: () => openEdit("new"),
       }
     : undefined)
@@ -941,7 +995,31 @@ export function ResourceScreen({
       .catch((e) => setError(serverError(e)))
   }
 
+  /** A field that stores itself: the rest of the form waits for Save. */
+  async function saveField(spec: FieldSpec, value: unknown) {
+    if (!editing || editing === "new") return
+    const before = draft[spec.field]
+    setDraft((d) => ({ ...d, [spec.field]: value }))
+    setBusy(true)
+    setError(null)
+    try {
+      await updateResource(config.doctype, editing.name, { [spec.field]: value ?? null })
+      setLoaded((l) => (l ? { ...l, [spec.field]: value } : l))
+      setSavedRow(editing.name)
+      pushDone(t(spec.savedText!))
+      load()
+    } catch (e) {
+      setDraft((d) => ({ ...d, [spec.field]: before }))
+      setError(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function save() {
+    const empty = config.form.find((f) =>
+      f.required && f.missing && !draft[f.field] && (f.dependsOn ? f.dependsOn(draft) : true))
+    if (empty) return setError(empty.missing!)
     setBusy(true)
     try {
       const payload = formPayload(config.form, draft, editing === "new" ? null : loaded)
@@ -950,10 +1028,13 @@ export function ResourceScreen({
       // it to that hotel only where hotels of different owners share a site)
       else if (config.stampProperty && editing === "new") payload.property = getCurrentProperty()
       if (editing === "new") {
-        await createResource(config.doctype, payload)
+        const made = await createResource(config.doctype, payload)
+        setSavedRow(made.data.name)
       } else if (editing) {
         await updateResource(config.doctype, editing.name, payload)
+        setSavedRow(editing.name)
       }
+      if (words.saved) pushDone(t(words.saved))
       setEditing(null)
       load()
     } catch (e) {
@@ -1048,19 +1129,24 @@ export function ResourceScreen({
         </div>
       </CardHeader>
       <CardContent>
-        {error && !editing && (
-          <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-            {translate(error)}
-          </div>
-        )}
+        {error && !editing && <LoadFailedBanner error={error} onRetry={load} />}
         <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden">
+            {config.fixedFilterChip && (
+              <button type="button" onClick={config.fixedFilterChip.onClear}
+                className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800 hover:bg-brand-100">
+                {t(config.fixedFilterChip.label)}{" "}
+                <span aria-hidden>×</span>
+                <span className="sr-only">{t("Clear filter")}</span>
+              </button>
+            )}
             {config.searchFields?.length ? (
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-2 size-4 text-zinc-400" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t("Search…")}
+                  placeholder={t(words.search ?? "Search…")}
+                  aria-label={t(words.search ?? "Search…")}
                   className="w-56 rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
                 />
               </div>
@@ -1164,7 +1250,7 @@ export function ResourceScreen({
               {rows.map((row) => (
                 <tr
                   key={row.name}
-                  className="cursor-pointer hover:bg-zinc-50"
+                  className={cn("cursor-pointer hover:bg-zinc-50", row.name === savedRow && "bg-brand-50/60")}
                   onClick={() => openEdit(row)}
                 >
                   {selectable && (
@@ -1202,20 +1288,47 @@ export function ResourceScreen({
                         fmtUnitCost(row[c.field])
                       ) : c.format === "weekdays" ? (
                         formatWeekdays(row[c.field], lang, t("Every day"))
+                      ) : c.labels ? (
+                        c.labels[String(row[c.field])] ?? cellValue(row[c.field])
                       ) : (
-                        cellValue(row[c.field], t)
+                        <>
+                          {c.dots?.[String(row[c.field])] ? (
+                            <span className={cn("me-1.5 inline-block size-2 rounded-full", c.dots[String(row[c.field])])} aria-hidden />
+                          ) : null}
+                          {cellValue(row[c.field], t)}
+                        </>
                       )}
                     </td>
                   ))}
                 </tr>
               ))}
-              {rows.length === 0 && (
+              {rows.length === 0 && loading
+                ? [0, 1, 2, 3, 4].map((i) => (
+                    <tr key={i} aria-hidden>
+                      <td colSpan={visibleCols.length + (selectable ? 1 : 0)} className="py-2.5">
+                        <div className="h-5 animate-pulse rounded bg-zinc-100" />
+                      </td>
+                    </tr>
+                  ))
+                : null}
+              {rows.length === 0 && !loading && !error && (
                 <tr>
                   <td
                     colSpan={visibleCols.length + (selectable ? 1 : 0)}
-                    className="py-6 text-center text-sm text-zinc-400"
+                    className="py-6 text-center text-sm text-zinc-500"
                   >
-                    {t("Nothing here yet.")}
+                    {narrowed ? t(words.noMatch ?? "Nothing matches.") : t(words.none ?? "Nothing here yet.")}
+                    {narrowed ? (
+                      <button type="button" onClick={clearFilters}
+                        className="ms-2 font-medium text-brand-700 hover:underline">
+                        {t("Clear filters")}
+                      </button>
+                    ) : words.add && addButton ? (
+                      <button type="button" onClick={addButton.onClick}
+                        className="ms-2 font-medium text-brand-700 hover:underline">
+                        {addButton.label}
+                      </button>
+                    ) : null}
                   </td>
                 </tr>
               )}
@@ -1224,7 +1337,11 @@ export function ResourceScreen({
         </div>
         {pageSize > 0 && (page > 0 || rows.length >= pageSize) && (
           <div className="mt-3 flex items-center justify-between text-sm text-zinc-500">
-            <span>{t("Page {n}", { n: page + 1 })}</span>
+            <span>
+              {total === null
+                ? t("Page {n}", { n: page + 1 })
+                : t("Page {n} of {m}", { n: page + 1, m: Math.max(1, Math.ceil(total / pageSize)) })}
+            </span>
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -1351,7 +1468,9 @@ export function ResourceScreen({
                         spec={spec}
                         value={draft[spec.field]}
                         onChange={(v) =>
-                          setDraft((d) => ({ ...d, [spec.field]: v }))
+                          spec.savedText && editing !== "new"
+                            ? void saveField(spec, v)
+                            : setDraft((d) => ({ ...d, [spec.field]: v }))
                         }
                         linkOptions={linkOptions}
                         masterOptions={masterOptions}

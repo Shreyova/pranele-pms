@@ -10,8 +10,8 @@ const RoomTypeMedia = lazy(() => import("../components/RoomTypeMedia"))
 const OutletExtras = lazy(() => import("../components/OutletExtras"))
 const ChannelConnectionActions = lazy(() => import("../components/ChannelConnectionActions"))
 const ICalFeedActions = lazy(() => import("../components/ICalFeedActions"))
-const HkTaskMediaPanel = lazy(() =>
-  import("../components/HkMedia").then((m) => ({ default: m.HkTaskMediaPanel })),
+const HkTaskPanel = lazy(() =>
+  import("../components/HkTaskPanel"),
 )
 const ReservationDetail = lazy(() => import("./ReservationDetail"))
 import { cur, locale, sellsAlcohol } from "../lib/money"
@@ -745,28 +745,39 @@ export const housekeepingConfig: ScreenConfig = {
   doctype: "Housekeeping Task",
   title: "Cleaning tasks",
   recordName: "Housekeeping Task",
+  words: {
+    add: "New task",
+    search: "Search room",
+    none: "No tasks yet",
+    noMatch: "No tasks match",
+    saved: "Task saved",
+    updated: ["{n} task updated", "{n} tasks updated"],
+  },
   bulk: { edit: ["priority", "status"] },
   description: "Cleans and inspections. Completing a task updates the room's live status.",
   searchFields: ["room"],
   filters: [{ field: "status", label: "Status", options: ["Pending", "In Progress", "Done", "Verified"] }],
   pageSize: 25,
+  countPages: true,
   propertyScoped: true,
   orderBy: "creation desc",
   columns: [
     { field: "name", label: "Task" },
     { field: "room", label: "Room" },
     { field: "task_type", label: "Type", badge: true },
-    { field: "priority", label: "Priority" },
+    { field: "priority", label: "Priority", dots: { Urgent: "bg-red-500", High: "bg-amber-500" } },
     { field: "status", label: "Status", badge: true },
   ],
   form: [
-    { field: "room", label: "Room", type: "link", linkDoctype: "Room", linkPropertyScoped: true, required: true },
+    { field: "room", label: "Room", type: "link", linkDoctype: "Room", linkPropertyScoped: true, required: true,
+      missing: "Choose a room" },
     { field: "task_type", label: "Type", type: "select", options: ["Checkout Clean", "Stayover Clean", "Deep Clean", "Inspection", "Maintenance"] },
     { field: "priority", label: "Priority", type: "select", options: ["Low", "Medium", "High", "Urgent"] },
-    { field: "status", label: "Status", type: "select", options: ["Pending", "In Progress", "Done", "Verified"] },
+    { field: "status", label: "Status", type: "select", options: ["Pending", "In Progress", "Done", "Verified"],
+      savedText: "Status updated" },
     { field: "notes", label: "Notes", type: "data" },
   ],
-  extra: HkTaskMediaPanel,
+  extra: HkTaskPanel,
 }
 
 export const cleaningChecklistsConfig: ScreenConfig = {

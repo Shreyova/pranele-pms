@@ -30,11 +30,29 @@ export async function listResource(
   return res.data
 }
 
+/** How many records the same filters let through. */
+export async function countResource(
+  doctype: string,
+  opts: { filters?: (string | number)[][]; orFilters?: (string | number)[][] },
+): Promise<number> {
+  const params = new URLSearchParams({
+    doctype,
+    fields: "[]",
+    filters: JSON.stringify(opts.filters ?? []),
+    or_filters: JSON.stringify(opts.orFilters ?? []),
+    distinct: "false",
+  })
+  const res = await frappeFetch<{ message: number }>(
+    `/api/method/frappe.desk.reportview.get_count?${params}`,
+  )
+  return res.message
+}
+
 export async function createResource(
   doctype: string,
   data: Record<string, unknown>,
 ) {
-  return frappeFetch(`/api/resource/${encodeURIComponent(doctype)}`, {
+  return frappeFetch<{ data: Row }>(`/api/resource/${encodeURIComponent(doctype)}`, {
     method: "POST",
     body: JSON.stringify(data),
   })
