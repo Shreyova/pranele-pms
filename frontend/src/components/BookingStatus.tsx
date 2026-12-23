@@ -7,10 +7,11 @@ import { useT } from "../lib/i18n"
 import { cn } from "../lib/utils"
 
 /** The bookings list covers every status, so each has its own sign; the ones
- *  not confirmed yet are all muted. */
+ *  not confirmed yet are all muted. Confirmed is blue and Checked In green on
+ *  every page, as in StayStatus. */
 const LOOK: Record<string, [LucideIcon, string]> = {
-  Confirmed: [CircleCheck, "text-emerald-600"],
-  "Checked In": [CircleDot, "text-brand-600"],
+  Confirmed: [CircleDot, "text-brand-600"],
+  "Checked In": [CircleCheck, "text-emerald-600"],
   "Checked Out": [CircleCheckBig, "text-zinc-400"],
   Cancelled: [CircleX, "text-rose-600"],
   "No Show": [UserX, "text-amber-600"],

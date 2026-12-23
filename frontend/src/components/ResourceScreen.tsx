@@ -651,7 +651,7 @@ function FieldWrap({ as: Tag, ...props }: {
 }
 
 const BADGE_TONES: Record<string, "green" | "sky" | "amber" | "rose" | "zinc"> = {
-  Confirmed: "green", "Checked In": "sky", "Checked Out": "zinc",
+  Confirmed: "sky", "Checked In": "green", "Checked Out": "zinc",
   Cancelled: "rose", "No Show": "rose", Waitlist: "amber",
   Requested: "amber", Held: "amber", "Pending Payment": "amber",
   Open: "amber", Closed: "zinc", Enquiry: "amber", Completed: "zinc",
