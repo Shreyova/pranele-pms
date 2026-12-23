@@ -46,6 +46,7 @@ import type { ShellContext } from "../AppShell"
 import CheckInDialog from "../components/CheckInDialog"
 import NoShowDialog from "../components/NoShowDialog"
 import NeedsYouNow from "../components/NeedsYouNow"
+import DayCard from "../components/DayCard"
 import LoadFailed from "../components/ui/load-failed"
 import { PAGE_ACTION_SLOT } from "../components/ui/row-selection"
 import { serverError } from "../lib/resource"
@@ -152,32 +153,6 @@ function SourceBadge({ row }: { row: ReservationRow }) {
   if (row.source === "OTA")
     return <Badge tone="indigo">{row.channel || t("OTA")}</Badge>
   return <Badge tone="zinc">{t(row.source)}</Badge>
-}
-
-/** One of the day's four numbers: the figure, a quiet line, and a chip for
- *  what still needs doing. */
-function DayCard({ tint, icon, label, value, sub, chip, to }: {
-  tint: string
-  icon: React.ReactNode
-  label: string
-  value: React.ReactNode
-  sub?: string
-  chip?: string
-  to: string
-}) {
-  return (
-    <Link to={to} className={cn("flex min-w-0 flex-col gap-1 rounded-xl p-4 transition-shadow hover:shadow-md", tint)}>
-      <span className="flex items-center gap-2 text-[13px] font-medium text-zinc-600">
-        {icon}
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="truncate text-xl font-semibold tracking-tight tabular-nums @md:text-2xl @3xl:text-3xl text-zinc-900">{value}</span>
-      {sub ? <span className="text-xs text-zinc-600">{sub}</span> : null}
-      {chip ? (
-        <span className="mt-auto self-start rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium text-zinc-700">{chip}</span>
-      ) : null}
-    </Link>
-  )
 }
 
 /** A smaller figure: money, or the month so far. */

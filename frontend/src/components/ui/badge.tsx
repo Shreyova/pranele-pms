@@ -5,7 +5,7 @@ type Tone = "green" | "amber" | "rose" | "sky" | "zinc" | "indigo" | "brand"
 
 const tones: Record<Tone, string> = {
   green: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  amber: "bg-amber-50 text-amber-700 ring-amber-600/20",
+  amber: "bg-amber-50 text-amber-700 dark:text-amber-300 ring-amber-600/20",
   rose: "bg-rose-50 text-rose-700 ring-rose-600/20",
   sky: "bg-sky-50 text-sky-700 ring-sky-600/20",
   indigo: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",

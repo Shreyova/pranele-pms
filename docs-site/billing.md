@@ -325,7 +325,7 @@ a room move), charged nights keep their rate or get a credit; see
 
 ## Bill a guest or company without tax
 
-![A guest profile's Profile actions with the Mark tax exempt form open and a certificate number typed as the reason](/img/billing/tax-exempt-mark.png)
+![A guest profile's Notes & preferences with the Mark tax exempt form open and a certificate number typed as the reason](/img/billing/tax-exempt-mark.png)
 
 Some guests pay no tax by law: a diplomat, an SEZ unit or a government body
 in India, an exempt organisation elsewhere. Only Finance and Hotel Admins

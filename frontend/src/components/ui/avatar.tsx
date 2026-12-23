@@ -5,7 +5,7 @@ import { cn } from "../../lib/utils"
 const PALETTE = [
   "bg-brand-50 text-brand-700",
   "bg-sky-50 text-sky-700",
-  "bg-amber-50 text-amber-700",
+  "bg-amber-50 text-amber-700 dark:text-amber-300",
   "bg-rose-50 text-rose-700",
   "bg-indigo-50 text-indigo-700",
   "bg-emerald-50 text-emerald-700",

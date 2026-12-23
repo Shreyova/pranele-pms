@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useState } from "react"
-import { Download,
-  ArrowLeft,
+import { useCallback, useEffect, useState, type ReactNode } from "react"
+import {
+  Ban,
+  BedDouble,
   Bot,
   CalendarPlus,
-  Fingerprint,
+  Download,
   LogIn,
   LogOut,
-  Mail,
-  MapPin,
   Merge,
-  Ban,
-  Phone,
+  Moon,
   ShieldCheck,
   ShieldOff,
   Star,
+  Tags,
+  Wallet,
   XCircle,
 } from "lucide-react"
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom"
@@ -21,11 +21,10 @@ import { call, getCurrentProperty, guestSearch, setGuestBlacklist, type GuestHit
 import { useAuth } from "../lib/auth"
 import { serverError, updateResource } from "../lib/resource"
 import type { ShellContext } from "../AppShell"
+import DayCard from "../components/DayCard"
 import EditableNationality from "../components/EditableNationality"
 import GuestDocuments, { GuestAvatar, type GuestDocs } from "../components/GuestDocuments"
 import { LoyaltyPoints } from "../components/DeskExtras"
-
-
 import TaxExemptControl from "../components/TaxExemptControl"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
@@ -35,9 +34,16 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageBack } from "../components/ui/page-title"
+import { Switch } from "../components/ui/switch"
 import { cn } from "../lib/utils"
 import { cur, fmtAmount } from "../lib/money"
-import { t as translate, useUILanguage } from "../lib/i18n"
+import { t as translate, tn, useUILanguage } from "../lib/i18n"
+import { pushDone } from "../lib/notifications"
+import { shortDay } from "../lib/shortDay"
+import { todayPlus } from "../lib/stay"
+import { stayNights } from "../lib/stayNights"
 
 /** Guest profile hub - the person is the center, stays hang off them.
  * Everything the desk needs when a returning guest calls: history at a
@@ -51,6 +57,8 @@ interface ResRow {
   channel: string | null
   room: string | null
   room_type: string | null
+  room_number: string | null
+  room_type_name: string | null
   check_in_date: string
   check_out_date: string
   nights: number
@@ -101,9 +109,6 @@ interface Journey {
   }[]
 }
 
-const inr = (n: number) =>
-  fmtAmount(n)
-
 const eventIcon = {
   booking: CalendarPlus,
   check_in: LogIn,
@@ -121,12 +126,17 @@ const eventTone = {
 }
 
 const stripTone: Record<string, string> = {
-  "Checked Out": "bg-brand-600",
+  Confirmed: "bg-brand-600",
   "Checked In": "bg-emerald-500",
-  Confirmed: "bg-sky-400",
+  "Checked Out": "bg-sky-400",
   Cancelled: "bg-rose-300",
   "No Show": "bg-rose-300",
 }
+
+const swatch = (status: string) => stripTone[status] ?? "bg-zinc-300"
+const nightsOf = (r: ResRow) => stayNights(r.nights || 0, translate, tn)
+const datesOf = (r: ResRow) => `${shortDay(r.check_in_date)} → ${shortDay(r.check_out_date)}`
+const money = (n: number) => `${cur()}${fmtAmount(n)}`
 
 /** Every stay as one block, width ∝ nights - a guest's whole relationship
  * with the hotel readable in half a second. */
@@ -135,33 +145,83 @@ function StayStrip({ rows }: { rows: ResRow[] }) {
   const ordered = [...rows].sort((a, b) =>
     a.check_in_date.localeCompare(b.check_in_date),
   )
-  if (ordered.length === 0) return null
+  const legend = [
+    { tone: "bg-brand-600", label: translate("upcoming") },
+    { tone: "bg-emerald-500", label: translate("in-house") },
+    { tone: "bg-sky-400", label: translate("stayed") },
+    { tone: "bg-rose-300", label: translate("cancelled") },
+  ]
   return (
     <div>
-      <div className="flex h-2.5 items-stretch gap-[3px]" aria-hidden>
+      <div className="flex h-2 items-stretch gap-[3px]" aria-hidden>
         {ordered.map((r) => (
           <span
             key={r.name}
-            title={`${r.check_in_date} → ${r.check_out_date} · ${translate(r.status)} · ${cur()}${inr(r.amount_after_tax)}`}
-            className={cn(
-              "rounded-sm",
-              stripTone[r.status] ?? "bg-zinc-300",
-            )}
+            title={`${datesOf(r)} · ${translate(r.status)} · ${money(r.amount_after_tax)}`}
+            className={cn("rounded-sm", swatch(r.status))}
             style={{ flexGrow: Math.max(1, r.nights || 1), flexBasis: 8 }}
           />
         ))}
       </div>
-      <div className="mt-1.5 flex gap-3 text-xs text-zinc-400">
-        <span>
-          <span className="mr-1 inline-block size-2 rounded-sm bg-brand-600 align-middle" />{translate("stayed")}</span>
-        <span>
-          <span className="mr-1 inline-block size-2 rounded-sm bg-emerald-500 align-middle" />{translate("in-house")}</span>
-        <span>
-          <span className="mr-1 inline-block size-2 rounded-sm bg-sky-400 align-middle" />{translate("upcoming")}</span>
-        <span>
-          <span className="mr-1 inline-block size-2 rounded-sm bg-rose-300 align-middle" />{translate("cancelled")}</span>
+      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500">
+        {legend.map((l) => (
+          <span key={l.tone} className="inline-flex items-center gap-1">
+            <span className={cn("size-2 rounded-sm", l.tone)} aria-hidden />{l.label}
+          </span>
+        ))}
       </div>
     </div>
+  )
+}
+
+/** The guest's bookings, the newest first. A click opens the booking. */
+function Stays({ rows, rental }: { rows: ResRow[]; rental: boolean }) {
+  useUILanguage()
+  const today = todayPlus(0)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{translate("Stays")}</CardTitle>
+        <span className="text-xs text-zinc-500">{translate("newest first")}</span>
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <p className="py-2 text-sm text-zinc-500">{translate("No stays yet.")}</p>
+        ) : (
+          <>
+            <StayStrip rows={rows} />
+            <ul className="mt-3 divide-y divide-zinc-100">
+              {rows.map((r) => (
+                <li key={r.name} className="relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 text-sm hover:bg-zinc-50">
+                  <span className={cn("size-2.5 shrink-0 rounded-sm", swatch(r.status))} aria-hidden />
+                  <div className="min-w-0 flex-1 basis-56">
+                    {/* the link covers the row, so all of it opens the booking */}
+                    <Link to={`/reservations?open=${encodeURIComponent(r.name)}`}
+                      title={translate("Open {v0}", { v0: r.name })}
+                      className="font-medium text-zinc-900 after:absolute after:inset-0">
+                      {datesOf(r)} · {translate(r.status)} · <span className="tabular-nums">{money(r.amount_after_tax)}</span>
+                    </Link>
+                    <div className="text-xs text-zinc-500">
+                      {[
+                        r.room_type_name && (rental ? translate("Unit type: {type}", { type: r.room_type_name }) : r.room_type_name),
+                        r.room_number && (rental ? translate("Unit {v0}", { v0: r.room_number }) : translate("Room {v0}", { v0: r.room_number })),
+                        nightsOf(r),
+                      ].filter(Boolean).join(" · ")}
+                    </div>
+                  </div>
+                  {r.company ? <Badge tone="zinc">{r.company}</Badge> : null}
+                  {r.status === "Confirmed" && r.check_in_date >= today ? (
+                    <Link to={`/grc/${encodeURIComponent(r.name)}`} className="relative z-10 text-xs font-medium text-brand-700 hover:underline">
+                      {translate("Registration card")}
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -169,6 +229,7 @@ function MergePanel(props: {
   survivor: string
   survivorName: string
   onDone: () => void
+  onCancel: () => void
 }) {
   useUILanguage()
   const [q, setQ] = useState("")
@@ -218,7 +279,7 @@ function MergePanel(props: {
                   <span className="font-medium">{h.full_name}</span>
                   <span className="ml-auto text-xs text-zinc-400">
                     {h.phone ? `${h.phone} · ` : ""}
-                    {h.stays}{translate(" stay")}{h.stays === 1 ? "" : translate("s")}
+                    {tn(h.stays, "{n} stay", "{n} stays")}
                   </span>
                 </button>
               </li>
@@ -238,6 +299,7 @@ function MergePanel(props: {
                 source: picked.name,
                 target: props.survivor,
               })
+              pushDone(translate("{name} merged into this profile", { name: picked.full_name }))
               props.onDone()
             } catch (e) {
               setError(serverError(e))
@@ -252,16 +314,19 @@ function MergePanel(props: {
               ? translate("Merge {v0} into this profile", { v0: String(picked.full_name) })
               : translate("Merge")}
         </Button>
-        {error && <span className="text-xs text-rose-600">{translate(error)}</span>}
+        <Button variant="outline" disabled={busy} onClick={props.onCancel}>{translate("Cancel")}</Button>
       </div>
+      {error && <p role="alert" className="mt-2 text-sm text-rose-600">{translate(error)}</p>}
     </div>
   )
 }
 
-/** Blacklist / lift the blacklist. Hotel Admin only (the endpoint enforces
- *  it too); a reason is required both ways and goes to the activity log. */
-const BLACKLIST_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
+/** Who may merge, blacklist, erase or export a guest; the server checks it
+ *  again (Guest: configure). */
+const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
 
+/** Blacklist / lift the blacklist. A reason is required both ways and goes
+ *  to the activity log. */
 function BlacklistControl(props: {
   guest: string
   blacklisted: boolean
@@ -279,6 +344,7 @@ function BlacklistControl(props: {
     setErr(null)
     try {
       await setGuestBlacklist(props.guest, adding, reason.trim())
+      pushDone(adding ? translate("Guest blacklisted") : translate("Removed from the blacklist"))
       setOpen(false)
       setReason("")
       props.onDone()
@@ -348,61 +414,27 @@ function BlacklistControl(props: {
   )
 }
 
-function StatCell(props: { label: string; value: string }) {
-  useUILanguage()
-  return (
-    <div>
-      <div className="text-lg font-semibold leading-tight">{props.value}</div>
-      <div className="text-xs font-medium uppercase tracking-widest text-zinc-400">
-        {translate(props.label)}
-      </div>
-    </div>
-  )
-}
+const label = "mb-1 block text-xs font-medium text-zinc-500"
 
-export default function GuestJourney() {
+/** Notes on the guest, saved when the person leaves the box. */
+function Notes({ guest, value, onSaved }: { guest: string; value: string; onSaved: () => void }) {
   useUILanguage()
-  const { name } = useParams()
-  const navigate = useNavigate()
-  const { canBook, openBooking } = useOutletContext<ShellContext>()
-  const { allowed } = useAuth()
-  const canBlacklist = allowed("Guest", "configure", BLACKLIST_ROLES)
-  const [data, setData] = useState<Journey | null>(null)
-  const [merging, setMerging] = useState(false)
-  const [confirmAnon, setConfirmAnon] = useState(false)
-  const [notes, setNotes] = useState<string | null>(null)
+  const [text, setText] = useState(value)
+  const [saved, setSaved] = useState(value)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
 
-  const load = useCallback(() => {
-    if (name)
-      call<Journey>("kamra.api.guest_journey", { guest: name }).then((d) => {
-        setData(d)
-        setNotes(d.guest.notes ?? "")
-      })
-  }, [name])
-
-  useEffect(load, [load])
-
-  if (!data || notes === null) {
-    return <p className="py-10 text-center text-sm text-zinc-400">{translate("Loading…")}</p>
-  }
-
-  const { guest, stats, timeline, reservations } = data
-  const today = new Date().toISOString().slice(0, 10)
-  const upcoming = reservations
-    .filter((r) => r.status === "Confirmed" && r.check_in_date >= today)
-    .sort((a, b) => a.check_in_date.localeCompare(b.check_in_date))
-  const avgNight = stats.nights ? stats.lifetime_value / stats.nights : 0
-  // when and how marketing consent last changed (source names are translated)
-  const consentWhen = guest.marketing_consent_date
-    ? { v0: guest.marketing_consent_date.slice(0, 10), v1: translate(guest.marketing_consent_source ?? "Desk") }
-    : null
-
-  async function saveField(patch: Record<string, unknown>) {
+  async function save() {
+    if (text === saved) return
     setBusy(true)
     try {
-      await updateResource("Guest", guest.name, patch)
-      load()
+      await updateResource("Guest", guest, { guest_notes: text })
+      setSaved(text)
+      setError("")
+      pushDone(translate("Notes saved"))
+      onSaved()
+    } catch (e) {
+      setError(serverError(e))
     } finally {
       setBusy(false)
     }
@@ -410,199 +442,251 @@ export default function GuestJourney() {
 
   return (
     <div>
-      <Link
-        to="/guests"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"
-      >
-        <ArrowLeft className="size-4" aria-hidden />{translate("All guests")}</Link>
-
-      {/* identity card */}
-      <Card className="mb-4">
-        <CardContent className="py-5">
-          <div className="flex flex-wrap items-start gap-4">
-            <GuestAvatar guestId={guest.name} has={!!data.documents?.photo} initial={guest.full_name?.slice(0, 1) ?? "G"} />
-            <div className="min-w-0 flex-1">
-              <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
-                {guest.full_name}
-                {Boolean(guest.vip) && (
-                  <Star
-                    className="size-4 fill-amber-400 text-amber-400"
-                    aria-label={translate("VIP")}
-                  />
-                )}
-                {Boolean(guest.blacklisted) && (
-                  <Badge tone="rose">{translate("Blacklisted")}</Badge>
-                )}
-              </h1>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-500">
-                {guest.phone && (
-                  <span className="inline-flex items-center gap-1">
-                    <Phone className="size-3.5" aria-hidden />
-                    {guest.phone}
-                  </span>
-                )}
-                {guest.email && (
-                  <span className="inline-flex items-center gap-1">
-                    <Mail className="size-3.5" aria-hidden />
-                    {guest.email}
-                  </span>
-                )}
-                {guest.address && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="size-3.5" aria-hidden />
-                    {guest.address}
-                  </span>
-                )}
-                {guest.id_type && (
-                  <span className="inline-flex items-center gap-1">
-                    <Fingerprint className="size-3.5" aria-hidden />
-                    {guest.id_type} {guest.id_number ?? ""}
-                  </span>
-                )}
-              </p>
-              <div className="mt-4">
-                <StayStrip rows={reservations} />
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-3">
-              {canBook && (
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() =>
-                      openBooking({
-                        guest: guest.name,
-                        guest_name: guest.full_name,
-                        phone: guest.phone ?? undefined,
-                        stays: stats.stays,
-                      })
-                    }
-                  >
-                    <CalendarPlus className="size-4" aria-hidden />{translate("Book a stay")}</Button>
-                </div>
-              )}
-              <div className="flex gap-6 text-right">
-                <StatCell label={translate("Stays")} value={String(stats.stays)} />
-                <StatCell label={translate("Nights")} value={String(stats.nights)} />
-                <StatCell
-                  label={translate("Lifetime")}
-                  value={`${cur()}${inr(stats.lifetime_value)}`}
-                />
-                <StatCell label={translate("Per night")} value={`${cur()}${inr(avgNight)}`} />
-              </div>
-            </div>
-          </div>
-          {Boolean(guest.blacklisted) && guest.blacklist_reason && (
-            <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
-              {guest.blacklist_reason}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      {upcoming.length > 0 && (
-        <Card className="mb-4 border-sky-200">
-          <CardContent className="py-4">
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-sky-800">{translate("Upcoming")}</h2>
-            <ul className="divide-y divide-zinc-100">
-              {upcoming.map((r) => (
-                <li
-                  key={r.name}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm"
-                >
-                  <span className="font-medium">
-                    {r.check_in_date} → {r.check_out_date}
-                  </span>
-                  <span className="text-zinc-500">
-                    {r.room_type?.split("-").pop()}
-                    {r.room ? translate(" · Room {v0}", { v0: String(r.room.split("-").pop()) }) : ""} ·{" "}
-                    {r.nights}{translate(" night")}{r.nights === 1 ? "" : translate("s")}
-                  </span>
-                  {r.company && <Badge tone="zinc">{r.company}</Badge>}
-                  <span className="ml-auto flex items-center gap-3">
-                    <span>{cur()}{inr(r.amount_after_tax)}</span>
-                    <Link
-                      to={`/grc/${encodeURIComponent(r.name)}`}
-                      className="font-medium text-brand-700 hover:underline"
-                    >{translate("GRC")}</Link>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+      <label className="block">
+        <span className={label}>{translate("Notes")}</span>
+        <textarea
+          className="min-h-24 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+          placeholder={translate("Allergies, room preferences, how they take their chai…")}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => void save()}
+        />
+      </label>
+      {error ? (
+        <p role="alert" className="mt-1 text-sm text-rose-600">
+          {translate(error)}{" "}
+          <button type="button" className="font-semibold hover:underline" onClick={() => void save()}>{translate("Try again")}</button>
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-zinc-500">
+          {busy ? translate("Saving…") : translate("Saved when you leave the box.")}
+        </p>
       )}
+    </div>
+  )
+}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>{translate("Journey")}</CardTitle>
-            <span className="text-xs text-zinc-400">
-              {timeline.length}{translate(" events · newest first")}</span>
-          </CardHeader>
-          <CardContent>
-            {timeline.length === 0 ? (
-              <p className="py-4 text-sm text-zinc-400">{translate("No activity yet - their story starts with the first booking.")}</p>
-            ) : (
-              <ol className="relative ml-3 space-y-5 border-l border-zinc-200 pb-1">
-                {timeline.map((e, i) => {
-                  const Icon = eventIcon[e.type]
-                  return (
-                    <li key={i} className="relative pl-8">
-                      <span
-                        className={cn(
-                          "absolute -left-[13px] top-0 flex size-[26px] items-center justify-center rounded-full border",
-                          eventTone[e.type],
-                        )}
-                      >
-                        <Icon className="size-3.5" aria-hidden />
-                      </span>
-                      <div className="flex flex-wrap items-baseline gap-x-3">
-                        {e.reference && e.type !== "agent" ? (
-                          <Link
-                            to={`/reservations?open=${encodeURIComponent(e.reference)}`}
-                            className="text-sm font-medium text-brand-700 hover:underline"
-                            title={translate("Open {v0}", { v0: String(e.reference) })}
-                          >
-                            {translate(e.title)}
-                          </Link>
-                        ) : (
-                          <span className="text-sm font-medium">{translate(e.title)}</span>
-                        )}
-                        {e.amount ? (
-                          <span className="text-sm text-zinc-500">
-                            {cur()}{inr(e.amount)}
-                          </span>
-                        ) : null}
-                        {e.channel && <Badge tone="indigo">{e.channel}</Badge>}
-                        <span className="ml-auto text-xs text-zinc-400">
-                          {e.ts.slice(0, 16)}
+function Toggle({ text, note, on, disabled, onToggle }: {
+  text: string; note?: string; on: boolean; disabled: boolean; onToggle: () => void
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <div className="text-sm font-medium text-zinc-700">{text}</div>
+        {note ? <p className="mt-0.5 text-xs text-zinc-500">{note}</p> : null}
+      </div>
+      <Switch on={on} onToggle={onToggle} disabled={disabled} label={text} />
+    </div>
+  )
+}
+
+const Tag = ({ tone, children }: { tone: string; children: ReactNode }) => (
+  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", tone)}>{children}</span>
+)
+
+export default function GuestJourney() {
+  const { name } = useParams()
+  // another guest is another page: nothing half-typed carries over
+  return <Profile key={name} name={name ?? ""} />
+}
+
+function Profile({ name }: { name: string }) {
+  useUILanguage()
+  const navigate = useNavigate()
+  const { canBook, openBooking, mode } = useOutletContext<ShellContext>()
+  const { allowed } = useAuth()
+  const canEdit = allowed("Guest", "write", ["Front Desk", "Hotel Admin", "System Manager"])
+  const isAdmin = allowed("Guest", "configure", ADMIN_ROLES)
+  const [data, setData] = useState<Journey | null>(null)
+  const [failed, setFailed] = useState("")
+  const [error, setError] = useState("")
+  const [merging, setMerging] = useState(false)
+  const [confirmAnon, setConfirmAnon] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    call<Journey>("kamra.api.guest_journey", { guest: name }).then(
+      (d) => {
+        setData(d)
+        setFailed("")
+      },
+      (e) => setFailed(serverError(e)),
+    )
+  }, [name])
+
+  useEffect(load, [load])
+
+  const back = <PageBack to="/guests">{translate("All guests")}</PageBack>
+  if (!data)
+    return (
+      <>
+        {back}
+        {failed ? <LoadFailedBanner error={failed} onRetry={load} /> : (
+          <div className="space-y-4" role="status" aria-label={translate("Loading…")}>
+            {["h-14", "h-24", "h-64"].map((h) => <div key={h} className={cn("animate-pulse rounded-xl bg-zinc-100", h)} />)}
+          </div>
+        )}
+      </>
+    )
+
+  const { guest, stats, timeline, reservations } = data
+  const byName = new Map(reservations.map((r) => [r.name, r]))
+  const perNight = stats.nights ? stats.lifetime_value / stats.nights : 0
+  // when and how marketing consent last changed (source names are translated)
+  const consentWhen = guest.marketing_consent_date
+    ? { v0: shortDay(guest.marketing_consent_date), v1: translate(guest.marketing_consent_source ?? "Desk") }
+    : null
+
+  /** One action on the profile: says what was done, or why it was not. */
+  async function act(what: () => Promise<unknown>, done: string) {
+    setBusy(true)
+    setError("")
+    try {
+      await what()
+      pushDone(done)
+      return true
+    } catch (e) {
+      setError(serverError(e))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function exportData() {
+    const all = await call<Record<string, unknown>>("kamra.privacy.export_guest_data", { guest: guest.name })
+    const url = URL.createObjectURL(new Blob([JSON.stringify(all, null, 2)], { type: "application/json" }))
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `guest-data-${guest.name}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="@container space-y-4">
+      {back}
+
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <GuestAvatar guestId={guest.name} has={!!data.documents?.photo} initial={guest.full_name?.slice(0, 1) ?? "G"} />
+        <div className="min-w-0 flex-1 basis-56">
+          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-zinc-900">
+            {guest.full_name}
+            {guest.vip ? (
+              <Tag tone="bg-amber-100 text-amber-800 dark:bg-amber-400/20"><Star className="size-3 fill-current" aria-hidden />{translate("VIP")}</Tag>
+            ) : null}
+            {guest.blacklisted ? <Tag tone="bg-rose-100 text-rose-700">{translate("Blacklisted")}</Tag> : null}
+          </h1>
+          <p className="mt-0.5 text-sm text-zinc-500">
+            {[guest.phone, guest.email].filter(Boolean).join(" · ") || translate("No phone or email")}
+          </p>
+          {guest.address ? <p className="text-xs text-zinc-500">{guest.address}</p> : null}
+        </div>
+        {canBook ? (
+          <Button
+            onClick={() =>
+              openBooking({
+                guest: guest.name,
+                guest_name: guest.full_name,
+                phone: guest.phone ?? undefined,
+                stays: stats.stays,
+              })
+            }
+          >
+            <CalendarPlus className="size-4" aria-hidden />{translate("Book a stay")}
+          </Button>
+        ) : null}
+      </header>
+
+      {guest.blacklisted && guest.blacklist_reason ? (
+        <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{guest.blacklist_reason}</p>
+      ) : null}
+      {failed ? <LoadFailedBanner error={failed} onRetry={load} /> : null}
+      {error ? (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</p>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+        <DayCard tint="bg-violet-50 dark:bg-violet-500/15" icon={<BedDouble className="size-4" aria-hidden />} label={translate("Stays")} value={stats.stays} />
+        <DayCard tint="bg-sky-50" icon={<Moon className="size-4" aria-hidden />} label={translate("Nights")} value={stats.nights} />
+        <DayCard tint="bg-emerald-50" icon={<Wallet className="size-4" aria-hidden />} label={translate("Lifetime {cur}", { cur: cur() })} value={fmtAmount(stats.lifetime_value)} />
+        <DayCard tint="bg-amber-50" icon={<Tags className="size-4" aria-hidden />} label={translate("Per night")} value={money(perNight)} />
+      </div>
+
+      <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="min-w-0 space-y-4">
+          <Stays rows={reservations} rental={mode === "rental"} />
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{translate("Journey")}</CardTitle>
+              <span className="text-xs text-zinc-500">
+                {tn(timeline.length, "{n} event · newest first", "{n} events · newest first")}
+              </span>
+            </CardHeader>
+            <CardContent>
+              {timeline.length === 0 ? (
+                <p className="py-2 text-sm text-zinc-500">{translate("No activity yet - their story starts with the first booking.")}</p>
+              ) : (
+                <ol className="relative ms-3 space-y-5 border-s border-zinc-200 pb-1">
+                  {timeline.map((e, i) => {
+                    const Icon = eventIcon[e.type]
+                    const stay = e.reference ? byName.get(e.reference) : undefined
+                    const detail = e.type === "booking" && stay
+                      ? [datesOf(stay), translate("via {source}", { source: translate(stay.channel || stay.source) }), stay.company].filter(Boolean).join(" · ")
+                      : e.detail
+                    return (
+                      <li key={i} className="relative ps-8">
+                        <span
+                          className={cn(
+                            "absolute -start-[13px] top-0 flex size-[26px] items-center justify-center rounded-full border",
+                            eventTone[e.type],
+                          )}
+                        >
+                          <Icon className="size-3.5" aria-hidden />
                         </span>
-                      </div>
-                      {e.detail && (
-                        <p className="mt-0.5 text-sm text-zinc-500">
-                          {e.detail}
-                        </p>
-                      )}
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
-          </CardContent>
-        </Card>
+                        <div className="flex flex-wrap items-baseline gap-x-3">
+                          {e.reference && e.type !== "agent" ? (
+                            <Link
+                              to={`/reservations?open=${encodeURIComponent(e.reference)}`}
+                              className="text-sm font-medium text-brand-700 hover:underline"
+                              title={translate("Open {v0}", { v0: String(e.reference) })}
+                            >
+                              {translate(e.title)}
+                            </Link>
+                          ) : (
+                            <span className="text-sm font-medium">{translate(e.title)}</span>
+                          )}
+                          {e.amount ? <span className="text-sm tabular-nums text-zinc-500">{money(e.amount)}</span> : null}
+                          {e.channel && <Badge tone="indigo">{e.channel}</Badge>}
+                          <span className="ms-auto text-xs tabular-nums text-zinc-500">
+                            {shortDay(e.ts)}, {e.ts.slice(11, 16)}
+                          </span>
+                        </div>
+                        {detail ? <p className="mt-0.5 text-sm text-zinc-500">{detail}</p> : null}
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* key on the saved values so the form resets after a save */}
           <GuestDocuments
             key={`${guest.id_type}|${guest.id_number}|${guest.id_place_of_issue}|${guest.id_issue_date}|${guest.id_expiry_date}`}
             guestId={guest.name} docs={data.documents} onSaved={load} />
+
           <Card>
             <CardHeader>
               <CardTitle>{translate("Notes & preferences")}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <label className="mb-3 block text-sm">
-                <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-zinc-400">{translate("Nationality")}</span>
+            <CardContent className="space-y-4">
+              <Notes guest={guest.name} value={guest.notes ?? ""} onSaved={load} />
+              <div className="text-sm">
+                <span className={label}>{translate("Nationality")}</span>
                 <EditableNationality
                   guestId={guest.name}
                   value={guest.nationality}
@@ -612,69 +696,34 @@ export default function GuestJourney() {
                     )
                   }
                 />
-              </label>
-              <textarea
-                className="min-h-24 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-                placeholder={translate("Allergies, room preferences, how they take their chai…")}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+              </div>
+              <Toggle
+                text={translate("VIP")}
+                note={translate("Shows a star beside the name on every screen.")}
+                on={Boolean(guest.vip)}
+                disabled={busy || !canEdit}
+                onToggle={async () => {
+                  const vip = guest.vip ? 0 : 1
+                  if (await act(() => updateResource("Guest", guest.name, { vip }),
+                    vip ? translate("Marked as VIP") : translate("VIP removed"))) load()
+                }}
               />
-              <div className="mt-2 flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  disabled={busy || notes === (guest.notes ?? "")}
-                  onClick={() => saveField({ guest_notes: notes })}
-                >{translate("Save notes")}</Button>
-                <label className="flex items-center gap-1.5 text-sm text-zinc-600">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-brand-600"
-                    checked={Boolean(guest.vip)}
-                    disabled={busy}
-                    onChange={(e) =>
-                      saveField({ vip: e.target.checked ? 1 : 0 })
-                    }
-                  />{translate("VIP")}</label>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{translate("Profile actions")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-brand-600"
-                    checked={Boolean(guest.marketing_consent)}
-                    disabled={busy}
-                    onChange={async (e) => {
-                      setBusy(true)
-                      try {
-                        await call("kamra.privacy.update_marketing_consent", {
-                          guest: guest.name,
-                          consent: e.target.checked ? 1 : 0,
-                        })
-                        load()
-                      } finally {
-                        setBusy(false)
-                      }
-                    }}
-                  />{translate("Offers on WhatsApp")}</label>
-                <p className="mt-1.5 text-xs text-zinc-400">
-                  {!consentWhen
-                    ? translate("Not opted in. Booking and stay messages are not affected.")
-                    : guest.marketing_consent
-                      ? translate("Opted in on {v0} ({v1})", consentWhen)
-                      : translate("Opted out on {v0} ({v1})", consentWhen)}
-                </p>
-              </div>
+              <Toggle
+                text={translate("Offers on WhatsApp")}
+                note={!consentWhen
+                  ? translate("Not opted in. Booking and stay messages are not affected.")
+                  : guest.marketing_consent
+                    ? translate("Opted in on {v0} ({v1})", consentWhen)
+                    : translate("Opted out on {v0} ({v1})", consentWhen)}
+                on={Boolean(guest.marketing_consent)}
+                disabled={busy || !canEdit}
+                onToggle={async () => {
+                  const consent = guest.marketing_consent ? 0 : 1
+                  if (await act(() => call("kamra.privacy.update_marketing_consent", { guest: guest.name, consent }),
+                    consent ? translate("Opted in to offers") : translate("Opted out of offers"))) load()
+                }}
+              />
               <LoyaltyPoints property={getCurrentProperty()} guest={guest.name} />
-
-
               <TaxExemptControl
                 doctype="Guest"
                 name={guest.name}
@@ -682,82 +731,62 @@ export default function GuestJourney() {
                 reason={guest.tax_exempt_reason}
                 onDone={load}
               />
-              {canBlacklist && (
-                <BlacklistControl
-                  guest={guest.name}
-                  blacklisted={Boolean(guest.blacklisted)}
-                  onDone={load}
-                />
-              )}
-              {merging ? (
-                <MergePanel
-                  survivor={guest.name}
-                  survivorName={guest.full_name}
-                  onDone={() => {
-                    setMerging(false)
-                    load()
-                  }}
-                />
-              ) : (
-                <Button variant="outline" onClick={() => setMerging(true)}>
-                  <Merge className="size-4" aria-hidden />{translate("Merge a duplicate")}</Button>
-              )}
-              <div>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    confirmAnon && "border-rose-300 text-rose-600",
-                  )}
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!confirmAnon) {
-                      setConfirmAnon(true)
-                      return
-                    }
-                    setBusy(true)
-                    try {
-                      await call("kamra.api.anonymize_guest", {
-                        guest: guest.name,
-                      })
-                      navigate("/guests")
-                    } finally {
-                      setBusy(false)
-                    }
-                  }}
-                >
-                  <ShieldOff className="size-4" aria-hidden />
-                  {confirmAnon
-                    ? translate("Confirm - erase identity forever")
-                    : translate("Anonymize profile")}
-                </Button>
-                <p className="mt-1.5 text-xs text-zinc-400">{translate("Erases name, contact, ID photos, signatures, messages and change history; stays and bills stay on the books. For data-erasure requests.")}</p>
-              </div>
-              <div>
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true)
-                    try {
-                      const data = await call<Record<string, unknown>>(
-                        "kamra.privacy.export_guest_data", { guest: guest.name })
-                      const url = URL.createObjectURL(
-                        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }))
-                      const a = document.createElement("a")
-                      a.href = url
-                      a.download = `guest-data-${guest.name}.json`
-                      a.click()
-                      URL.revokeObjectURL(url)
-                    } finally {
-                      setBusy(false)
-                    }
-                  }}
-                >
-                  <Download className="size-4" aria-hidden />{translate("Export guest data")}</Button>
-                <p className="mt-1.5 text-xs text-zinc-400">{translate("Everything held about this guest, for a data-access request.")}</p>
-              </div>
             </CardContent>
           </Card>
+
+          {isAdmin ? (
+            <Card className="border-rose-200">
+              <CardHeader>
+                <CardTitle>{translate("Danger zone")}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {merging ? (
+                  <MergePanel
+                    survivor={guest.name}
+                    survivorName={guest.full_name}
+                    onCancel={() => setMerging(false)}
+                    onDone={() => {
+                      setMerging(false)
+                      load()
+                    }}
+                  />
+                ) : (
+                  <Button variant="outline" onClick={() => setMerging(true)}>
+                    <Merge className="size-4" aria-hidden />{translate("Merge a duplicate")}
+                  </Button>
+                )}
+                <BlacklistControl guest={guest.name} blacklisted={Boolean(guest.blacklisted)} onDone={load} />
+                <div>
+                  <Button
+                    variant="outline"
+                    className={cn("text-rose-600", confirmAnon && "ring-2 ring-rose-300")}
+                    disabled={busy}
+                    onBlur={() => setConfirmAnon(false)}
+                    onClick={async () => {
+                      if (!confirmAnon) {
+                        setConfirmAnon(true)
+                        return
+                      }
+                      if (await act(() => call("kamra.api.anonymize_guest", { guest: guest.name }), translate("Identity erased")))
+                        navigate("/guests")
+                    }}
+                  >
+                    <ShieldOff className="size-4" aria-hidden />
+                    {confirmAnon
+                      ? translate("Confirm - erase identity forever")
+                      : translate("Anonymize profile")}
+                  </Button>
+                  <p className="mt-1.5 text-xs text-zinc-500">{translate("Erases name, contact, ID photos, signatures, messages and change history; stays and bills stay on the books. For data-erasure requests.")}</p>
+                </div>
+                <div>
+                  <Button variant="outline" disabled={busy} onClick={() => void act(exportData, translate("Guest data downloaded"))}>
+                    <Download className="size-4" aria-hidden />{translate("Export guest data")}
+                  </Button>
+                  <p className="mt-1.5 text-xs text-zinc-500">{translate("Everything held about this guest, for a data-access request.")}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
         </div>
       </div>
     </div>

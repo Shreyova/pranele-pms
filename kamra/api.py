@@ -5020,7 +5020,7 @@ def guests_with_stats(search: str | None = None):
 			SUM(CASE WHEN r.status IN ('Checked In','Checked Out') THEN 1 ELSE 0 END) AS stays,
 			COALESCE(SUM(CASE WHEN r.status != 'Cancelled' THEN r.nights ELSE 0 END), 0) AS nights,
 			COALESCE(SUM(CASE WHEN r.status != 'Cancelled' THEN r.amount_after_tax ELSE 0 END), 0) AS lifetime_value,
-			MAX(r.check_in_date) AS last_stay
+			MAX(CASE WHEN r.status IN ('Checked In','Checked Out') THEN r.check_in_date END) AS last_stay
 		FROM `tabGuest` g
 		LEFT JOIN `tabReservation` r ON r.guest = g.name{join_scope}
 		{where}
@@ -5467,6 +5467,8 @@ def guest_journey(guest: str):
 		filters=filters,
 		fields=[
 			"name", "status", "source", "channel", "room", "room_type",
+			"room.room_number as room_number",
+			"room_type.room_type_name as room_type_name",
 			"check_in_date", "check_out_date", "nights", "adults", "children",
 			"amount_after_tax", "discount_amount", "special_requests",
 			"booking_type", "company", "creation",
