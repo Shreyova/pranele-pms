@@ -475,7 +475,7 @@ function StatusTab({
         )}
         {d.can.block && (
           <p className="mt-3 text-xs text-zinc-400">
-            {t("Holds also show on the Tape Chart and in")}{" "}
+            {t("Holds also show on the Room plan and in")}{" "}
             <Link to="/room-blocks" className="text-brand-700 hover:underline">
               {t("Room Blocks")}
             </Link>

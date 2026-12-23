@@ -73,14 +73,14 @@ export default function Billing() {
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>{t("Night Audit")}</CardTitle>
+            <CardTitle>{t("Daily close")}</CardTitle>
             <p className="mt-0.5 text-xs text-zinc-400">
               {t("Clear what is open, post room and tax, roll the business date and print the audit pack. Runs automatically every night at the time set in Settings.")}
             </p>
           </div>
           <Button onClick={() => navigate(`/end-of-day/${encodeURIComponent(getCurrentProperty())}`)}>
             <MoonStar className="size-4" aria-hidden />
-            {t("Open Night Audit")}
+            {t("Open Daily close")}
           </Button>
         </CardHeader>
         {auditRuns.length > 0 && (

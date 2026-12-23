@@ -882,7 +882,7 @@ export default function CheckInDialog(props: {
           {!inHouse && auditBlock && (
             <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
               <p>
-                {t("The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.", { date: auditBlock.business_date })}
+                {t("The daily close for {date} has not run. Check-in is blocked until that day is closed.", { date: auditBlock.business_date })}
               </p>
               {auditBlock.can_approve ? (
                 <p className="font-medium">{t("You approve this check-in as a supervisor. It is logged.")}</p>
