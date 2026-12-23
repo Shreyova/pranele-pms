@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { BedDouble, Brush, CircleCheck, Inbox, Wallet, type LucideIcon } from "lucide-react"
+import { BedDouble, Brush, CircleCheck, Inbox, LogOut, Wallet, type LucideIcon } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import {
   acceptBookingRequest,
@@ -17,7 +17,8 @@ import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
-import { arrivalNeeds, type NeedKind } from "../lib/needsYou"
+import { guestNeeds, type NeedKind } from "../lib/needsYou"
+import { roomLabel } from "../lib/roomLabel"
 import { arrivalTime } from "../lib/timeChoices"
 import { cn } from "../lib/utils"
 import LoadFailed from "./ui/load-failed"
@@ -55,7 +56,8 @@ const SHORT = 6
 
 const TILE: Record<NeedKind | "request", { icon: LucideIcon; tone: string }> = {
   request: { icon: Inbox, tone: "bg-sky-50 text-sky-700" },
-  no_room: { icon: BedDouble, tone: "bg-rose-50 text-rose-700" },
+  overstay: { icon: LogOut, tone: "bg-rose-50 text-rose-700" },
+  no_room: { icon: BedDouble, tone: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300" },
   dirty: { icon: Brush, tone: "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300" },
   unpaid: { icon: Wallet, tone: "bg-amber-50 text-amber-700" },
 }
@@ -86,7 +88,8 @@ function NeedRow({ kind, title, sub, onOpen, children }: {
 }
 
 /** Today's to-do list for the desk: stays waiting for the host's yes / no,
- *  then what today's arrivals still need (lib/needsYou).
+ *  then guests who should have left and what
+ *  today's arrivals still need (lib/needsYou).
  *  A request holds no room until it is accepted, so "rooms free" is live
  *  availability - accept re-checks it and refuses if the dates sold. */
 export default function NeedsYouNow({
@@ -96,6 +99,7 @@ export default function NeedsYouNow({
   onOpen,
   onAssign,
   onOpenRoom,
+  onCheckOut,
 }: {
   /** null until Today has loaded */
   snap: Snapshot | null
@@ -104,6 +108,7 @@ export default function NeedsYouNow({
   onOpen: (reservation: string) => void
   onAssign: (reservation: string) => void
   onOpenRoom: (room: string) => void
+  onCheckOut: (reservation: string) => void
 }) {
   const navigate = useNavigate()
   const { t, tn } = useT()
@@ -177,19 +182,31 @@ export default function NeedsYouNow({
   }
 
   const requests = data?.requests ?? []
-  const needs = snap ? arrivalNeeds(snap.arrivals, snap.rooms) : []
+  const needs = snap ? guestNeeds(snap) : []
   const total = requests.length + needs.length
   // requests always show: a guest is waiting for the answer
   const shown = all ? needs : needs.slice(0, Math.max(0, SHORT - requests.length))
   const loading = !snap || (desk && !data && !failed)
-  const roomNo = (row: ReservationRow) =>
-    snap?.rooms.find((r) => r.name === row.room)?.room_number ?? ""
   const small = "text-[13px]"
 
   const needRow = (kind: NeedKind, row: ReservationRow) => {
     const time = row.eta ? arrivalTime(row.eta, uiDateLocale(undefined)) : ""
-    const room = row.room ? t("Room {n}", { n: roomNo(row) }) : ""
+    const room = row.room ? roomLabel(row.room, snap?.rooms ?? [], t) : ""
     const line = (...parts: string[]) => parts.filter(Boolean).join(" · ")
+    if (kind === "overstay") {
+      const left = new Date(row.check_out_date + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), {
+        weekday: "short", day: "numeric", month: "short",
+      })
+      return (
+        <NeedRow kind={kind} title={t("{guest} should have left on {date}", { guest: row.guest_name, date: left })}
+          sub={line(room, Number(row.balance_due) > 0 ? `${cur()}${money0(Number(row.balance_due))} ${t("due")}` : "")}
+          onOpen={() => onOpen(row.name)}>
+          {desk ? (
+            <Button variant="outline" className={small} onClick={() => onCheckOut(row.name)}>{t("Check out")}</Button>
+          ) : null}
+        </NeedRow>
+      )
+    }
     if (kind === "no_room")
       return (
         <NeedRow kind={kind} title={t("No room yet for {guest}", { guest: row.guest_name })}
@@ -201,7 +218,7 @@ export default function NeedsYouNow({
       )
     if (kind === "dirty")
       return (
-        <NeedRow kind={kind} title={t("Room {n} is not clean yet", { n: roomNo(row) })}
+        <NeedRow kind={kind} title={t("{room} is not clean yet", { room })}
           sub={line(row.guest_name, t("Arriving today"), time)} onOpen={() => onOpen(row.name)}>
           <Button variant="outline" className={small} onClick={() => onOpenRoom(row.room!)}>{t("Open room")}</Button>
         </NeedRow>

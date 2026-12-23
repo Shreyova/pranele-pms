@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Today's "Needs you now" (src/lib/needsYou.ts): which arrivals are listed,
+/** Today's "Needs you now" (src/lib/needsYou.ts): which guests are listed,
  *  why, and in what order. */
 import assert from "node:assert/strict"
 import fs from "node:fs"
@@ -16,7 +16,8 @@ const rooms = [
   { name: "H-2", room_type: "STD", housekeeping_status: "Dirty" },
 ]
 const guest = (name, o = {}) => ({ name, room: "H-1", room_type: "STD", eta: null, paid_total: 0, balance_due: 0, ...o })
-const needs = (...arrivals) => mod.arrivalNeeds(arrivals, rooms).map((n) => `${n.kind}:${n.row.name}`)
+let in_house = []
+const needs = (...arrivals) => mod.guestNeeds({ date: "2026-12-23", arrivals, in_house, rooms }).map((n) => `${n.kind}:${n.row.name}`)
 
 assert.deepEqual(needs(), [])
 assert.deepEqual(needs(guest("A")), [], "clean room, nothing to pay")
@@ -36,4 +37,12 @@ assert.deepEqual(
   ),
   ["no_room:Early", "no_room:Late", "no_room:NoTime", "dirty:Dirty", "unpaid:Late"],
 )
+
+// guests who should have left: before the arrivals, longest overdue first
+in_house = [
+  guest("DueToday", { check_out_date: "2026-12-23" }),
+  guest("OneOver", { check_out_date: "2026-12-22", balance_due: 50 }),
+  guest("ThreeOver", { check_out_date: "2026-12-20" }),
+]
+assert.deepEqual(needs(guest("A", { room: null })), ["overstay:ThreeOver", "overstay:OneOver", "no_room:A"])
 console.log("needs-you: ok")

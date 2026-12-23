@@ -35,8 +35,9 @@ seconds.
   the people who see money.
 - **Walk-in**, beside **New booking**, books, checks in and collects from a
   guest who is at the desk.
-- **Needs you now** is what to do first: booking requests to **Accept** or
-  **Decline**, arrivals with no room yet (**Assign room**), arrivals whose
+- **Needs you now** is what to do first: guests who should have left already
+  (**Check out**), booking requests to **Accept** or **Decline**, arrivals
+  with no room yet (**Assign room**), arrivals whose
   room is not clean (**Open room**) and arrivals who have paid nothing
   (**Open bill**). Click a row to see the stay in **Details**.
 - Money is for Finance, Revenue, the night auditor and managers. A

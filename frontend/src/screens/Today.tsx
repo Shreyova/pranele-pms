@@ -51,6 +51,8 @@ import { PAGE_ACTION_SLOT } from "../components/ui/row-selection"
 import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useAuth } from "../lib/auth"
+import { overstays } from "../lib/needsYou"
+import { roomLabel } from "../lib/roomLabel"
 import { roomsReady } from "../lib/roomsReady"
 import { arrivalTime } from "../lib/timeChoices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
@@ -252,6 +254,7 @@ function CopyCheckinLink({ row }: { row: ReservationRow }) {
 
 function ReservationList(props: {
   rows: ReservationRow[]
+  rooms: RoomRow[]
   empty: string
   action: (row: ReservationRow) => React.ReactNode
   /** pick stays for a bulk action (BulkStays) */
@@ -287,7 +290,7 @@ function ReservationList(props: {
               </span>
               <span className="mt-0.5 block text-xs text-zinc-500">
                 {[
-                  row.room ? t("Room {n}", { n: row.room.split("-").pop() ?? "" }) : t("Unassigned"),
+                  row.room ? roomLabel(row.room, props.rooms, t) : t("Unassigned"),
                   tn(row.nights, "{n} night", "{n} nights"),
                   row.status === "Confirmed" && row.late_arrival ? t("Late") : "",
                   row.status === "Confirmed" && row.eta ? arrivalTime(row.eta, uiDateLocale(undefined)) : "",
@@ -432,9 +435,11 @@ function relDay(
 
 function InHouseTable({
   rows,
+  rooms,
   today,
 }: {
   rows: ReservationRow[]
+  rooms: RoomRow[]
   today?: string
 }) {
   const { t, tn } = useT()
@@ -463,7 +468,7 @@ function InHouseTable({
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-zinc-800">{row.guest_name}</span>
                 <span className="block text-xs text-zinc-500">
-                  {row.room ? t("Room {room}", { room: row.room.split("-").pop() ?? "" }) : t("No room yet")}
+                  {row.room ? roomLabel(row.room, rooms, t) : t("No room yet")}
                   {" · "}
                   {t("Leaves {when}", { when: relDay(row.check_out_date, t, today) })}
                 </span>
@@ -511,7 +516,7 @@ function InHouseTable({
                   </div>
                 </td>
                 <td className="py-2.5 tabular-nums text-zinc-600">
-                  {row.room ? row.room.split("-").pop() : t("No room yet")}
+                  {row.room ? roomLabel(row.room, rooms, t) : t("No room yet")}
                 </td>
                 <td className="py-2.5">
                   <SourceBadge row={row} />
@@ -678,8 +683,7 @@ export default function Today() {
   const occupancyPct = sellableN ? Math.round(((occupied ?? 0) / sellableN) * 100) : 0
   const arrivalsN = snap?.arrivals.length ?? 0
   const departuresN = snap?.departures.length ?? 0
-  // still here after the day they were due to leave
-  const overstays = snap?.in_house.filter((r) => r.check_out_date < snap.date).length ?? 0
+  const overdue = snap ? overstays(snap).length : 0
   const inhouseN = snap?.in_house.length ?? 0
   const revenue = Number(kpi?.revenue_today ?? 0)
   // Today's RevPAR (room revenue / rooms). MTD lives on statistics.revpar.
@@ -925,7 +929,7 @@ export default function Today() {
             label={t("Leaving today")}
             value={departuresN + gone}
             sub={departuresN ? t("{n} still in the room", { n: departuresN }) : gone ? t("{n} already left", { n: gone }) : ""}
-            chip={overstays ? t("{n} should have left already", { n: overstays }) : ""}
+            chip={overdue ? t("{n} should have left already", { n: overdue }) : ""}
             to="/in-house?tab=departures"
           />
           {mode === "rental" && figures ? (
@@ -1078,6 +1082,7 @@ export default function Today() {
         onOpen={openDetails}
         onAssign={(res) => setMoving({ res, number: null })}
         onOpenRoom={(room) => setRoomPanel({ room })}
+        onCheckOut={setCheckingOut}
       />
     ),
     arrivals: (
@@ -1097,6 +1102,7 @@ export default function Today() {
         <CardContent className="pt-1">
           <BulkStays
             rows={snap?.arrivals ?? []}
+            rooms={allRooms}
             picking={picking === "arrivals"}
             onOpen={(row) => openDetails(row.name)}
             empty={t("No arrivals expected today.")}
@@ -1153,6 +1159,7 @@ export default function Today() {
         <CardContent className="pt-1">
           <BulkStays
             rows={snap?.departures ?? []}
+            rooms={allRooms}
             picking={picking === "departures"}
             onOpen={(row) => openDetails(row.name)}
             empty={t("No departures due today.")}
@@ -1242,7 +1249,7 @@ export default function Today() {
           </Link>
         </CardHeader>
         <CardContent className="pt-1">
-          <InHouseTable rows={snap?.in_house ?? []} today={snap?.date} />
+          <InHouseTable rows={snap?.in_house ?? []} rooms={allRooms} today={snap?.date} />
         </CardContent>
       </Card>
     ),

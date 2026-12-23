@@ -1424,10 +1424,11 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+{guest} should have left on {date},{guest} should have left on {date},كان يجب أن يغادر {guest} في {date},{guest} debía salir el {date},{guest} devia ter saído em {date},{guest} 应于 {date} 离店,,guest date,translated
 Nothing needs you right now.,Nothing needs you right now.,لا شيء يحتاج إليك الآن.,Nada requiere su atención ahora.,Nada precisa de si neste momento.,目前没有需要您处理的事项。,,,translated
 {guest} asks to book,{guest} asks to book,{guest} يطلب الحجز,{guest} pide una reserva,{guest} pede uma reserva,{guest} 申请预订,,guest,translated
 No room yet for {guest},No room yet for {guest},لا توجد غرفة بعد لـ {guest},{guest} aún no tiene habitación,{guest} ainda não tem quarto,{guest} 尚未分配客房,,guest,translated
-Room {n} is not clean yet,Room {n} is not clean yet,الغرفة {n} لم تُنظَّف بعد,La habitación {n} aún no está limpia,O quarto {n} ainda não está limpo,{n} 号房尚未清洁,,n,translated
+{room} is not clean yet,{room} is not clean yet,لم تُنظَّف {room} بعد,{room} aún no está limpia,{room} ainda não está limpo,{room} 尚未清洁,,room,translated
 {amount} not paid yet,{amount} not paid yet,{amount} لم يُدفع بعد,{amount} sin pagar,{amount} por pagar,{amount} 尚未支付,,amount,translated
 Open room,Open room,فتح الغرفة,Abrir habitación,Abrir quarto,打开客房,,,translated
 Show all {n},Show all {n},عرض الكل ({n}),Mostrar los {n},Mostrar todos os {n},显示全部 {n} 项,,n,translated
