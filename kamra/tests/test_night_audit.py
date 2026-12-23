@@ -1501,6 +1501,11 @@ class NightAuditChecklistTestCase(AuditTestCase):
 		self.assertEqual(s["open_business_date"], closed)
 		rows = {r["property"]: r for r in night_audit.eod_overview()}
 		self.assertEqual(rows[PROP_A]["stuck_date"]["audit"], out["audit"])
+		last, run = rows[PROP_A]["last_run"], frappe.get_doc("Night Audit Run", out["audit"])
+		self.assertEqual(
+			(last["room_charges_posted"], last["amount_posted"], last["exceptions"]),
+			(run.room_charges_posted or 0, run.amount_posted or 0, run.exceptions or 0))
+		self.assertTrue(last["creation"])
 		rec = night_audit.recover_stuck_business_date(PROP_A)
 		self.assertEqual(rec["next_business_date"], TODAY)
 		self.assertEqual(get_business_date(PROP_A), TODAY)

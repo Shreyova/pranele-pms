@@ -172,6 +172,11 @@ export interface BookingInitial {
  *  its menu link carries. */
 export type DeskCounts = Record<DeskTab | `arrivals&view=${DeskView}`, number>
 
+export interface AgentAsk {
+  prompt: string
+  property: string
+}
+
 export interface ShellContext {
   refreshKey: number
   canBook: boolean
@@ -183,6 +188,9 @@ export interface ShellContext {
   mode: PropertyMode
   /** Show a booking in the right-hand Details panel. */
   openDetails: (reservation: string) => void
+  /** Put a question in the agent's box in that panel, for the person to read
+   *  and send. Missing where the panel has no agent. */
+  askAgent?: (ask: AgentAsk) => void
   /** Close that panel. */
   closeDetails: () => void
   /** Something changed: every screen and the panel read again. */
@@ -984,6 +992,13 @@ export default function AppShell() {
     setAgentTab(true)
     setAgentOpen(true)
   }
+  // a screen's question, about the property it shows: gone once you leave it
+  const [ask, setAsk] = useState<(AgentAsk & { from: string }) | null>(null)
+  const askHere = ask?.from === location.pathname ? ask : null
+  const askAgent = (q: AgentAsk) => {
+    setAsk({ ...q, from: location.pathname })
+    openAgent()
+  }
   const closePanel = () => {
     setDetailsFor(null)
     setAgentOpen(false)
@@ -1061,6 +1076,7 @@ export default function AppShell() {
       if (canBook) setBooking(initial)
     },
     openDetails,
+    askAgent: canPanel && canAgent ? askAgent : undefined,
     closeDetails: closePanel,
     refresh: () => setRefreshKey((k) => k + 1),
     showDeskCounts: setDeskCounts,
@@ -1567,7 +1583,7 @@ export default function AppShell() {
                 ) : null}
                 {canAgent && (onAgentTab || chatUsed) ? (
                   <div role="tabpanel" className={cn("min-h-0 flex-1", !onAgentTab && "hidden")}>
-                    <AgentPanelChat key={`${property}:${agentChat}`} variant="panel" shell={shell} />
+                    <AgentPanelChat key={`${property}:${agentChat}`} variant="panel" shell={shell} ask={askHere} />
                   </div>
                 ) : null}
               </Suspense>
