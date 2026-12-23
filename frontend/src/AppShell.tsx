@@ -666,14 +666,15 @@ function ModuleRail({
     const first = firstPage(app)
     if (first) navigate(first, { state: { app: app.id } })
   }
-  // labelled: a short label under the icon (up to two lines); collapsed:
+  // labelled: a short label under the icon, up to two lines. A word never
+  // splits: the rail grows to fit the longest one, whatever the font. Collapsed:
   // icons only, the label kept for screen readers
   const stacked = drawer || !collapsed
   const label = (text: string, active = false) =>
     stacked ? (
       <span
         className={cn(
-          "line-clamp-2 block max-w-full break-words text-xs leading-tight",
+          "line-clamp-2 block max-w-28 wrap-normal text-xs leading-tight",
           active ? "font-semibold text-zinc-900" : "font-medium text-zinc-600",
         )}
       >
@@ -714,7 +715,7 @@ function ModuleRail({
   const isFoot = (a: AppDef) => a.id === "reports" || a.id === SETTINGS_APP
   const foot = apps.filter(isFoot)
   return (
-    <nav aria-label={t("Modules")} className="flex min-h-0 flex-col items-center gap-1 overflow-y-auto overscroll-contain">
+    <nav aria-label={t("Modules")} className="flex min-h-0 flex-col items-center gap-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
       {apps.filter((a) => !isFoot(a)).map(moduleButton)}
       {connected.map((app) => (
         <a key={app.app_id} href={app.url} target="_blank" rel="noreferrer" title={app.name} className={rowCls}>
@@ -1358,7 +1359,7 @@ export default function AppShell() {
         className={cn(
           "sticky hidden shrink-0 flex-col justify-center sm:flex print:hidden",
           UNDER_HEADER, COLUMN_HEIGHT,
-          railCollapsed ? "w-12" : "w-[4.75rem]",
+          railCollapsed ? "w-12" : "w-min min-w-[4.75rem]",
         )}
       >
         {rail.length ? (
@@ -1385,7 +1386,7 @@ export default function AppShell() {
             aria-hidden
           />
           <div className="absolute inset-y-0 start-0 flex w-80 max-w-[90vw] bg-panel shadow-2xl animate-fade-in">
-            <div className="flex w-[5.25rem] shrink-0 flex-col border-e border-zinc-200 bg-canvas px-1 py-4">
+            <div className="flex w-min min-w-[5.25rem] shrink-0 flex-col border-e border-zinc-200 bg-canvas px-1 py-4">
               <ModuleRail apps={rail} current={currentApp} collapsed drawer />
             </div>
             <aside className="flex min-w-0 flex-1 flex-col px-3 py-4">
