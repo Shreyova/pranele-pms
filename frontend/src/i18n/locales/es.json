@@ -1481,6 +1481,7 @@
   "Check-in steps": "Pasos del registro de entrada",
   "Check-in summary": "Resumen del registro de entrada",
   "Check-in time": "Hora de entrada",
+  "Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.": "El check-in registra la hora actual. Si el huésped llegó antes, corríjala después en la tarjeta de registro.",
   "Check-out": "Salida",
   "Check-out Time": "Hora de salida",
   "Check-out must be after check-in.": "La fecha de salida debe ser posterior a la fecha de entrada.",

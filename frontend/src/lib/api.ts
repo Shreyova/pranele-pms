@@ -2049,6 +2049,8 @@ export interface ReservationDetail {
   /** "HH:MM", or null when none was set */
   planned_check_in_time?: string | null
   planned_check_out_time?: string | null
+  /** when the guest really came */
+  actual_check_in?: string | null
   adults: number
   children: number
   room: string | null

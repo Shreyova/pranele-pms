@@ -1590,6 +1590,7 @@
   "Check-in steps": "செக்-இன் படிகள்",
   "Check-in summary": "செக்-இன் சுருக்கம்",
   "Check-in time": "செக்-இன் நேரம்",
+  "Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.": "செக்-இன் தற்போதைய நேரத்தைப் பதிவு செய்கிறது. விருந்தினர் முன்பே வந்திருந்தால், பின்னர் பதிவு அட்டையில் திருத்தவும்.",
   "Check-in Time": "செக்-இன் நேரம்",
   "Check-out must be after check-in.": "செக்-அவுட் செக்-இன்னுக்குப் பிறகு இருக்க வேண்டும்.",
   "Check-out posts the remaining nights first, and that failed: {v0}": "செக்-அவுட் முதலில் மீதமுள்ள இரவுகளைப் பதிவுசெய்யும், அது தோல்வியடைந்தது: {v0}",

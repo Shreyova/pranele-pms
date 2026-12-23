@@ -29,6 +29,7 @@ from frappe import _
 from frappe.utils import cint, flt, now_datetime, nowdate
 
 from kamra.authz import require_perm
+from kamra.day_use import hhmm
 from kamra.guest_documents import id_status, used_stays_count
 
 DESK = ("Front Desk", "Night Auditor", "Kamra Agent")
@@ -750,6 +751,11 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			{"step": s["step_key"], "title": s["title"], "tip": s.get("tip") or ""}
 			for s in soft_pending(steps)],
 		"rooms": _free_rooms(res) if not res.room else [],
+		# what check_in will record as the arrival, by the same clock, and when
+		# the guest is due out: the agreed time, else the property's
+		"now": str(now_datetime().replace(microsecond=0)),
+		"check_out_by": hhmm(res.get("planned_check_out_time")
+		                     or frappe.db.get_value("Property", res.property, "checkout_time")),
 		# booked to arrive after today: check_in moves the arrival here
 		"early_arrival_to": early_arrival_to(res),
 		# the night audit is overdue: check_in needs a supervisor (or the

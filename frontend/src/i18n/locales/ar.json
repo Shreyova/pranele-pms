@@ -629,6 +629,7 @@
   "Check-in steps": "خطوات تسجيل الوصول",
   "Check-in summary": "ملخص تسجيل الوصول",
   "Check-in time": "وقت تسجيل الوصول",
+  "Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.": "يسجّل تسجيل الوصول الوقت الحالي. إذا وصل الضيف قبل ذلك، صحّحه في بطاقة التسجيل لاحقًا.",
   "Check-out": "تسجيل المغادرة",
   "Check-out Time": "وقت تسجيل المغادرة",
   "Check-out must be after check-in.": "يجب أن يكون تاريخ المغادرة بعد تاريخ الوصول.",

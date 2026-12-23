@@ -2,6 +2,7 @@
 blacklisted, and how a rental's guest gets in."""
 
 import frappe
+from frappe.utils import get_datetime, now_datetime
 
 from kamra.checkin import checkin_flow
 from kamra.tests.audit_fixtures import (
@@ -34,6 +35,16 @@ class CheckinSheetTest(AuditTestCase):
 		self.assertEqual(checkin_flow(self.res.name)["keys"]["access_instructions"], "")
 		frappe.db.set_value("Property", PROP_A, "property_kind", "Short Term Rental")
 		self.assertEqual(checkin_flow(self.res.name)["keys"]["access_instructions"], "Gate code 1234")
+
+	def test_present_time_and_the_policy_check_out(self):
+		"""Check-in records the present time; check-out stays on the agreed
+		time, or the property's."""
+		frappe.db.set_value("Property", PROP_A, "checkout_time", "10:00:00")
+		flow = checkin_flow(self.res.name)
+		self.assertLess(abs((now_datetime() - get_datetime(flow["now"])).total_seconds()), 60)
+		self.assertEqual(flow["check_out_by"], "10:00")
+		frappe.db.set_value("Reservation", self.res.name, "planned_check_out_time", "12:30:00")
+		self.assertEqual(checkin_flow(self.res.name)["check_out_by"], "12:30")
 
 	def test_says_whether_the_property_runs_outlets(self):
 		frappe.db.set_value("Property", PROP_A, "enabled_modules", "front-desk,housekeeping")

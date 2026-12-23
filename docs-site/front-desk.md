@@ -410,7 +410,7 @@ in-house guest, or with **Registration card** on the booking.
 3. To correct the guest's nationality, click **edit** next to
    **Nationality**.
 4. If the guest arrived or left at a different time than planned, click
-   **edit** next to **Actual check-in** or **Actual check-out**. To move
+   **edit** next to **Check-in** or **Actual check-out**. To move
    check-in earlier than when you checked the guest in (the guest arrived
    at 09:00 and you pressed Check-in at 12:15), type why and enter your
    cashier PIN (asked even if your hotel doesn't otherwise use PINs); it can't go back further than the day before the booked

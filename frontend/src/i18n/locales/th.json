@@ -1481,6 +1481,7 @@
   "Check-in steps": "ขั้นตอนเช็คอิน",
   "Check-in summary": "สรุปการเช็คอิน",
   "Check-in time": "เวลาเช็คอิน",
+  "Check-in records the present time. If the guest came earlier, correct it on the registration card afterwards.": "การเช็คอินบันทึกเวลาปัจจุบัน หากแขกมาถึงก่อนหน้านี้ ให้แก้ไขในบัตรลงทะเบียนภายหลัง",
   "Check-out": "เช็คเอาท์",
   "Check-out Time": "เวลาเช็คเอาท์",
   "Check-out must be after check-in.": "วันเช็คเอาท์ต้องอยู่หลังวันเช็คอิน",

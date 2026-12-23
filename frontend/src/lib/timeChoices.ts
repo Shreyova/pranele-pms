@@ -19,6 +19,13 @@ export function timeChoices(current?: string | null, stepMinutes = 30): string[]
   return out
 }
 
+/** A server time ("2026-12-23 20:05:00") as "23 Dec, 8:05 PM". */
+export function dayAndTime(at: string, locale?: string | string[]): string {
+  const d = new Date(at.slice(0, 19).replace(" ", "T"))
+  if (Number.isNaN(d.getTime())) return at
+  return d.toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+}
+
 /** A guest's arrival time for the screen: "14:30" the way the language writes
  *  the time (2:30 PM), anything else ("after dinner") as they said it. */
 export function arrivalTime(eta: string, locale?: string | string[]): string {
