@@ -5,7 +5,7 @@
 
 import { CalendarDays, Tags } from "lucide-react"
 
-import { APP_TILE, type AppDef, type AppNavItem, type PropertyMode } from "./apps"
+import { APP_TILE, SETTINGS_APP, type AppDef, type AppNavItem, type PropertyMode } from "./apps"
 
 /** Which menu a property gets, from what it already stores: its kind and the
  *  modules it runs. A hotel that runs F&B or Events gets the full (resort)
@@ -68,6 +68,12 @@ function oneDailyClose(apps: AppDef[], mode: PropertyMode): AppDef[] {
         })
 }
 
+/** What a rental calls these Settings pages. */
+const RENTAL_SETTINGS: Record<string, string> = {
+  "/rooms": "Units",
+  "/settings/housekeeping": "Turnovers",
+}
+
 /** The modules this person can reach (visibleApps), arranged for the
  *  property. Pages it does not list are kept, marked `tucked`, so opening
  *  one from search still finds its module and breadcrumb. */
@@ -78,7 +84,9 @@ export function menuApps(apps: AppDef[], mode: PropertyMode): AppDef[] {
     items: a.items.map((i) => {
       // the only Daily close this person has always shows
       const shown = i.to === "/end-of-day" || (listed(a, mode) && listed(i, mode))
-      return shown ? i : { ...i, tucked: true }
+      const label = a.id === SETTINGS_APP && mode === "rental" ? RENTAL_SETTINGS[i.to ?? ""] : undefined
+      const named = label ? { ...i, label, keywords: [...(i.keywords ?? []), i.label] } : i
+      return shown ? named : { ...named, tucked: true }
     }),
   }))
 }

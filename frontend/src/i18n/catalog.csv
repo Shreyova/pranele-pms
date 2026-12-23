@@ -1424,6 +1424,11 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+"Units, turnovers, seasons and long-stay discounts","Units, turnovers, seasons and long-stay discounts",الوحدات والتنظيف بين الضيوف والمواسم وخصومات الإقامة الطويلة,"Unidades, limpiezas entre estancias, temporadas y descuentos por estancia larga","Unidades, trocas de hóspedes, temporadas e descontos por estadia longa",房源、换客清洁、季节和长住折扣,,,translated
+Turn parts of the app on or off,Turn parts of the app on or off,تشغيل أجزاء التطبيق أو إيقافها,Activa o desactiva partes de la aplicación,Ative ou desative partes do aplicativo,开启或关闭应用的各个部分,,,translated
+Filter settings…,Filter settings…,تصفية الإعدادات…,Filtrar ajustes…,Filtrar configurações…,筛选设置…,,,translated
+No settings match “{q}”.,No settings match “{q}”.,لا توجد إعدادات تطابق «{q}».,Ningún ajuste coincide con «{q}».,Nenhuma configuração corresponde a “{q}”.,没有与“{q}”匹配的设置。,,q,translated
++{n} more,+{n} more,+{n} أخرى,+{n} más,+{n} mais,还有 {n} 项,,n,translated
 No tasks yet,No tasks yet,لا توجد مهام بعد,Aún no hay tareas,Ainda não há tarefas,还没有任务,,,translated
 New task,New task,مهمة جديدة,Nueva tarea,Nova tarefa,新任务,,,translated
 No tasks match,No tasks match,لا توجد مهام مطابقة,Ninguna tarea coincide,Nenhuma tarefa corresponde,没有符合的任务,,,translated

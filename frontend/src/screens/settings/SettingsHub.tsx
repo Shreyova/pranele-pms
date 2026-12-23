@@ -258,11 +258,11 @@ export default function SettingsHub() {
         out.push({ to: `/settings/${p.id}`, pageTitle: p.title, label: p.title, sub: p.description })
     // the pages Settings lists that are not the hub's own (Rooms, Rate Plans)
     for (const p of settingsPages ?? [])
-      if (p.to && !p.to.startsWith("/settings/") && has(p.label, ...(p.keywords ?? [])))
+      if (p.to && !out.some((h) => h.to === p.to && !h.key) && has(p.label, ...(p.keywords ?? [])))
         out.push({ to: p.to, pageTitle: p.group ?? "Settings", label: p.label })
     // what is called what you typed comes first
     const named = (h: SearchHit) => [h.label, t(h.label)].some((x) => x.toLowerCase().startsWith(q.trim().toLowerCase()))
-    return [...out.filter(named), ...out.filter((h) => !named(h))].slice(0, 12)
+    return [...out.filter(named), ...out.filter((h) => !named(h))]
   }, [q, schema, nav, t, settingsPages])
 
   const go = useCallback(
@@ -301,17 +301,17 @@ export default function SettingsHub() {
             searchRef.current?.blur()
           }
         }}
-        placeholder={t("Search settings")}
-        aria-label={t("Search settings")}
+        placeholder={section ? t("Search settings") : t("Filter settings…")}
+        aria-label={section ? t("Search settings") : t("Filter settings…")}
         className="w-full rounded-lg border border-zinc-200 bg-white py-1.5 ps-9 pe-8 text-sm placeholder:text-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
       />
       <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-zinc-200 px-1.5 text-xs text-zinc-400">/</kbd>
-      {searchOpen && q.trim() && (
+      {section && searchOpen && q.trim() && (
         <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-lg lg:w-96">
           {hits.length === 0 ? (
             <p className="px-3 py-3 text-sm text-zinc-400">{t("No setting matches.")}</p>
           ) : (
-            hits.map((h, i) => (
+            hits.slice(0, 12).map((h, i) => (
               <button
                 key={`${h.to}-${h.key ?? i}`}
                 type="button"
@@ -339,7 +339,21 @@ export default function SettingsHub() {
   if (!section) {
     if (!settingsPages) return <p className="py-10 text-center text-sm text-zinc-400">{t("Loading…")}</p>
     if (settingsPages.length)
-      return <SettingsHome pages={settingsPages} mode={mode} canSetType={schema.is_admin} search={searchBox} />
+      return (
+        <SettingsHome
+          pages={settingsPages}
+          mode={mode}
+          canSetType={schema.is_admin}
+          filterBox={searchBox}
+          q={q.trim()}
+          found={hits}
+          onClear={() => {
+            setQ("")
+            searchRef.current?.focus()
+          }}
+          picked={search.get("card")}
+        />
+      )
   }
   if (!nav.length)
     return <p className="py-10 text-center text-sm text-zinc-500">{t("Your role has no settings to manage.")}</p>
