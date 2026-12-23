@@ -47,7 +47,7 @@ import {
   type AppNavItem,
   type PropertyMode,
 } from "./lib/apps"
-import { settingsCards } from "./lib/settingsCards"
+import { cardLink, settingsCards } from "./lib/settingsCards"
 import { firstPage, menuApps, menuItems, propertyMode, railApps } from "./lib/menu"
 import ConnectedAppIcon from "./components/ConnectedAppIcon"
 import {
@@ -1067,7 +1067,7 @@ export default function AppShell() {
     ]
     if (pageItem) {
       const page = t(pageItem.label)
-      if (openCard && t(openCard.name) !== page) out.push({ label: t(openCard.name), to: openCard.to })
+      if (openCard && t(openCard.name) !== page) out.push({ label: t(openCard.name), to: cardLink(openCard.id) })
       const group = pageItem.group ? t(pageItem.group) : null
       if (group && group !== page && !out.some((c) => c.label === group)) out.push({ label: group })
       if (page !== out[out.length - 1].label) out.push({ label: page, to: pageItem.to })
@@ -1142,15 +1142,17 @@ export default function AppShell() {
       {settingsCards(items).map((card) => {
         const open = !!pageItem && card.pages.includes(pageItem)
         const only = card.pages.length === 1
+        // on the Settings home: the card asked for
+        const picked = location.pathname === "/settings" && new URLSearchParams(location.search).get("card") === card.id
         return (
           <div key={card.id}>
             <Link
-              to={card.to}
-              aria-current={open && only ? "page" : undefined}
+              to={cardLink(card.id)}
+              aria-current={(open && only) || picked ? "page" : undefined}
               className={cn(
                 "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium",
-                open ? "text-brand-700" : "text-zinc-600 hover:bg-zinc-100",
-                open && only && "bg-brand-50",
+                open || picked ? "text-brand-700" : "text-zinc-600 hover:bg-zinc-100",
+                ((open && only) || picked) && "bg-brand-50",
               )}
             >
               <card.icon className="size-4 shrink-0" aria-hidden />

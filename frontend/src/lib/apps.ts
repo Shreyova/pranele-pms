@@ -278,6 +278,9 @@ export interface AppNavItem {
   when?: "verify" | "zatca" | "usage"
 }
 
+/** Setup a short-term rental seldom needs: its Settings leaves it to search. */
+const NOT_RENTAL: PropertyMode[] = ["hotel", "resort"]
+
 export interface AppDef {
   id: string
   name: string
@@ -624,32 +627,32 @@ export const APPS: AppDef[] = [
       { to: "/finish-setup", label: "Finish setup", icon: ListChecks, group: "Property", card: "property",
         keywords: ["onboarding", "checklist", "getting started", "setup wizard"] },
       // Rooms and rates
-      { to: "/floors", label: "Floors", icon: Layers, group: "Rooms and housekeeping", card: "rooms",
+      { to: "/floors", label: "Floors", icon: Layers, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
         keywords: ["Floor order", "Storeys", "Levels"] },
-      { to: "/room-types", label: "Room Types", icon: LayoutGrid, group: "Rooms and housekeeping", card: "rooms",
+      { to: "/room-types", label: "Room Types", icon: LayoutGrid, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
         also: [{ app: "revenue" }] },
       { to: "/rooms", label: "Rooms", icon: BedDouble, group: "Rooms and housekeeping", card: "rooms",
         keywords: ["Add rooms", "Room setup", "Floors", "Room numbers"] },
-      { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and housekeeping", card: "rooms",
+      { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
         perm: ["Property", "configure"],
         keywords: ["Room inventory", "Room items", "Asset count", "Missing items", "Checklist"] },
       { to: "/cleaning-checklists", label: "Cleaning Checklists", icon: ClipboardCheck,
-        group: "Rooms and housekeeping", card: "rooms", app: "housekeeping",
+        group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL, app: "housekeeping",
         roles: ["Housekeeping Supervisor", ...ADMIN_ROLES],
         keywords: ["Checklist", "Cleaning steps", "Room type checklist", "Inspection"] },
       { to: "/settings/housekeeping", label: "Housekeeping settings", icon: SettingsIcon,
         group: "Rooms and housekeeping", card: "rooms", app: "housekeeping",
         roles: ["Housekeeping Supervisor", ...ADMIN_ROLES] },
-      { to: "/rate-plans", label: "Rate Plans", icon: Tags, group: "Revenue", card: "rooms", app: "revenue" },
+      { to: "/rate-plans", label: "Rate Plans", icon: Tags, group: "Revenue", card: "rooms", modes: NOT_RENTAL, app: "revenue" },
       { to: "/seasons", label: "Seasons", icon: CalendarDays, group: "Revenue", card: "rooms", app: "revenue" },
-      { to: "/guardrails", label: "Guardrails", icon: ShieldCheck, group: "Revenue", card: "rooms", app: "revenue" },
-      { to: "/packages", label: "Packages", icon: Package, group: "Revenue", card: "rooms", app: "revenue",
+      { to: "/guardrails", label: "Guardrails", icon: ShieldCheck, group: "Revenue", card: "rooms", modes: NOT_RENTAL, app: "revenue" },
+      { to: "/packages", label: "Packages", icon: Package, group: "Revenue", card: "rooms", modes: NOT_RENTAL, app: "revenue",
         keywords: ["holiday package", "pacote", "carnaval", "reveillon", "special offer", "feriado", "closed package"] },
       { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent, group: "Revenue", card: "rooms", app: "revenue",
         keywords: ["length of stay", "LOS", "weekly", "monthly", "extended stay"] },
-      { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed, group: "Revenue", card: "rooms", app: "revenue" },
-      { to: "/experiences", label: "Experiences", icon: Compass, group: "Revenue", card: "rooms", app: "revenue" },
-      { to: "/settings/revenue", label: "Revenue settings", icon: SettingsIcon, group: "Revenue", card: "rooms",
+      { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed, group: "Revenue", card: "rooms", modes: NOT_RENTAL, app: "revenue" },
+      { to: "/experiences", label: "Experiences", icon: Compass, group: "Revenue", card: "rooms", modes: NOT_RENTAL, app: "revenue" },
+      { to: "/settings/revenue", label: "Revenue settings", icon: SettingsIcon, group: "Revenue", card: "rooms", modes: NOT_RENTAL,
         app: "revenue", roles: ["Revenue Manager", ...ADMIN_ROLES] },
       // Team
       { to: "/settings/staff", label: "Staff & Access", icon: UserCog, group: "Team", card: "team" },
@@ -678,19 +681,19 @@ export const APPS: AppDef[] = [
       // Modules
       { to: "/settings/modules", label: "Modules", icon: ToggleRight, group: "Modules", card: "modules",
         roles: ADMIN_ROLES },
-      { to: "/menu-items", label: "Menu", icon: ClipboardList, group: "F&B", card: "modules", app: "fnb" },
-      { to: "/ingredients", label: "Ingredients", icon: Boxes, group: "F&B", card: "modules", app: "fnb",
+      { to: "/menu-items", label: "Menu", icon: ClipboardList, group: "F&B", card: "modules", modes: NOT_RENTAL, app: "fnb" },
+      { to: "/ingredients", label: "Ingredients", icon: Boxes, group: "F&B", card: "modules", modes: NOT_RENTAL, app: "fnb",
         keywords: ["Store cupboard", "UOM", "Recipes", "Stock"] },
-      { to: "/outlets", label: "Outlets", icon: Store, group: "F&B", card: "modules", app: "fnb" },
-      { to: "/printers", label: "Printers", icon: Printer, group: "F&B", card: "modules", app: "fnb",
+      { to: "/outlets", label: "Outlets", icon: Store, group: "F&B", card: "modules", modes: NOT_RENTAL, app: "fnb" },
+      { to: "/printers", label: "Printers", icon: Printer, group: "F&B", card: "modules", modes: NOT_RENTAL, app: "fnb",
         keywords: ["Kitchen printers", "KOT", "Print station", "Thermal"] },
-      { to: "/settings/fnb", label: "F&B settings", icon: SettingsIcon, group: "F&B", card: "modules", app: "fnb",
+      { to: "/settings/fnb", label: "F&B settings", icon: SettingsIcon, group: "F&B", card: "modules", modes: NOT_RENTAL, app: "fnb",
         roles: ["Finance", "F&B Manager", ...ADMIN_ROLES] },
-      { to: "/venues", label: "Halls & Venues", icon: Landmark, group: "Events", card: "modules", app: "events",
+      { to: "/venues", label: "Halls & Venues", icon: Landmark, group: "Events", card: "modules", modes: NOT_RENTAL, app: "events",
         perm: ["Venue", "read"] },
-      { to: "/banquet-catalogue", label: "Menus & Services", icon: UtensilsCrossed, group: "Events", card: "modules",
+      { to: "/banquet-catalogue", label: "Menus & Services", icon: UtensilsCrossed, group: "Events", card: "modules", modes: NOT_RENTAL,
         app: "events" },
-      { to: "/settings/events", label: "Events settings", icon: SettingsIcon, group: "Events", card: "modules",
+      { to: "/settings/events", label: "Events settings", icon: SettingsIcon, group: "Events", card: "modules", modes: NOT_RENTAL,
         app: "events", roles: ["Revenue Manager", ...ADMIN_ROLES] },
       // Connections
       { to: "/marketplace", label: "Marketplace", icon: Store, group: "Integrations", card: "connections" },
