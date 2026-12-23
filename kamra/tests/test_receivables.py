@@ -363,3 +363,20 @@ class ReceivablesTestCase(cc.CreditControlTestCase):
 		self.assertAlmostEqual(pos["total_debit"], 200, 2)
 		self.assertAlmostEqual(pos["total_credit"], 150, 2)
 		self.assertAlmostEqual(pos["balance"], 50, 2)
+
+	def test_ar_list_says_which_accounts_have_a_payment_to_confirm(self):
+		def waiting():
+			return next(r["payments_to_confirm"] for r in receivables.ar_accounts(PROP_A)["accounts"]
+			            if r["name"] == self.account)
+		self.assertEqual(waiting(), 0)
+		asked = [frappe.get_doc({"doctype": "Company Payment Request", "property": PROP_A,
+		                         "account": self.account, "amount": 100,
+		                         "mode": "Bank Transfer"}).insert(ignore_permissions=True)
+		         for _ in range(3)]
+		self.assertEqual(waiting(), 3)
+		asked[0].db_set("status", "Rejected")  # decided: no longer waiting
+		self.assertEqual(waiting(), 2)
+
+	def test_account_shows_where_its_statements_go(self):
+		frappe.db.set_value("Corporate Account", self.company, "contact_email", "ap@example.com")
+		self.assertEqual(ledger.city_ledger_account(self.account)["contact_email"], "ap@example.com")

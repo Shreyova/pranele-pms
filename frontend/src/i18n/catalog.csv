@@ -4334,6 +4334,15 @@ New charges of this room stay on its own bill,New charges of this room stay on i
 New chat,New chat,محادثة جديدة,Nueva conversación,Novo bate-papo,新建对话,AppShell.tsx,,translated
 New company,New company,الشركة الجديدة,Nueva empresa,Nova empresa,新建公司,components/ChangeCompany.tsx,,translated
 New company account,New company account,حساب شركة جديد,Nueva cuenta de empresa,Nova conta de empresa,新建公司账户,screens/Receivables.tsx,,translated
+Actions for {v0},Actions for {v0},إجراءات {v0},Acciones para {v0},Ações para {v0},{v0} 的操作,,v0,translated
+Applies {v0},Applies {v0},يُطبَّق {v0},Aplica {v0},Aplica {v0},冲抵 {v0},,v0,translated
+Balance after: {v0},Balance after: {v0},الرصيد بعدها: {v0},Saldo después: {v0},Saldo depois: {v0},之后余额：{v0},,v0,translated
+Change in Companies,Change in Companies,التغيير في الشركات,Cambiar en Empresas,Alterar em Empresas,在公司中更改,,,translated
+Disputed,Disputed,متنازع عليها,En disputa,Contestada,有争议,,,translated
+None yet. Statements can't be emailed.,None yet. Statements can't be emailed.,لا يوجد بعد. لا يمكن إرسال كشوف الحساب بالبريد.,Aún no hay. No se pueden enviar estados de cuenta por correo.,Ainda não há. Os extratos não podem ser enviados por e-mail.,尚未填写，无法发送对账单邮件。,,,translated
+Pick the bill,Pick the bill,اختر الفاتورة,Elige la factura,Escolha a conta,选择账单,,,translated
+Tax withheld on {v0} is more than it owes.,Tax withheld on {v0} is more than it owes.,الضريبة المستقطعة على {v0} أكبر من المستحق عليها.,El impuesto retenido en {v0} supera lo que debe.,O imposto retido em {v0} é maior do que o valor devido.,{v0} 的预扣税超过了欠款。,,v0,translated
+{v0} owes {v1}.,{v0} owes {v1}.,المستحق على {v0} هو {v1}.,{v0} debe {v1}.,{v0} deve {v1}.,{v0} 欠 {v1}。,,v0 v1,translated
 New dates re-price this stay: {v0} → {v1},New dates re-price this stay: {v0} → {v1},التواريخ الجديدة تعيد تسعير هذه الإقامة: {v0} → {v1},Las nuevas fechas cambian el precio de la estancia: {v0} → {v1},Novas datas reajustam o preço desta estadia: {v0} → {v1},新日期重新计价：{v0} → {v1},screens/ReservationDetail.tsx,v0 v1,translated
 New departure,New departure,مغادرة جديدة,Nueva salida,Nova saída,新离店日期,components/GroupControl.tsx,,translated
 New dish,New dish,طبق جديد,Nuevo plato,Novo prato,新建菜品,screens/BanquetCatalogue.tsx,,translated

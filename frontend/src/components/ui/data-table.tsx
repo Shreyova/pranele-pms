@@ -40,6 +40,11 @@ type Props<R> = {
   selectable?: boolean
   /** More Actions entries after Export and Copy (see BulkAction). */
   bulkActions?: BulkAction<R>[]
+  /** What the list has of its own (a search box), on the Columns row. */
+  toolbar?: ReactNode
+  /** Shown over the table while rows are ticked, instead of "N selected ·
+   *  Actions": a list whose actions deserve buttons of their own. */
+  selectionBar?: (s: { selected: R[]; selectAll: () => void; clear: () => void }) => ReactNode
   /** Headings in sentence case, over their column's edge. */
   plain?: boolean
 }
@@ -73,7 +78,7 @@ function raw<R>(c: Column<R>, row: R): string | number | null | undefined {
  *  to sort, choose the columns, export what is shown to CSV, and page
  *  through long lists. */
 export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName, empty, pageSize = 25,
-  selectable = false, bulkActions = [], plain = false }: Props<R>) {
+  selectable = false, bulkActions = [], plain = false, toolbar, selectionBar }: Props<R>) {
   useUILanguage()
   const [hidden, setHidden] = useState<string[]>(
     () => load(id) ?? columns.filter((c) => c.hidden).map((c) => c.key))
@@ -125,6 +130,7 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {toolbar ? <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 sm:flex-1 sm:basis-auto">{toolbar}</div> : null}
         <div className="relative">
           <Button variant="outline" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
             <Columns3 className="size-4" />{translate("Columns")}
@@ -143,11 +149,15 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
         <Button variant="outline" onClick={() => exportCsv()} disabled={!rows.length}>
           <Download className="size-4" />{translate("Export CSV")}
         </Button>
-        {selectable ? (
+        {selectable && !selectionBar ? (
           <PrimaryAction selected={selection.selected} onClear={selection.clear}
             actions={[exportSelectedAction<R>(exportCsv), copySelectedAction<R>(asTable), ...bulkActions]} />
         ) : null}
       </div>
+      {selectionBar && selection.selected.length ? selectionBar({
+        selected: selection.selected, clear: selection.clear,
+        selectAll: () => { if (selection.state(sorted) !== "all") selection.toggleAll(sorted) },
+      }) : null}
       <div className="@container overflow-x-auto">
         <table className="w-full text-sm">
           <thead className={plain ? "text-xs text-zinc-500" : "text-xs uppercase text-zinc-400"}>

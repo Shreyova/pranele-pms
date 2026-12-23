@@ -4,6 +4,7 @@ import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Sheet } from "../components/ui/sheet"
 import { fmtMoney, locale } from "../lib/money"
+import { shortDay } from "../lib/shortDay"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
 // Record a company's payment against its city ledger (AR) balance. The
@@ -57,6 +58,9 @@ type Result = {
 
 // plus the country's instant modes (a wallet / instant transfer)
 const modes = () => ["Bank Transfer", "Cheque", "Card", ...locale().instant_payment_modes, "Cash", "Other"]
+
+/** Money with the minus in front: "-₹280", not "₹-280". */
+const signed = (v: number) => (v < 0 ? `-${fmtMoney(-v)}` : fmtMoney(v))
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -132,22 +136,24 @@ export default function CityLedgerPayment(props: {
   const unapplied = r2(amt - applied)
 
   const problem = (() => {
-    if (amt <= 0) return "Enter the amount received."
+    if (amt <= 0) return translate("Enter the amount received.")
     for (const w of withheld) {
       const it = items.find((i) => i.folio === w.folio)
-      if (it && it.outstanding < -0.005) return `Tax withheld on ${it.invoice_number || it.folio} is more than it owes.`
+      if (it && it.outstanding < -0.005) return translate("Tax withheld on {v0} is more than it owes.", { v0: it.invoice_number || it.folio })
     }
     if (manual) {
       for (const p of plan) {
         const it = items.find((i) => i.folio === p.folio)
         if (it && p.amount > it.outstanding + 0.005)
-          return `${it.invoice_number || it.folio} owes ${fmtMoney(it.outstanding)}.`
+          return translate("{v0} owes {v1}.", { v0: it.invoice_number || it.folio, v1: fmtMoney(it.outstanding) })
       }
       if (applied > amt + 0.005)
-        return "The folios add up to more than the payment."
+        return translate("The folios add up to more than the payment.")
     }
     return null
   })()
+
+  const after = r2((acc?.balance ?? 0) - amt - heldTotal)
 
   const toggle = (it: OpenItem) =>
     setPicks((cur) => {
@@ -206,7 +212,7 @@ export default function CityLedgerPayment(props: {
       <div className="flex justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={() => setStep("form")}>{translate("Back")}</Button>
         <Button disabled={busy || (!!acc?.payment_pin_required && !pin)} onClick={() => void submit()}>
-          {busy ? translate("Recording…") : translate("Confirm {v0}", { v0: String(fmtMoney(amt)) })}
+          {busy ? translate("Recording…") : translate("Record payment")}
         </Button>
       </div>
     ) : (
@@ -218,7 +224,7 @@ export default function CityLedgerPayment(props: {
   return (
     <Sheet
       title={translate("Record company payment")}
-      description={(acc ? translate("{v0} · city ledger", { v0: String(acc.company) }) : translate("City ledger"))}
+      description={acc?.company}
       onClose={props.onClose}
       footer={footer}
       wide
@@ -231,7 +237,7 @@ export default function CityLedgerPayment(props: {
           {result.pending ? (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">{translate("Recorded for Finance to confirm. It does not change the account until a Finance user confirms it with their PIN.")}</p>
           ) : (
-            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800">{translate("Payment recorded. Account balance is now ")}{fmtMoney(result.balance ?? 0)}.
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800">{translate("Payment recorded. Account balance is now ")}{signed(result.balance ?? 0)}.
             </p>
           )}
           <ul className="space-y-1">
@@ -261,10 +267,10 @@ export default function CityLedgerPayment(props: {
         <div className="space-y-4 text-sm">
           <p>{translate("Record ")}<b>{fmtMoney(amt)}</b>{translate(" from ")}<b>{acc.company}</b>{translate(" by ")}{translate(mode)}
             {reference.trim() ? translate(" (ref {v0})", { v0: String(reference.trim()) }) : ""}
-            {receivedOn ? translate(", received {v0}", { v0: receivedOn }) : ""}.
+            {receivedOn ? translate(", received {v0}", { v0: shortDay(receivedOn) }) : ""}.
           </p>
           <div className="rounded-lg border border-zinc-200">
-            <div className="border-b border-zinc-100 px-4 py-2 text-xs uppercase text-zinc-400">
+            <div className="border-b border-zinc-100 px-4 py-2 text-xs text-zinc-500">
               {manual ? translate("Applied to the folios you picked") : translate("Applied oldest bill first")}
             </div>
             <ul className="divide-y divide-zinc-100">
@@ -290,8 +296,7 @@ export default function CityLedgerPayment(props: {
             <p className="text-amber-700">
               {fmtMoney(unapplied)}{translate(" is more than the bills it pays. It stays on the account as unapplied credit.")}</p>
           ) : null}
-          <p className="text-zinc-500">{translate("Balance after: ")}{fmtMoney(r2(acc.balance - amt - heldTotal))}
-          </p>
+          <p className="font-medium">{translate("Balance after: {v0}", { v0: signed(after) })}</p>
           {acc.payment_pin_required ? (
             <label className="block max-w-xs">
               <span className="mb-1 block text-zinc-500">{translate("Your cashier PIN")}</span>
@@ -303,30 +308,11 @@ export default function CityLedgerPayment(props: {
         </div>
       ) : (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label={translate("Balance")} value={acc.balance} />
-            <Stat label={translate("Open bills")} value={acc.open_balance} />
-            <Stat label={translate("Unapplied credit")} value={acc.unapplied_credit} />
-            <Stat label={translate("Overdue")} value={acc.overdue} />
-          </div>
-          <p className="-mt-2 text-xs text-zinc-500">{translate("Terms: ")}{acc.credit_days ?? 0}{translate(" days from the invoice date")}{Number(acc.credit_limit || 0) > 0
-              ? translate(" · Credit limit {v0}", { v0: String(fmtMoney(Number(acc.credit_limit))) })
-              : translate(" · No credit limit")}
+          <p className="text-sm text-zinc-600">
+            {translate("Balance")} <b className="tabular-nums text-zinc-900">{signed(acc.balance)}</b>
+            {acc.overdue > 0.005 ? <> · <span className="text-rose-700">{translate("Overdue")} {fmtMoney(acc.overdue)}</span></> : null}
+            {acc.unapplied_credit > 0.005 ? ` · ${translate("Unapplied credit")} ${fmtMoney(acc.unapplied_credit)}` : ""}
           </p>
-          <div className="grid grid-cols-5 overflow-hidden rounded-lg border border-zinc-200 text-center text-xs">
-            {([
-              ["Not due", acc.not_due],
-              ["1 to 30 overdue", acc.d1_30],
-              ["31 to 60", acc.d31_60],
-              ["61 to 90", acc.d61_90],
-              ["90+", acc.d90p],
-            ] as const).map(([k, v]) => (
-              <div key={k} className="border-r border-zinc-100 px-2 py-2 last:border-r-0">
-                <div className="text-zinc-400">{translate(k)}</div>
-                <div className="font-medium tabular-nums">{fmtMoney(v)}</div>
-              </div>
-            ))}
-          </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
             <label className="text-sm">
@@ -346,7 +332,7 @@ export default function CityLedgerPayment(props: {
               <span className="mb-1 block text-zinc-500">{translate("Mode")}</span>
               <select
                 className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                value={translate(mode)}
+                value={mode}
                 onChange={(e) => setMode(e.target.value)}
               >
                 {modes().map((m) => <option key={m} value={m}>{translate(m)}</option>)}
@@ -368,8 +354,8 @@ export default function CityLedgerPayment(props: {
                 className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
                 value={receivedOn}
                 onChange={(e) => setReceivedOn(e.target.value)}
-                title={translate("Leave blank for today's business date")}
               />
+              <span className="mt-1 block text-xs text-zinc-500">{translate("Leave blank for today's business date")}</span>
             </label>
           </div>
 
@@ -419,17 +405,17 @@ export default function CityLedgerPayment(props: {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-zinc-400">
+            <table className="w-full text-start text-sm">
+              <thead className="text-xs text-zinc-500">
                 <tr>
-                  {manual ? <th className="py-2 pr-2" /> : null}
-                  <th className="py-2 pr-3">{translate("Bill")}</th>
-                  <th className="py-2 pr-3">{translate("Guest")}</th>
-                  <th className="py-2 pr-3">{translate("Billed on")}</th>
-                  <th className="py-2 pr-3">{translate("Due")}</th>
-                  <th className="py-2 pr-3 text-right">{translate("Owed")}</th>
-                  {withTax ? <th className="py-2 pr-3 text-right">{translate("Tax withheld")}</th> : null}
-                  <th className="py-2 text-right">{translate("This payment")}</th>
+                  {manual ? <th className="text-start py-2 pe-2" /> : null}
+                  <th className="text-start py-2 pe-3">{translate("Bill")}</th>
+                  <th className="text-start py-2 pe-3">{translate("Guest")}</th>
+                  <th className="text-start py-2 pe-3">{translate("Billed on")}</th>
+                  <th className="text-start py-2 pe-3">{translate("Due")}</th>
+                  <th className="py-2 pe-3 text-end">{translate("Owed")}</th>
+                  {withTax ? <th className="py-2 pe-3 text-end">{translate("Tax withheld")}</th> : null}
+                  <th className="py-2 text-end">{translate("This payment")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -439,36 +425,36 @@ export default function CityLedgerPayment(props: {
                   return (
                     <tr key={it.folio} className="border-t border-zinc-100">
                       {manual ? (
-                        <td className="py-2 pr-2">
+                        <td className="py-2 pe-2">
                           <input type="checkbox" checked={picked} onChange={() => toggle(it)}
                             aria-label={translate("Pay {v0}", { v0: String(it.invoice_number || it.folio) })} />
                         </td>
                       ) : null}
-                      <td className="py-2 pr-3 font-mono text-xs">{it.invoice_number || it.folio}</td>
-                      <td className="py-2 pr-3">{it.guest_name || "-"}</td>
-                      <td className="py-2 pr-3">{it.invoice_date}</td>
-                      <td className={`py-2 pr-3 ${it.days_overdue ? "text-rose-700" : ""}`}>
-                        {it.due_date || "-"}
+                      <td className="whitespace-nowrap py-2 pe-3">{it.invoice_number || it.folio}</td>
+                      <td className="py-2 pe-3">{it.guest_name || "-"}</td>
+                      <td className="whitespace-nowrap py-2 pe-3">{shortDay(it.invoice_date)}</td>
+                      <td className={`py-2 pe-3 ${it.days_overdue ? "text-rose-700" : ""}`}>
+                        {it.due_date ? shortDay(it.due_date) : "-"}
                         {it.days_overdue ? (
-                          <span className="ml-1 text-xs">({it.days_overdue}{translate("d late)")}</span>
+                          <span className="ms-1 whitespace-nowrap text-xs">{translate("{n} days late", { n: it.days_overdue })}</span>
                         ) : null}
                       </td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{fmtMoney(it.owed)}</td>
+                      <td className="py-2 pe-3 text-end tabular-nums">{fmtMoney(it.owed)}</td>
                       {withTax ? (
-                        <td className="py-2 pr-3 text-right">
+                        <td className="py-2 pe-3 text-end">
                           <input type="number" min="0" step="0.01" inputMode="decimal"
-                            className="w-24 rounded border border-zinc-300 px-1.5 py-1 text-right"
+                            className="w-24 rounded border border-zinc-300 px-1.5 py-1 text-end"
                             value={held[it.folio] ?? ""} aria-label={translate("Tax withheld")}
                             onChange={(e) => setHeld((cur) => ({ ...cur, [it.folio]: e.target.value }))} />
                         </td>
                       ) : null}
-                      <td className="py-2 text-right tabular-nums">
+                      <td className="py-2 text-end tabular-nums">
                         {manual && picked ? (
                           <input
                             type="number"
                             min="0"
                             step="0.01"
-                            className="w-28 rounded border border-zinc-300 px-1.5 py-1 text-right"
+                            className="w-28 rounded border border-zinc-300 px-1.5 py-1 text-end"
                             value={picks[it.folio]}
                             onChange={(e) =>
                               setPicks((cur) => ({ ...cur, [it.folio]: e.target.value }))}
@@ -489,18 +475,19 @@ export default function CityLedgerPayment(props: {
 
           <p className={`text-sm ${problem ? "text-rose-600" : "text-zinc-500"}`}>
             {problem ??
-              `Applies ${fmtMoney(applied)}` +
+              translate("Applies {v0}", { v0: fmtMoney(applied) }) +
                 (unapplied > 0 ? translate(" · {v0} stays as unapplied credit", { v0: String(fmtMoney(unapplied)) }) : "")}
           </p>
+          {amt > 0 ? <p className="text-sm font-medium">{translate("Balance after: {v0}", { v0: signed(after) })}</p> : null}
 
           {acc.payments.length ? (
             <div>
-              <p className="mb-1 text-xs uppercase text-zinc-400">{translate("Recent payments")}</p>
+              <p className="mb-1 text-xs text-zinc-500">{translate("Recent payments")}</p>
               <ul className="space-y-0.5 text-sm text-zinc-600">
                 {acc.payments.map((p) => (
                   <li key={p.name} className="flex justify-between">
-                    <span>{p.posting_date} · {p.reference || "-"}</span>
-                    <span className={`tabular-nums ${p.reverses ? "text-rose-700" : ""}`}>{fmtMoney(p.reverses ? -(p.debit ?? 0) : p.credit)}</span>
+                    <span>{shortDay(p.posting_date)} · {p.reference || "-"}</span>
+                    <span className={`tabular-nums ${p.reverses ? "text-rose-700" : ""}`}>{signed(p.reverses ? -(p.debit ?? 0) : p.credit)}</span>
                   </li>
                 ))}
               </ul>
@@ -509,15 +496,5 @@ export default function CityLedgerPayment(props: {
         </div>
       )}
     </Sheet>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  useUILanguage()
-  return (
-    <div className="rounded-lg border border-zinc-200 px-3 py-2">
-      <div className="text-xs text-zinc-400">{translate(label)}</div>
-      <div className="text-lg font-semibold tabular-nums">{fmtMoney(value)}</div>
-    </div>
   )
 }

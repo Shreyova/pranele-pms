@@ -1801,6 +1801,8 @@ def city_ledger_account(account: str):
 		"account_credit_days": int(acc.get("credit_days") or 0),
 		"use_default_credit_days": bool(acc.get("use_default_credit_days")),
 		"billing_address": acc.get("billing_address"),
+		# where statements go; it is the company's, so it is changed there
+		"contact_email": frappe.db.get_value("Corporate Account", acc.company, "contact_email"),
 		"restricted": bool(acc.get("restricted")),
 		"restricted_reason": acc.get("restricted_reason"),
 		"balance": float(acc.balance or 0),
