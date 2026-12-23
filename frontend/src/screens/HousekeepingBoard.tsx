@@ -250,7 +250,7 @@ export default function HousekeepingBoard() {
   // inspections on: passing one gives Ready, so Inspected is not offered
   const choices = (canSupervise ? STATUSES : ATTENDANT).filter((s) => s !== "Inspected" || !inspect)
   const chipCls = (on: boolean) =>
-    cn("inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-medium max-lg:h-10",
+    cn("inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-medium max-lg:h-10",
       on ? "border-brand-300 bg-brand-50 text-brand-700" : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400")
   const dialogDone = () => {
     setCheckingOut(null)
@@ -263,9 +263,9 @@ export default function HousekeepingBoard() {
     <div className="min-w-0 space-y-4">
       <PageTitle>{t("Housekeeping board")}</PageTitle>
 
-      <div className="space-y-2">
+      {all.length > 0 && <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label={t("Filter rooms")}>
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]" role="group" aria-label={t("Filter rooms")}>
             {chips.map((c) => (
               <button key={c.id} type="button" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}
                 className={chipCls(filter === c.id)}>
@@ -287,7 +287,7 @@ export default function HousekeepingBoard() {
             </select>
           )}
           {floors.length > 1 && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Floor")}>
+            <div className="flex min-w-0 flex-wrap gap-1.5 max-sm:order-last max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]" role="group" aria-label={t("Floor")}>
               {["All", ...floors].map((f) => (
                 <button key={f} type="button" aria-pressed={floor === f} onClick={() => setFloor(f)}
                   className={chipCls(floor === f)}>
@@ -305,7 +305,7 @@ export default function HousekeepingBoard() {
             {selecting ? t("Done") : t("Select rooms")}
           </Button>
         </div>
-      </div>
+      </div>}
 
       {error && <LoadFailedBanner error={error} onRetry={load} />}
 
@@ -348,7 +348,6 @@ export default function HousekeepingBoard() {
             <Button
               key={s}
               variant="outline"
-             
               disabled={!selected.size || busy === "bulk"}
               onClick={() => bulk("status", { status: s })}
             >
@@ -374,7 +373,6 @@ export default function HousekeepingBoard() {
               </select>
               <Button
                 variant="outline"
-               
                 disabled={!selected.size || busy === "bulk"}
                 onClick={() => bulk("unassign")}
               >
@@ -505,13 +503,13 @@ function HkTile({ r, staff, rc, canSupervise, busy, picked, onOpen, onStatus, on
           <div className="flex flex-wrap items-center gap-x-2.5">
             {occupied && (
               <span className="inline-flex items-center gap-1">
-                <User className="size-3.5 text-violet-600" aria-hidden />
+                <User className="size-3.5 text-violet-600 dark:text-violet-400" aria-hidden />
                 {t("Occupied")}
               </span>
             )}
             {r.due_out && (
               <span className="inline-flex items-center gap-1">
-                <LogOut className="size-3.5 text-violet-600" aria-hidden />
+                <LogOut className="size-3.5 text-violet-600 dark:text-violet-400" aria-hidden />
                 {t("Due out")}
               </span>
             )}

@@ -1139,6 +1139,8 @@
   "Booking request - waiting for your answer": "बुकिंग रिक्वेस्ट - आपके उत्तर की प्रतीक्षा",
   "Booking requests": "बुकिंग रिक्वेस्ट",
   "Needs you now": "अभी आपकी ज़रूरत है",
+  "Case opened for {room}": "{room} के लिए मामला खोला गया",
+  "Case closed for {room}": "{room} का मामला बंद किया गया",
   "This is more than the till has": "यह कैश काउंटर में मौजूद रकम से ज़्यादा है",
   "Expected cash is {amount}. It would go to {after}.": "अपेक्षित कैश {amount} है। यह {after} हो जाएगा।",
   "Change amount": "रकम बदलें",

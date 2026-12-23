@@ -1275,6 +1275,8 @@
   "Booking request - waiting for your answer": "Yêu cầu đặt phòng - đang chờ bạn trả lời",
   "Booking requests": "Yêu cầu đặt phòng",
   "Needs you now": "Cần bạn xử lý",
+  "Case opened for {room}": "Đã mở trường hợp cho {room}",
+  "Case closed for {room}": "Đã đóng trường hợp của {room}",
   "This is more than the till has": "Số này nhiều hơn tiền trong quầy",
   "Expected cash is {amount}. It would go to {after}.": "Tiền mặt dự kiến là {amount}. Sẽ còn {after}.",
   "Change amount": "Sửa số tiền",
