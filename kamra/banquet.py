@@ -63,8 +63,9 @@ READ_ROLES = (*BANQUET_ROLES, "Finance", "Housekeeping")
 REPORT_ROLES = (*BANQUET_ROLES, "Finance")
 
 OPEN = ("Enquiry", "Tentative", "Confirmed")
-# what a function in each stage is likely worth, for the weighted forecast
-PIPELINE_ODDS = {"Enquiry": 0.2, "Tentative": 0.5, "Confirmed": 1.0, "Completed": 1.0}
+# how likely a function that isn't confirmed yet is to go ahead, for the
+# weighted value; confirmed ones are counted in confirmed_value
+PIPELINE_ODDS = {"Enquiry": 0.2, "Tentative": 0.5}
 DEAD = ("Cancelled", "Lost")
 
 # enquiry -> tentative -> confirmed -> completed, and out at any point.
