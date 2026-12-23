@@ -283,7 +283,7 @@ function AccountList() {
       {err ? <p role="alert" className="text-sm text-rose-600">{translate(err)}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
 
-      {waiting.length ? (
+      {canEdit && waiting.length ? (
         <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <h2 className="font-semibold">
             {translate("Payments to confirm")} · {waiting.reduce((a, r) => a + (r.payments_to_confirm ?? 0), 0)}
@@ -298,9 +298,9 @@ function AccountList() {
           </ul>
         </section>
       ) : null}
-      <WithheldTax />
+      {canEdit ? <WithheldTax /> : null}
 
-      <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label={translate("Show")}>
+      {rows ? <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap" role="group" aria-label={translate("Show")}>
         {(Object.keys(QUEUES) as Queue[]).map((k) => {
           const { n, amount } = tally(k)
           const on = queue === k
@@ -315,7 +315,7 @@ function AccountList() {
             </button>
           )
         })}
-      </div>
+      </div> : null}
 
       <Card>
         <CardContent className="pt-4">
@@ -564,7 +564,7 @@ function AccountPage({ account }: { account: string }) {
       </div>
       {/* write-offs waiting for a manager (kamra.receivables.write_off_ar_bill) */}
       <AllowanceRequests property={getCurrentProperty()} cityLedgerAccount={acc.account} onChanged={load} />
-      <WithheldTax account={acc.account} />
+      {isFinance ? <WithheldTax account={acc.account} /> : null}
 
       <div role="tablist" aria-label={translate("Account activity")}
         className="inline-flex flex-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-sm">
@@ -652,7 +652,7 @@ function AccountPage({ account }: { account: string }) {
                     {p.received_on && p.received_on !== p.posting_date
                       ? <span className="ms-1 text-xs text-zinc-500">({translate("received {v0}", { v0: shortDay(p.received_on) })})</span>
                       : null}
-                    {p.reversed ? <span className="ml-2 rounded bg-zinc-100 px-1.5 text-xs text-zinc-600">{translate("Reversed")}</span> : null}
+                    {p.reversed ? <span className="ms-2 rounded bg-zinc-100 px-1.5 text-xs text-zinc-600">{translate("Reversed")}</span> : null}
                   </span>
                   <span className="flex items-center gap-2">
                     <span className={`tabular-nums ${p.reverses ? "text-rose-700" : ""}`}>
@@ -694,7 +694,7 @@ function AccountPage({ account }: { account: string }) {
                     {h.applied.map((a) => (
                       <button key={a.folio} type="button" onClick={() => setSheet({ view: a.folio })}
                         className="block text-xs text-zinc-500 hover:underline">
-                        {a.invoice_number || a.folio}{a.guest_name ? ` · ${a.guest_name}` : ""} · {fmtMoney(a.amount)}
+                        {a.invoice_number || a.folio}{a.guest_name ? ` · ${a.guest_name}` : ""} · {signed(a.amount)}
                       </button>
                     ))}
                   </>) },
@@ -877,7 +877,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
           <ul className="rounded-lg border border-zinc-200 px-3 py-2">
             {plan.map((row) => (
               <li key={row.folio} className="flex justify-between">
-                <span className="font-mono text-xs">{row.folio}</span>
+                <span>{props.acc.open_items.find((it) => it.folio === row.folio)?.invoice_number || row.folio}</span>
                 <span className="tabular-nums">{fmtMoney(row.amount)}</span>
               </li>
             ))}
@@ -1361,16 +1361,16 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
         </label>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="text-xs uppercase text-zinc-400">
+          <table className="w-full text-start">
+            <thead className="text-xs text-zinc-500">
               <tr>
-                <th className="py-2 pr-2">{translate("Charge")}</th>
-                <th className="py-2 pr-2">{translate("Description")}</th>
-                <th className="w-28 py-2 pr-2 text-right">{translate("Price")}</th>
-                <th className="w-16 py-2 pr-2 text-right">{translate("Qty")}</th>
-                <th className="w-24 py-2 pr-2">{taxLabel()}</th>
-                <th className="w-28 py-2 pr-2 text-right">{translate("Total")}</th>
-                <th className="w-8 py-2" />
+                <th className="text-start py-2 pe-2">{translate("Charge")}</th>
+                <th className="text-start py-2 pe-2">{translate("Description")}</th>
+                <th className="w-28 py-2 pe-2 text-end">{translate("Price")}</th>
+                <th className="w-16 py-2 pe-2 text-end">{translate("Qty")}</th>
+                <th className="text-start w-24 py-2 pe-2">{taxLabel()}</th>
+                <th className="w-28 py-2 pe-2 text-end">{translate("Total")}</th>
+                <th className="text-start w-8 py-2" />
               </tr>
             </thead>
             <tbody>
@@ -1378,24 +1378,24 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                 const fnb = fnbRate(l)
                 return (
                   <tr key={i} className="border-t border-zinc-100 align-top">
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pe-2">
                       <select className={field} value={l.charge_type} onChange={(e) => set(i, { charge_type: e.target.value })}>
                         {BILLABLE.map((c) => <option key={c} value={c}>{codes[c] ?? translate(c)}</option>)}
                       </select>
                     </td>
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pe-2">
                       <input className={field} value={l.description} maxLength={140}
                         onChange={(e) => set(i, { description: e.target.value })} />
                     </td>
-                    <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="0" step="0.01" inputMode="decimal"
+                    <td className="py-2 pe-2">
+                      <input className={`${field} text-end`} type="number" min="0" step="0.01" inputMode="decimal"
                         value={l.amount} onChange={(e) => set(i, { amount: e.target.value })} />
                     </td>
-                    <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="1" step="1"
+                    <td className="py-2 pe-2">
+                      <input className={`${field} text-end`} type="number" min="1" step="1"
                         value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />
                     </td>
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pe-2">
                       <select className={field} value={fnb ?? l.gst_rate} disabled={fnb != null}
                         title={fnb != null ? translate("Food & beverage is taxed at the hotel's F&B rate") : undefined}
                         onChange={(e) => set(i, { gst_rate: Number(e.target.value) })}>
@@ -1403,7 +1403,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                           <option key={r} value={r}>{r}%</option>)}
                       </select>
                     </td>
-                    <td className="py-2 pr-2 pt-3.5 text-right tabular-nums">
+                    <td className="py-2 pe-2 pt-3.5 text-end tabular-nums">
                       {fmtMoney(net(l) + Math.round(net(l) * rateOf(l)) / 100)}
                     </td>
                     <td className="py-2">
@@ -1486,29 +1486,29 @@ function InvoiceView(props: { folio: string; company: string; onClose: () => voi
             {inv.reservation ? ` · ${inv.reservation}` : ""}
             {inv.closed_on ? ` · ${inv.closed_on.slice(0, 10)}` : ""}
           </p>
-          <table className="w-full text-left">
-            <thead className="text-xs uppercase text-zinc-400">
+          <table className="w-full text-start">
+            <thead className="text-xs text-zinc-500">
               <tr>
-                <th className="py-2 pr-3">{translate("Date")}</th>
-                <th className="py-2 pr-3">{translate("Description")}</th>
-                <th className="py-2 pr-3 text-right">{translate("Qty")}</th>
-                <th className="py-2 pr-3 text-right">{translate("Amount")}</th>
-                <th className="py-2 pr-3 text-right">{taxLabel()}</th>
-                <th className="py-2 text-right">{translate("Total")}</th>
+                <th className="text-start py-2 pe-3">{translate("Date")}</th>
+                <th className="text-start py-2 pe-3">{translate("Description")}</th>
+                <th className="py-2 pe-3 text-end">{translate("Qty")}</th>
+                <th className="py-2 pe-3 text-end">{translate("Amount")}</th>
+                <th className="py-2 pe-3 text-end">{taxLabel()}</th>
+                <th className="py-2 text-end">{translate("Total")}</th>
               </tr>
             </thead>
             <tbody>
               {inv.lines.map((l, i) => (
                 <tr key={i} className="border-t border-zinc-100">
-                  <td className="py-2 pr-3">{l.posting_date}</td>
-                  <td className="py-2 pr-3">
+                  <td className="py-2 pe-3">{l.posting_date}</td>
+                  <td className="py-2 pe-3">
                     {l.transaction_code ? <span className="mr-1.5 font-mono text-xs text-zinc-400">{l.transaction_code}</span> : null}
                     {l.description}
                   </td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{l.qty}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{fmtMoney(l.amount)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{l.gst_rate}%</td>
-                  <td className="py-2 text-right tabular-nums">{fmtMoney(l.total)}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{l.qty}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{fmtMoney(l.amount)}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{l.gst_rate}%</td>
+                  <td className="py-2 text-end tabular-nums">{fmtMoney(l.total)}</td>
                 </tr>
               ))}
             </tbody>

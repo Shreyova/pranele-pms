@@ -4337,6 +4337,9 @@ New company account,New company account,حساب شركة جديد,Nueva cuenta 
 Actions for {v0},Actions for {v0},إجراءات {v0},Acciones para {v0},Ações para {v0},{v0} 的操作,,v0,translated
 Applies {v0},Applies {v0},يُطبَّق {v0},Aplica {v0},Aplica {v0},冲抵 {v0},,v0,translated
 Balance after: {v0},Balance after: {v0},الرصيد بعدها: {v0},Saldo después: {v0},Saldo depois: {v0},之后余额：{v0},,v0,translated
+31 to 60 late,31 to 60 late,متأخر 31 إلى 60 يومًا,31 a 60 días de retraso,31 a 60 dias de atraso,逾期 31 至 60 天,,,translated
+61 to 90 late,61 to 90 late,متأخر 61 إلى 90 يومًا,61 a 90 días de retraso,61 a 90 dias de atraso,逾期 61 至 90 天,,,translated
+90+ late,90+ late,متأخر أكثر من 90 يومًا,Más de 90 días de retraso,Mais de 90 dias de atraso,逾期 90 天以上,,,translated
 Change in Companies,Change in Companies,التغيير في الشركات,Cambiar en Empresas,Alterar em Empresas,在公司中更改,,,translated
 Disputed,Disputed,متنازع عليها,En disputa,Contestada,有争议,,,translated
 None yet. Statements can't be emailed.,None yet. Statements can't be emailed.,لا يوجد بعد. لا يمكن إرسال كشوف الحساب بالبريد.,Aún no hay. No se pueden enviar estados de cuenta por correo.,Ainda não há. Os extratos não podem ser enviados por e-mail.,尚未填写，无法发送对账单邮件。,,,translated
