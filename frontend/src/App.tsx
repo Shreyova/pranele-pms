@@ -177,6 +177,7 @@ function CalendarScreen() {
   return (
     <CalendarView
       refreshKey={refreshKey}
+      onWalkIn={canBook ? () => openBooking({ walkIn: true }) : undefined}
       onPick={
         canBook ? (room_type, date) => openBooking({ room_type, date }) : undefined
       }

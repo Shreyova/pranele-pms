@@ -3775,6 +3775,13 @@ Journal by transaction code,Journal by transaction code,اليومية حسب ر
 Journey,Journey,الرحلة,Historial de la estancia,Viagem,旅程,screens/GuestJourney.tsx,,translated
 JPG/PNG/WebP · under 1 MB,JPG/PNG/WebP · under 1 MB,JPG/PNG/WebP · أقل من 1 ميجابايت,"JPG, PNG o WebP · menos de 1 MB",JPG/PNG/WebP · menos de 1 MB,JPG/PNG/WebP · 小于 1 MB,,,translated
 Jump to date,Jump to date,الانتقال إلى تاريخ,Ir a una fecha,Ir para a data,跳转日期,components/CalendarView.tsx,,translated
+Plenty,Plenty,متوفر بكثرة,Muchas,Muitos,充足,,,translated
+Few left,Few left,بقي القليل,Quedan pocas,Restam poucos,所剩不多,,,translated
+No room types yet,No room types yet,لا توجد أنواع غرف بعد,Aún no hay tipos de habitación,Ainda não há tipos de quarto,还没有房型,,,translated
+No units yet,No units yet,لا توجد وحدات بعد,Aún no hay unidades,Ainda não há unidades,还没有房源,,,translated
+Set up in Settings,Set up in Settings,الإعداد من الإعدادات,Configurar en Ajustes,Configurar em Configurações,在设置中添加,,,translated
+Could not load availability.,Could not load availability.,تعذّر تحميل التوفر.,No se pudo cargar la disponibilidad.,Não foi possível carregar a disponibilidade.,无法加载可订情况。,,,translated
+"Prices are for one night, 2 adults.","Prices are for one night, 2 adults.",الأسعار لليلة واحدة، لشخصين بالغين.,"Precios por una noche, 2 adultos.","Preços por uma noite, 2 adultos.",价格为每晚、2 位成人。,,,translated
 Kamra {latest} is available - you are on {installed}.,Kamra {latest} is available - you are on {installed}.,كامرا {latest} متاح - أنت على {installed}.,Kamra {latest} está disponible: usted está en {installed}.,Kamra {latest} está disponível - você está em {installed}.,Kamra {latest} 已发布 - 你当前为 {installed}。,components/UpdateNag.tsx,latest installed,translated
 Kamra Agent,Kamra Agent,وكيل كامرا,Agente Kamra,Agente Kamra,Kamra 智能助手,,,translated
 Kamra Agent → AI Provider,Kamra Agent → AI Provider,وكيل Kamra ← مزوّد الذكاء الاصطناعي,Agente Kamra → Proveedor de IA,Agente Kamra → Provedor de IA,Kamra 智能助手 → AI 提供商,,,translated
