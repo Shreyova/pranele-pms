@@ -63,6 +63,7 @@ import { useAuth } from "./lib/auth"
 import { deskCountsOf, type DeskTab, type DeskView } from "./lib/deskList"
 import { pushAlert } from "./lib/notifications"
 import { subscribeRealtime } from "./lib/realtime"
+import { setRental } from "./lib/rental"
 import { getTheme, setTheme } from "./lib/theme"
 import { setLang } from "./lib/dir"
 import { useOfferedLanguages, useT } from "./lib/i18n"
@@ -887,6 +888,7 @@ export default function AppShell() {
     if (menuReady && guessed && hasMenu) pushAlert(t("Couldn't load property settings. Showing the standard menu."), "problem")
   }, [menuReady, guessed, hasMenu])
   const rental = mode === "rental"
+  useEffect(() => setRental(rental), [rental])
   const apps = menuApps(visibleApps(roles, modules, can), mode)
   // signed in, but their roles open nothing: say who can fix that. The pages
   // in the avatar menu (password, appearance) still open.

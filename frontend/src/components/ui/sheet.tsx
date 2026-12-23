@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { X } from "lucide-react"
 import { Button } from "./button"
 import { t as translate, useUILanguage } from "../../lib/i18n"
@@ -19,9 +19,12 @@ export function Sheet(props: {
   medium?: boolean
 }) {
   useUILanguage()
+  // Escape does what the X does now, not what it did when the sheet opened
+  const close = useRef(props.onClose)
+  close.current = props.onClose
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onClose()
+      if (e.key === "Escape") close.current()
     }
     document.addEventListener("keydown", onKey)
     document.body.style.overflow = "hidden"
@@ -29,7 +32,6 @@ export function Sheet(props: {
       document.removeEventListener("keydown", onKey)
       document.body.style.overflow = ""
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (

@@ -1424,6 +1424,27 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
+Discard changes?,Discard changes?,تجاهل التغييرات؟,¿Descartar los cambios?,Descartar as alterações?,放弃更改？,,,translated
+{name} checked in to {room},{name} checked in to {room},تم تسجيل وصول {name} إلى {room},{name}: check-in hecho en {room},{name} fez check-in em {room},{name} 已入住 {room},,name room,translated
+{name} checked out of {room},{name} checked out of {room},تم تسجيل مغادرة {name} من {room},{name}: check-out hecho de {room},{name} fez check-out de {room},{name} 已从 {room} 退房,,name room,translated
+{name} is checked out,{name} is checked out,تم تسجيل مغادرة {name},{name} ha hecho el check-out,{name} fez check-out,{name} 已退房,,name,translated
+Assign a unit before check-in.,Assign a unit before check-in.,خصّص وحدة قبل تسجيل الوصول.,Asigna una unidad antes del check-in.,Atribua uma unidade antes do check-in.,入住前请先分配房源。,,,translated
+Change unit,Change unit,تغيير الوحدة,Cambiar de unidad,Mudar de unidade,更换房源,,,translated
+This unit is not cleaned yet. Ask housekeeping first.,This unit is not cleaned yet. Ask housekeeping first.,لم تُنظَّف هذه الوحدة بعد. اسأل فريق التنظيف أولًا.,Esta unidad aún no está limpia. Pregunta antes a limpieza.,Esta unidade ainda não foi limpa. Pergunte primeiro à limpeza.,此房源尚未清洁，请先询问客房部。,,,translated
+Keys or access,Keys or access,المفاتيح أو الدخول,Llaves o acceso,Chaves ou acesso,钥匙或进入方式,,,translated
+Give keys,Give keys,تسليم المفاتيح,Dar llaves,Entregar chaves,交付钥匙,,,translated
+Allow charges to the unit,Allow charges to the unit,السماح بالإضافة إلى حساب الوحدة,Permitir cargos a la unidad,Permitir despesas na unidade,允许挂账到房源,,,translated
+Block charges to the unit,Block charges to the unit,منع الإضافة إلى حساب الوحدة,Bloquear cargos a la unidad,Bloquear despesas na unidade,禁止挂账到房源,,,translated
+Charges to the unit,Charges to the unit,الإضافة إلى حساب الوحدة,Cargos a la unidad,Despesas na unidade,挂账到房源,,,translated
+The guest pays at the outlet.,The guest pays at the outlet.,يدفع الضيف في المنفذ مباشرة.,El huésped paga en el punto de venta.,O hóspede paga no ponto de venda.,客人在消费点付款。,,,translated
+Check {num} before departure.,Check {num} before departure.,افحص {num} قبل المغادرة.,Revisa {num} antes de la salida.,Verifique {num} antes da partida.,离店前请检查 {num}。,,num,translated
+post to the unit or settle separately,post to the unit or settle separately,أضفها إلى حساب الوحدة أو سدّدها على حدة,cárgalo a la unidad o cóbralo aparte,lance na unidade ou receba à parte,挂账到房源或单独结清,,,translated
+Hand back and post to the unit,Hand back and post to the unit,تسليم الملابس وإضافتها إلى حساب الوحدة,Devolver y cargar a la unidad,Devolver e lançar na unidade,归还并挂账到房源,,,translated
+Post to the unit,Post to the unit,إضافة إلى حساب الوحدة,Cargar a la unidad,Lançar na unidade,挂账到房源,,,translated
+Damage to the unit?,Damage to the unit?,هل توجد أضرار في الوحدة؟,¿Daños en la unidad?,Danos na unidade?,房源有损坏吗？,,,translated
+Unit {n},Unit {n},الوحدة {n},Unidad {n},Unidade {n},房源 {n},,n,translated
+{n} unit not ready,{n} unit not ready,{n} وحدة غير جاهزة,{n} unidad sin preparar,{n} unidade por preparar,{n} 个房源未就绪,,n,translated
+{n} units not ready,{n} units not ready,{n} وحدات غير جاهزة,{n} unidades sin preparar,{n} unidades por preparar,{n} 个房源未就绪,,n,translated
 You don't have access to any module yet. Ask your hotel admin.,You don't have access to any module yet. Ask your hotel admin.,ليس لديك وصول إلى أي وحدة بعد. اطلب ذلك من مدير الفندق.,Todavía no tienes acceso a ningún módulo. Pídelo al administrador del hotel.,Ainda não tem acesso a nenhum módulo. Fale com o administrador do hotel.,您还没有任何模块的权限。请联系酒店管理员。,,,translated
 Couldn't load property settings. Showing the standard menu.,Couldn't load property settings. Showing the standard menu.,تعذّر تحميل إعدادات المنشأة. تُعرض القائمة القياسية.,No se pudieron cargar los ajustes de la propiedad. Se muestra el menú estándar.,Não foi possível carregar as definições da propriedade. A mostrar o menu padrão.,无法加载物业设置，正在显示标准菜单。,,,translated
 "Cashier till, bills, ledgers, daily close and books export.","Cashier till, bills, ledgers, daily close and books export.",درج النقد والفواتير والدفاتر وإغلاق اليوم وتصدير الحسابات.,"Caja, cuentas, libros, cierre del día y exportación contable.","Caixa, contas, livros, fecho do dia e exportação contabilística.",收银、账单、分类账、每日结账和账簿导出。,,,translated
