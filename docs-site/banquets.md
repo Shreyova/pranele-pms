@@ -336,8 +336,8 @@ of confirmed functions and of those still in play, dated by the event,
 with the totals by status. It covers the next six months from the 1st;
 set **From** and **To** to look at any other period, which also sets the
 list of functions. **Enquiries and tentative holds** also shows the
-weighted value: enquiries at 20%, tentative holds at 50%
-and confirmed functions in full.
+weighted value: enquiries at 20% and tentative holds at 50%. Confirmed
+functions aren't part of it.
 
 ## Keep equipment from being double-booked
 

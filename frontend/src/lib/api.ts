@@ -1205,7 +1205,7 @@ export interface BanquetPipeline {
     pipeline_value: number
     outstanding: number
     conversion_rate: number | null
-    /** each stage at its odds: Enquiry 20%, Tentative 50%, Confirmed 100% */
+    /** functions not confirmed yet, at their odds: Enquiry 20%, Tentative 50% */
     weighted_value?: number
   }
   lost_reasons: { reason: string; count: number }[]

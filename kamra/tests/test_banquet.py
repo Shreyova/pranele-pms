@@ -1019,14 +1019,22 @@ class TestBanquetOps(BanquetTestCase):
 	def test_the_pipeline_weighs_what_is_still_in_play(self):
 		fn = self._quoted()
 		value = float(self.sheet(fn).grand_total)
-		event = self.sheet(fn).event_date
-		data = bq.banquet_pipeline(self.f["property"], from_date=str(event), to_date=str(event))
-		enquiries = sum(float(r.grand_total or 0) for r in frappe.get_all(
-			"Venue Booking", filters={"property": self.f["property"], "event_date": event,
-			                          "status": "Enquiry"}, fields=["grand_total"]))
-		self.assertGreaterEqual(data["totals"]["weighted_value"], round(0.2 * value, 2) - 0.01)
-		self.assertLessEqual(data["totals"]["weighted_value"],
-		                     data["totals"]["confirmed_value"] + enquiries)
+		event = str(self.sheet(fn).event_date)
+
+		def totals():
+			return bq.banquet_pipeline(self.f["property"], from_date=event, to_date=event)["totals"]
+
+		def weighted_as(status):
+			frappe.db.set_value("Venue Booking", fn, "status", status)
+			return totals()["weighted_value"]
+
+		self.assertGreater(value, 0)
+		before = weighted_as("Lost")  # whatever else sits on that day
+		self.assertAlmostEqual(weighted_as("Enquiry") - before, 0.2 * value, delta=0.02)
+		self.assertAlmostEqual(weighted_as("Tentative") - before, 0.5 * value, delta=0.02)
+		# once it is confirmed it is no longer in play
+		self.assertAlmostEqual(weighted_as("Confirmed"), before, delta=0.02)
+		self.assertAlmostEqual(weighted_as("Completed"), before, delta=0.02)
 
 
 # ══ the customer, and the books ══════════════════════════════════════════
