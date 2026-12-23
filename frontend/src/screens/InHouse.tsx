@@ -12,7 +12,9 @@ import CheckInDialog from "../components/CheckInDialog"
 import CheckOutDialog from "../components/CheckOutDialog"
 import type { ShellContext } from "../AppShell"
 import { cn } from "../lib/utils"
+import { roomLabel, roomNumber } from "../lib/roomLabel"
 import { shiftDate } from "../lib/stay"
+import { stayNights } from "../lib/stayNights"
 import { arrivalTime } from "../lib/timeChoices"
 import { cur, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
@@ -158,7 +160,7 @@ export default function InHouse() {
     header: [t("Reservation"), t("Guest"), t("Room"), t("Check-in"), t("Check-out"), t("Nights"),
       t("Adults"), t("Children"), t("Source"), t("Due")],
     rows: list.map((r) => [
-      r.name, r.guest_name, r.room ? r.room.split("-").pop() : "", r.check_in_date, r.check_out_date,
+      r.name, r.guest_name, r.room ? roomNumber(r.room, snap?.rooms ?? []) : "", r.check_in_date, r.check_out_date,
       r.nights, r.adults, r.children ?? 0, r.source === "OTA" ? r.channel || "OTA" : r.source,
       Number(r.balance_due ?? 0),
     ]),
@@ -360,7 +362,7 @@ export default function InHouse() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-zinc-900">{row.guest_name}</div>
                   <div className="text-xs text-zinc-500">
-                    {row.room ? t("Room {room}", { room: row.room.split("-").pop() ?? "" }) : t("Unassigned")}
+                    {row.room ? roomLabel(row.room, snap?.rooms ?? [], t) : t("Unassigned")}
                     {" · "}
                     {t("{n} ad", { n: row.adults })}
                     {row.children ? translate(" + {v0} ch", { v0: String(row.children) }) : ""}
@@ -427,13 +429,13 @@ export default function InHouse() {
                           <div className="text-xs text-zinc-500">
                             {tn(row.adults, "{n} adult", "{n} adults")}
                             {row.children ? " + " + tn(row.children, "{n} child", "{n} children") : ""}
-                            {tab === "arrivals" ? " · " + tn(row.nights, "{n} night", "{n} nights") : ""}
+                            {tab === "arrivals" ? " · " + stayNights(row.nights, t, tn) : ""}
                           </div>
                         </div>
                       </div>
                     </td>
                     <td className="px-3 py-2.5 tabular-nums">
-                      {row.room ? row.room.split("-").pop() : <span className="text-zinc-400">{t("Unassigned")}</span>}
+                      {row.room ? roomNumber(row.room, snap?.rooms ?? []) : <span className="text-zinc-400">{t("Unassigned")}</span>}
                     </td>
                     {tab === "arrivals" ? (
                       <>
@@ -445,7 +447,7 @@ export default function InHouse() {
                     ) : (
                       <td className="whitespace-nowrap px-3 py-2.5 text-zinc-600">
                         {stayDates(row.check_in_date, row.check_out_date)}
-                        <span className="hidden text-zinc-400 @2xl:inline"> · {tn(row.nights, "{n} night", "{n} nights")}</span>
+                        <span className="hidden text-zinc-400 @2xl:inline"> · {stayNights(row.nights, t, tn)}</span>
                       </td>
                     )}
                     <td className="hidden px-3 py-2.5 text-right @2xl:table-cell">

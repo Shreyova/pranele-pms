@@ -510,6 +510,13 @@ def _checkout_context(reservation: str) -> dict:
 				"Folio Charge", filters={"parent": f0.name}, pluck="name"):
 			posted_charge_names.add(n)
 	posted_charges = round(posted_charges, digits)
+	# The preview below may open a company or group bill for a night that is not
+	# posted yet, and rolls it back: its number is not real, and the next bill
+	# opened anywhere takes it. Such rows say so (`not_open_yet`).
+	open_now = set(frappe.get_all("Folio", filters={"reservation": res.name}, pluck="name"))
+	if res.get("group_booking"):
+		open_now |= set(frappe.get_all(
+			"Folio", filters={"group_booking": res.group_booking}, pluck="name"))
 	folio_rows: list[dict] = []
 	will_post_lines: list[dict] = []
 	early = early_departure_plan(res)
@@ -581,6 +588,7 @@ def _checkout_context(reservation: str) -> dict:
 			company = f.get("city_ledger_company")
 			folio_rows.append({
 				"folio": doc.name, "name": doc.name,
+				"not_open_yet": doc.name not in open_now,
 				"folio_type": doc.folio_type or "Guest",
 				"status": doc.status or "Open",
 				"invoice_number": doc.invoice_number,
@@ -644,6 +652,7 @@ def _checkout_context(reservation: str) -> dict:
 		if f["balance"] > EPS:
 			collect.append({"folio": f["folio"], "folio_type": f["folio_type"],
 			                "amount": f["balance"],
+			                "not_open_yet": f["not_open_yet"],
 			                "invoiced": f["status"] == "Closed"})
 		elif f["balance"] < -EPS:
 			due = -f["balance"]
@@ -692,6 +701,7 @@ def _checkout_context(reservation: str) -> dict:
 		if not g["city_ledger_company"]:
 			collect.append({"folio": g["name"], "folio_type": "Group",
 			                "amount": g["balance"], "invoiced": g["status"] == "Closed",
+			                "not_open_yet": g["name"] not in open_now,
 			                "group_bill": True})
 
 	# held on a bill that isn't the stay's own: it paid nothing there, so it
@@ -717,7 +727,7 @@ def _checkout_context(reservation: str) -> dict:
 			             "toward the bill; check-out records it as applied.")
 			.format(symbol, held, digits=digits)})
 	companions = _companions(res)
-	if res.get("group_booking"):
+	if res.get("group_booking") and companions:
 		notices.append({
 			"code": "group",
 			"message": _("Part of a group. This checks out this room only; {0} "

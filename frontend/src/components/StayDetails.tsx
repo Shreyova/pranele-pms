@@ -6,6 +6,7 @@ import { serverError } from "../lib/resource"
 import { reservationDetail, type ReservationDetail } from "../lib/api"
 import { uiDateLocale, useT } from "../lib/i18n"
 import { cur, fmtAmount } from "../lib/money"
+import { stayNights } from "../lib/stayNights"
 import { arrivalTime } from "../lib/timeChoices"
 import { Avatar } from "./ui/avatar"
 import { Badge } from "./ui/badge"
@@ -85,7 +86,7 @@ export default function StayDetails({ name, refreshKey, rental }: {
         <div className="min-w-0">
           <h2 className="truncate text-[15px] font-semibold text-zinc-900">{guest}</h2>
           <p className="truncate text-xs text-zinc-500">
-            {d.name} · {tn(d.nights, "{n} night", "{n} nights")}
+            {d.name} · {stayNights(d.nights, t, tn)}
           </p>
         </div>
       </div>

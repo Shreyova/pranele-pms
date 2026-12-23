@@ -865,8 +865,10 @@ export default function TapeChart() {
                                   className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md group-hover:bg-black/10 dark:group-hover:bg-white/20" />
                               )}
                               <BarLead b={b} narrow={(e - s) * cellW < 100} />
-                              <span className="truncate">
-                                {eta && <span className="me-1 font-normal opacity-75">{eta}</span>}
+                              {/* the name's own direction, so a long one is cut at its end */}
+                              <span dir="auto" className="truncate">
+                                {eta && (e - s) * cellW >= 100 &&
+                                  <span className="me-1 font-normal opacity-75">{eta}</span>}
                                 {b.guest_name}
                               </span>
                               {held && b.hold_seconds_left != null && (e - s) * cellW >= 220 ? (

@@ -180,6 +180,16 @@ class DayUsePricingTestCase(AuditTestCase):
 		self.assertEqual(incoming.planned_check_in_time, "08:00")
 		self.assertEqual(outgoing.planned_check_out_time, "10:00")
 
+	def test_tape_chart_that_opens_on_the_day_flags_it_too(self):
+		"""The chart opens on today, where the leaving stay has no bar: the
+		conflict still has to show, or the desk never sees today's."""
+		self._morning_changeover()
+		chart = api.tape_chart(PROP_A, start_date=TODAY, days=3)
+		conflict = next(c for c in chart["conflicts"] if c["room"] == self.room)
+		self.assertEqual((conflict["eta"], conflict["etd"]), ("08:00", "10:00"))
+		bars = next(r for r in chart["rooms"] if r.name == self.room).bookings
+		self.assertNotIn(conflict["out_res"], [b.name for b in bars])
+
 	def test_position_briefing_flags_a_morning_arrival_before_the_departure(self):
 		"""The briefing compares the same two times: "8:00:" sorted after "10:00"."""
 		self._morning_changeover()
