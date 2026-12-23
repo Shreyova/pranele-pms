@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react"
-import { ArrowDownToLine, Banknote, ChevronRight, Unlock, X } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { ArrowDownToLine, Banknote, ChevronRight, TriangleAlert, Unlock, X } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { Button } from "../components/ui/button"
@@ -376,10 +376,13 @@ function CashOut({ kind, session, offices, onClose, onDone }: {
   const { t } = useT()
   const { withPin } = useCashierAuth()
   const [amount, setAmount] = useState("")
+  const amountRef = useRef<HTMLInputElement>(null)
   const [to, setTo] = useState("")
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // what the till should hold, when the amount is more than that: ask first
+  const [short, setShort] = useState<number | null>(null)
   const drop = kind === "drop"
   const title = drop ? t("Cash drop") : t("Paid out")
   // a drop says where it went; only a paid out has to say why
@@ -391,6 +394,16 @@ function CashOut({ kind, session, offices, onClose, onDone }: {
     setBusy(true)
     setError(null)
     try {
+      if (short === null) {
+        // asked again now: payments may have come in since the page loaded
+        const till = await call<Session>("kamra.cashier.current_session", { property: getCurrentProperty(), session })
+        const holds = round(Number(till.expected_cash || 0))
+        if (till.name === session && round(Number(amount)) > holds) {
+          setShort(holds)
+          setBusy(false)
+          return
+        }
+      }
       await withPin((pin) =>
         call(drop ? "kamra.cashier.cash_drop" : "kamra.cashier.post_paid_out", {
           property: getCurrentProperty(),
@@ -431,7 +444,10 @@ function CashOut({ kind, session, offices, onClose, onDone }: {
         <div className="space-y-3 px-5 py-4 text-sm">
           {field(`${t("Amount")} (${cur()})`,
             <input autoFocus className={box} type="number" min="0" step="any" inputMode="decimal"
-              value={amount} onChange={(e) => setAmount(e.target.value)} />)}
+              ref={amountRef} value={amount} onChange={(e) => {
+                setAmount(e.target.value)
+                setShort(null)
+              }} />)}
           {drop && offices.length ? field(t("To"),
             <select className={box} value={to} onChange={(e) => setTo(e.target.value)}>
               <option value="">{t("Safe (no receipt)")}</option>
@@ -439,11 +455,36 @@ function CashOut({ kind, session, offices, onClose, onDone }: {
             </select>) : null}
           {field(t("Reason"),
             <input className={box} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />)}
+          {short === null ? null : (
+            <div role="alert" className="flex gap-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <div>
+                <p className="font-medium">{t("This is more than the till has")}</p>
+                <p>
+                  {t("Expected cash is {amount}. It would go to {after}.", {
+                    amount: fmtMoney(short), after: fmtMoney(round(short - Number(amount))),
+                  })}
+                </p>
+              </div>
+            </div>
+          )}
           <Problem text={error} />
         </div>
         <footer className="flex justify-end gap-2 border-t border-zinc-100 px-5 py-3">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("Cancel")}</Button>
-          <Button type="submit" disabled={busy || !ready}>{t("Post")}</Button>
+          {short === null ? (
+            <>
+              <Button key="cancel" type="button" variant="outline" disabled={busy} onClick={onClose}>{t("Cancel")}</Button>
+              <Button key="post" type="submit" disabled={busy || !ready}>{t("Post")}</Button>
+            </>
+          ) : (
+            <>
+              <Button key="change" type="button" autoFocus disabled={busy} onClick={() => {
+                setShort(null)
+                amountRef.current?.select()
+              }}>{t("Change amount")}</Button>
+              <Button key="anyway" type="submit" variant="outline" disabled={busy || !ready}>{t("Post anyway")}</Button>
+            </>
+          )}
         </footer>
       </form>
     </div>

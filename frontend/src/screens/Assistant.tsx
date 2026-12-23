@@ -166,8 +166,11 @@ function ChoiceButtons(props: {
 export default function Assistant({
   variant = "page",
   shell: shellProp,
+  ask = null,
 }: {
   variant?: "page" | "panel"
+  /** panel only: a question the page beside it hands over */
+  ask?: { prompt: string; property: string } | null
   shell?: ShellContext
 } = {}) {
   useUILanguage()
@@ -414,16 +417,16 @@ export default function Assistant({
   }
   // a screen can hand the agent a ready question (End of Day blockers);
   // it is put in the box for the user to read and send, not sent for them
-  // (the right-hand panel stays out of it: hand-offs go to the full page)
+  // (the panel gets its own through `ask`; the full page through the link)
   const locationState = useLocation().state as { prompt?: string; property?: string } | null
-  const handoffState = panel ? null : locationState
+  const handoffState = panel ? ask : locationState
   const handoff = handoffState?.prompt
   // the question is about the property the screen was showing (Night Audit
   // lists every property), not whichever one the header switcher holds
   const chatProperty = handoffState?.property || getCurrentProperty()
   useEffect(() => {
     if (handoff) setInput(handoff)
-  }, [handoff])
+  }, [handoff, handoffState])
 
   useEffect(() => {
     call<{ enabled: boolean }>("kamra.assistant.assistant_status", {

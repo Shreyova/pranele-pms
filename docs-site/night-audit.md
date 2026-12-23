@@ -3,7 +3,7 @@
 The night audit closes the hotel's business date. It posts the night's
 room charges for every in-house guest, applies the no-show policy, saves
 an audit pack of the day's reports and moves the business date on by one
-day. You can close the day by hand from **Night Audit**, and it runs on
+day. You can close the day by hand from **Daily close**, and it runs on
 its own every night at each property's set time (03:00 unless you change
 it). Front Desk, Finance, Night Auditor and Hotel Admin users can run it.
 
@@ -21,13 +21,12 @@ it). Front Desk, Finance, Night Auditor and Hotel Admin users can run it.
    day and override blockers, check guests in and out, close cashier
    sessions, and view folios, the cashier summary and reports.
 
-## Open Night Audit
+## Open Daily close
 
-Open **Finance → Night Audit** (also under **Front Desk**, or type *night
-audit*, *end of day* or *EOD* in search, Ctrl/Cmd+K). You see one card per
-property: its business date and local time, arrivals and departures still
-pending, open cashiers, open POS bills, and **Ready** or the number of
-blockers. Press **Close the day** (or **Review and close** when something
+Open **Front desk → Daily close** (under **Money** in a rental, or type
+*night audit*, *end of day* or *EOD* in search, Ctrl/Cmd+K). You see one
+card per property: its business date, what is still pending, how the last
+close went, and **Ready** or the number of blockers. Press **Close the day** (or **Review and close** when something
 blocks).
 
 ![Night Audit: one card per property with arrivals and departures pending, open cashiers and open POS bills, and the audit history with From and To dates and Export CSV](/img/night-audit/manage.png)
@@ -36,17 +35,20 @@ blocks).
 
 One page shows everything for the business date:
 
-- **The top line**: the date you are closing, a badge (**Ready**, **N to
-  look at** or **Date stuck**) and the **Close** button.
-- **N of M checks clear**, with a bar, and what is stopping the close.
+- **The top line**: the date you are closing and a badge (**Ready**, **N to
+  look at** or **Date stuck**).
+- **N of M checks clear**, with a bar.
 - **Needs you**: only the checks that found something, blocking ones
   first. Each has its list and the buttons that clear it.
+  **How to clear this** opens the steps, and **Ask Pranele Agent to help**
+  opens the agent beside the page with the check described.
 - **For information**: checks that only inform (vacant rooms, for
   example) and checks you have overridden.
 - **All clear**: every check that found nothing, folded into one line.
 - **Tills on this date**: expected and counted cash for every session.
 - **Notes for the manager**: weather, incidents, hand-over. They save when
   you leave the box and print on the audit pack.
+- **The bottom line**: what is stopping the close, and the **Close** button.
 
 ![Closing the day: the date and the Close button at the top, how many checks are clear, and under Needs you the departures still in house with How to clear this and the list](/img/night-audit/close-day.png)
 
@@ -55,7 +57,7 @@ What each check does when it finds something:
 | Check | What you do |
 | --- | --- |
 | Arrivals not checked in | **Check in** or **Mark no-show**. Each row shows what the no-show policy will do with it. |
-| Departures still in house | **Check out**, **Extend stay**, or **Quick check out** every zero-balance departure at once. Blocks by default. |
+| Departures still in house | **Check out**, **Extend stay**, or **Quick check out** every zero-balance departure at once. Anyone who can't leave yet is listed with the reason. Blocks by default. |
 | High balances, balances on departed stays, companies over their limit, overdue company bills | Review; open the folio or Receivables. |
 | Open outlet bills | Settle them in the outlet. Blocks by default. |
 | Outlet bills posted to rooms | Look for a wrong-room posting. |
@@ -227,9 +229,8 @@ print dialog); **Print all** prints the whole pack on A4. Every table has
 
 The pack is saved on the audit when it runs, so reprinting a past night
 gives exactly what was printed that night. Find past audits in **Audit
-history** at the bottom of **Night Audit**: pick **From** and **To** dates,
-press **Export CSV** for the list, or **Print** in the **Audit pack**
-column. Automatic runs appear
+history** at the bottom of **Daily close**: pick **From** and **To** dates,
+press **Export CSV** for the list, or **Print** on its row. Automatic runs appear
 there with trigger **Scheduled**. If a pack is missing, press
 **Rebuild pack**  -  that recreates the printable reports without posting
 charges again.
@@ -247,7 +248,7 @@ business date is still behind the calendar date, it runs the audit for
 that property. The clock is the property's **Time zone** (Settings →
 Property), so two hotels in different time zones each close at their own
 03:00. Turn **Run the night audit automatically** off to close the day
-only by hand; the Night Audit card then shows **automatic audit off**. These live
+only by hand; the Daily close card then shows **automatic audit off**. These live
 in **Settings → Front Desk → Automatic night audit**, which Hotel Admin
 can change.
 
@@ -258,7 +259,7 @@ check is still open, it follows **Scheduled audit when checks block**:
   items are recorded as exceptions in the pack.
 - **Hold and alert**: the business date stays where it is, and Hotel
   Admin and Finance users get an in-app notification and an email. The
-  Night Audit card shows **Audit held**: clear blockers and press **Review
+  Daily close card shows **Audit held**: clear blockers and press **Review
   and close**, then print the pack.
 
 If someone already closed the day by hand, the automatic run skips it. A
@@ -267,7 +268,7 @@ failed run alerts Hotel Admin users.
 
 Every run, automatic or by hand, is listed under **Night audit runs** on
 the same settings page: when it started, who ran it (or the scheduler),
-the result (Closed, Held, Skipped or Failed) and why. Night Audit shows
+the result (Closed, Held, Skipped or Failed) and why. Daily close shows
 the next automatic run on each property card.
 
 If a few days were missed (the server was down, say), the automatic run
@@ -275,7 +276,7 @@ closes them one per 15 minute check, oldest first, up to three days. A property 
 than three days behind is not closed automatically: Hotel Admin and
 Finance get an alert, so someone can check in-house stays and arrivals
 before weeks of room nights and no-show fees are posted. Close those days
-from Night Audit.
+from Daily close.
 
 ### If the business date looks stuck
 

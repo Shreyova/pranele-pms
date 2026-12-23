@@ -1425,6 +1425,10 @@ Booking request - waiting for your answer,Booking request - waiting for your ans
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
 Still to do: {steps},Still to do: {steps},المتبقي: {steps},Pendiente: {steps},Falta fazer: {steps},待完成：{steps},,steps,translated
+This is more than the till has,This is more than the till has,هذا أكثر مما في الصندوق,Es más de lo que hay en la caja,É mais do que há no caixa,超出钱箱现有金额,,,translated
+Expected cash is {amount}. It would go to {after}.,Expected cash is {amount}. It would go to {after}.,النقد المتوقع {amount}. سيصبح {after}.,El efectivo esperado es {amount}. Quedaría en {after}.,O dinheiro esperado é {amount}. Ficaria em {after}.,预期现金为 {amount}，之后将变为 {after}。,,amount after,translated
+Change amount,Change amount,تغيير المبلغ,Cambiar importe,Alterar valor,修改金额,,,translated
+Post anyway,Post anyway,التسجيل على أي حال,Registrar de todos modos,Registrar mesmo assim,仍然登记,,,translated
 Open since {time},Open since {time},مفتوح منذ {time},Abierta desde las {time},Aberto desde {time},{time} 起开启,,time,translated
 Till opened,Till opened,فُتح الصندوق,Caja abierta,Caixa aberto,钱箱已开启,,,translated
 Session closed. Variance {amount},Session closed. Variance {amount},أُغلقت الجلسة. الفرق {amount},Sesión cerrada. Diferencia {amount},Sessão fechada. Diferença {amount},班次已关闭。差额 {amount},,amount,translated
