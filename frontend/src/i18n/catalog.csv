@@ -1424,7 +1424,6 @@ Booking reference,Booking reference,,Referencia de reserva,Referência de reserv
 Booking request - waiting for your answer,Booking request - waiting for your answer,طلب حجز بانتظار ردك,Solicitud de reserva pendiente de su respuesta,Pedido de reserva - aguardando sua resposta,预订申请 - 等待你回复,screens/ReservationDetail.tsx,,translated
 Booking requests,Booking requests,طلبات الحجز,Solicitudes de reserva,Pedidos de reserva,预订申请,components/BookingRequests.tsx,,translated
 Needs you now,Needs you now,يحتاج إليك الآن,Necesita su atención,Precisa de si agora,需要您处理,,,translated
-Still to do: {steps},Still to do: {steps},المتبقي: {steps},Pendiente: {steps},Falta fazer: {steps},待完成：{steps},,steps,translated
 This is more than the till has,This is more than the till has,هذا أكثر مما في الصندوق,Es más de lo que hay en la caja,É mais do que há no caixa,超出钱箱现有金额,,,translated
 Expected cash is {amount}. It would go to {after}.,Expected cash is {amount}. It would go to {after}.,النقد المتوقع {amount}. سيصبح {after}.,El efectivo esperado es {amount}. Quedaría en {after}.,O dinheiro esperado é {amount}. Ficaria em {after}.,预期现金为 {amount}，之后将变为 {after}。,,amount after,translated
 Change amount,Change amount,تغيير المبلغ,Cambiar importe,Alterar valor,修改金额,,,translated
@@ -5018,6 +5017,7 @@ Opted in on {v0} ({v1}),Opted in on {v0} ({v1}),وافق في {v0} ({v1}),Acept�
 Opted out on {v0} ({v1}),Opted out on {v0} ({v1}),ألغى الاشتراك في {v0} ({v1}),Se dio de baja el {v0} ({v1}),Cancelou em {v0} ({v1}),于 {v0} 选择拒收（{v1}）,screens/GuestJourney.tsx,v0 v1,translated
 optional,optional,اختياري,opcional,opcional,可选,screens/RegistrationCard.tsx,,translated
 Optional,Optional,اختياري,Opcional,Opcional,可选,components/CheckInDialog.tsx; components/ChoiceGroupsField.tsx; screens/pos/ModifierSheet.tsx,,translated
+Still to do: {steps},Still to do: {steps},المتبقي: {steps},Pendiente: {steps},Falta fazer: {steps},待完成：{steps},,steps,translated
 Optional - what they said…,Optional - what they said…,اختياري: ماذا قالوا…,Opcional: qué comunicaron…,Opcional - o que eles disseram… ​​,可选 - 宾客原话…,screens/BanquetFunction.tsx,,translated
 Optional code,Optional code,رمز اختياري,Código opcional,Código opcional,可选代码,components/BookingDialog.tsx,,translated
 "Optional, e.g. box or sack.","Optional, e.g. box or sack.",اختياري، مثل صندوق أو كيس.,"Opcional, p. ej. caja o saco.","Opcional, ex.: caixa ou saco.",可选，例如箱或袋。,,,translated
