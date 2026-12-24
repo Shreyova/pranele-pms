@@ -14,6 +14,8 @@ work on functions; Finance and Housekeeping can read them.
    the **Venue name**, **Type**, **Seats (maximum pax)**, **Minimum pax
    it's worth opening for**, **Day rental**, **Hourly rental**,
    **Minimum hours**, the rental tax rate and **Layouts it takes**.
+   The list goes by name. A hall that is switched off stays in it, marked
+   **Disabled**, and can no longer be picked for a function.
 
    ![The Halls & Venues list: Boardroom, Riverside Deck, Garden Lawn and Grand Ballroom with seats, day rental and hourly rate](/img/banquets/venues.png)
 

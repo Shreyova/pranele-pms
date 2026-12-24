@@ -488,6 +488,7 @@ export const venuesConfig: ScreenConfig = {
   description:
     "Banquet halls, lawns, poolsides, board rooms - the spaces functions are sold into.",
   propertyScoped: true,
+  orderBy: "venue_name asc",
   searchFields: ["venue_name", "venue_code"],
   filters: [
     {
@@ -509,8 +510,8 @@ export const venuesConfig: ScreenConfig = {
     { field: "venue_name", label: "Venue" },
     { field: "venue_type", label: "Type", badge: true },
     { field: "capacity", label: "Seats" },
-    { field: "base_price", label: `Day rental ${cur()}` },
-    { field: "hourly_rate", label: `Per hour ${cur()}` },
+    { field: "base_price", label: "Day rental" },
+    { field: "hourly_rate", label: "Per hour" },
   ],
   form: [
     { field: "venue_name", label: "Venue name", type: "data", required: true },

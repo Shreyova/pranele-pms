@@ -90,6 +90,7 @@ const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
 const MenuItems = lazy(() => import("./screens/MenuItems"))
+const Venues = lazy(() => import("./screens/Venues"))
 const Ingredients = lazy(() => import("./screens/Ingredients"))
 const Outlets = lazy(() => import("./screens/Outlets"))
 const RoomsSetup = lazy(() => import("./screens/RoomsSetup"))
@@ -349,7 +350,7 @@ export default function App() {
           />
           <Route
             path="venues"
-            element={<ConfiguredScreen config="venuesConfig" />}
+            element={<Venues />}
           />
           {/* The old venue calendar created bare Venue Bookings with no
               rental line, no follow-up and no owner - a function that

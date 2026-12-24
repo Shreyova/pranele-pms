@@ -172,7 +172,7 @@ export const RAIL_TONES: Record<string, RailTone> = {
 export const railTone = (id?: string): RailTone => (id && RAIL_TONES[id]) || RAIL_GREY
 
 /** Roles that ran each module's settings page before the reorganisation. */
-const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
+export const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
 const MONEY_ROLES = ["Finance", ...ADMIN_ROLES]
 // the report builder's own gate (custom_reports.py), not one module's
 const BUILDER_ROLES = [...MONEY_ROLES, "Front Desk", "Revenue Manager", "Night Auditor",
