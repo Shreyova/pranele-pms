@@ -3689,6 +3689,7 @@ Individual units,Individual units,وحدات فردية,Unidades individuales,Un
 info,info,معلومة,información,informações,信息,,,translated
 Info,Info,معلومة,Información,Informações,信息,,,translated
 Ingredient,Ingredient,المكوّن,Ingrediente,Ingrediente,食材,components/MadeRecipe.tsx; screens/BanquetCatalogue.tsx; screens/Inventory.tsx; screens/ModifierManager.tsx; screens/RecipeManager.tsx; screens/StockSummary.tsx; screens/banquet/Economics.tsx,,translated
+Made here,Made here,يُحضَّر هنا,Hecho aquí,Feito aqui,自制,,,translated
 Ingredient cost,Ingredient cost,تكلفة المكوّن,Costo del ingrediente,Custo do ingrediente,食材成本,,,translated
 Ingredients,Ingredients,المكونات,Ingredientes,Ingredientes,食材,,,translated
 Input GST %,Input GST %,GST المدخلات %,GST de compras (%),Insira % de GST,进项 GST %,,,translated

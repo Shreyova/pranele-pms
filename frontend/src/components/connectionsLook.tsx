@@ -1,5 +1,6 @@
-import { CircleCheck, CircleDashed, CircleSlash, CircleX } from "lucide-react"
+import { CircleCheck, CircleDashed, CircleX } from "lucide-react"
 import type { ListLook } from "./ResourceScreen"
+import YesNo from "./YesNo"
 import { Badge } from "./ui/badge"
 import { t } from "../lib/i18n"
 import type { Row } from "../lib/resource"
@@ -27,16 +28,7 @@ function Result({ row, wrap }: { row: Row; wrap?: boolean }) {
   )
 }
 
-function Active({ row }: { row: Row }) {
-  const on = Number(row.active) > 0
-  const Icon = on ? CircleCheck : CircleSlash
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap align-middle text-zinc-700">
-      <Icon className={cn("size-3.5 shrink-0", on ? "text-emerald-600" : "text-zinc-400")} aria-hidden />
-      {t(on ? "Yes" : "No")}
-    </span>
-  )
-}
+const active = (row: Row) => <YesNo on={Number(row.active) > 0} />
 
 /** Channel manager connections, drawn like All bookings. */
 export const connectionsLook: ListLook = {
@@ -48,7 +40,7 @@ export const connectionsLook: ListLook = {
     { key: "push", label: "Last push", fields: ["last_push"], sort: "last_push", className: "whitespace-nowrap", tone: "text-zinc-600", render: (row) => pushed(row) || dash },
     // takes the room the other columns leave
     { key: "result", label: "Result", fields: ["last_push_status"], sort: "last_push_status", className: "w-full max-w-0 min-w-32", render: (row) => <Result row={row} /> },
-    { key: "active", label: "Active", fields: ["active"], sort: "active", render: (row) => <Active row={row} /> },
+    { key: "active", label: "Active", fields: ["active"], sort: "active", render: active },
   ],
   phone: (row, shows) => (
     <>

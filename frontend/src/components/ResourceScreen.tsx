@@ -305,6 +305,8 @@ export interface ListLook {
   /** one heading per value of this field; the list stays in its order, and a
    *  click on a column sorts inside each. `none` heads the rows without one. */
   group?: { field: string; none: string }
+  /** the order of rows that tie on the sorted column ("ingredient_name asc") */
+  then?: string
   /** what the cells need beyond the columns ("room.room_number as room_number") */
   fields: string[]
   cells: {
@@ -813,7 +815,7 @@ export function ResourceScreen({
   const [dateTo, setDateTo] = useState(() => urlQ.get("to") ?? "")
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState(() => (look ? sortOf(config.orderBy) : null))
-  const orderBy = [look?.group && `${look.group.field} asc`, sort ? orderOf(sort) : config.orderBy]
+  const orderBy = [look?.group && `${look.group.field} asc`, sort ? orderOf(sort, look?.then) : config.orderBy]
     .filter(Boolean).join(", ") || undefined
 
   const pageSize = config.pageSize ?? 0
@@ -1637,7 +1639,7 @@ export function ResourceScreen({
               // a card with every field hidden by dependsOn is left out
               if (group && !specs.length) return null
               const fields = (
-              <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
                 {specs.map((spec) => {
                   const node = spec.type === "choice_groups" ? (
                     // a row of ticks, not one input: no <label> around it, or a click on any pill would hit the first
