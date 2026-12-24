@@ -917,6 +917,7 @@ export const outletsConfig: ScreenConfig = {
   bulk: { edit: true, delete: true },
   description: "Restaurants, bars and other points of sale.",
   propertyScoped: true,
+  orderBy: "outlet_name asc",
   columns: [
     { field: "outlet_name", label: "Outlet" },
     { field: "outlet_type", label: "Type", badge: true },

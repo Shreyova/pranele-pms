@@ -3796,6 +3796,7 @@
   "Outbound": "Saliente",
   "Outcome": "Resultado",
   "Outlet": "Punto de venta",
+  "Changes below are saved straight away.": "Los cambios de abajo se guardan al momento.",
   "Outlet bills charged to rooms": "Cuentas de puntos de venta cargadas a habitaciones",
   "Outlet bills charged to rooms. A bill for the wrong room means the wrong guest pays.": "Cuentas de puntos de venta cargadas a habitaciones. Una habitación incorrecta haría que pagara otro huésped.",
   "Outlet name": "Nombre del punto de venta",

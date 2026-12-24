@@ -3796,6 +3796,7 @@
   "Outbound": "ขาออก",
   "Outcome": "ผลลัพธ์",
   "Outlet": "จุดขาย",
+  "Changes below are saved straight away.": "การเปลี่ยนแปลงด้านล่างจะบันทึกทันที",
   "Outlet bills charged to rooms": "บิลจุดขายที่ลงเข้าห้อง",
   "Outlet bills charged to rooms. A bill for the wrong room means the wrong guest pays.": "บิลจุดขายที่ลงเข้าห้อง บิลที่ลงผิดห้องทำให้แขกผิดคนต้องจ่าย",
   "Outlet name": "ชื่อจุดขาย",

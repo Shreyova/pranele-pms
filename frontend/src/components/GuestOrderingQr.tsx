@@ -19,7 +19,7 @@ interface Sheet {
   tables: { table: string; url: string; qr: string }[]
 }
 
-export default function GuestOrderingQr({ row }: { row: Row }) {
+export default function GuestOrderingQr({ row, readOnly }: { row: Row; readOnly?: boolean }) {
   useUILanguage()
   const outlet = String(row.name)
   const [sheet, setSheet] = useState<Sheet | null>(null)
@@ -67,15 +67,15 @@ export default function GuestOrderingQr({ row }: { row: Row }) {
   }
 
   return (
-    <div className="space-y-2 border-t border-zinc-200 pt-4">
+    <div className="space-y-2 border-t border-zinc-100 pt-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-sm font-medium text-zinc-800">{t("Guest QR ordering")}</div>
+          <div className="text-sm font-semibold text-zinc-900">{t("Guest QR ordering")}</div>
           <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-zinc-500">
             {t("Guests scan a QR code, see this outlet's menu and send an order. It waits in the POS until staff accept it, then goes to the kitchen like any KOT. Room orders need a checked-in guest's room number and last name. Guests do not pay on the page.")}
           </p>
         </div>
-        {sheet && <Switch on={sheet.enabled} label={t("Guest QR ordering")} onToggle={toggle} />}
+        {sheet && <Switch disabled={readOnly} on={sheet.enabled} label={t("Guest QR ordering")} onToggle={toggle} />}
       </div>
       {sheet?.enabled && (
         <div className="flex flex-wrap items-center gap-3">
@@ -97,10 +97,10 @@ export default function GuestOrderingQr({ row }: { row: Row }) {
               {t("Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.")}
             </p>
           </div>
-          <Switch id="qr-room-stay-link" on={!!sheet.room_needs_stay_link} onToggle={toggleStayLink} />
+          <Switch disabled={readOnly} id="qr-room-stay-link" on={!!sheet.room_needs_stay_link} onToggle={toggleStayLink} />
         </div>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-rose-700">{t(error)}</p>}
     </div>
   )
 }

@@ -5124,6 +5124,7 @@ Out of service,Out of service,خارج الخدمة,Fuera de servicio,Fora de se
 Outbound,Outbound,صادر,Saliente,Saída,呼出,,,translated
 Outcome,Outcome,النتيجة,Resultado,Resultado,结果,screens/BanquetFunction.tsx,,translated
 Outlet,Outlet,المنفذ,Punto de venta,Saída,营业点,screens/CashierBoard.tsx; screens/Inventory.tsx; screens/KitchenPrinters.tsx; screens/MenuImport.tsx; screens/ModifierManager.tsx; screens/StockSummary.tsx,,translated
+Changes below are saved straight away.,Changes below are saved straight away.,تُحفظ التغييرات أدناه فورًا.,Los cambios de abajo se guardan al momento.,As alterações abaixo são salvas na hora.,以下更改会立即保存。,,,translated
 Outlet bills charged to rooms,Outlet bills charged to rooms,فواتير منافذ محمّلة على الغرف,Cuentas de puntos de venta cargadas a habitaciones,Faturas de pontos de consumo lançadas nos quartos,营业点挂房账账单,,,translated
 Outlet bills charged to rooms. A bill for the wrong room means the wrong guest pays.,Outlet bills charged to rooms. A bill for the wrong room means the wrong guest pays.,فواتير المنافذ المحمّلة على الغرف. الفاتورة على غرفة خاطئة تعني أن ضيفا آخر سيدفع.,Cuentas de puntos de venta cargadas a habitaciones. Una habitación incorrecta haría que pagara otro huésped.,Faturas de consumo lançadas nos quartos. Uma fatura no quarto errado faz o hóspede incorreto pagar.,营业点挂房账账单。挂错客房会导致由错误的宾客付款。,,,translated
 Outlet name,Outlet name,اسم المنفذ,Nombre del punto de venta,Nome do ponto de venda,营业点名称,screens/Setup.tsx,,translated

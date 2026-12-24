@@ -20,7 +20,7 @@ access**; like every role, it reaches only the properties ticked there.
 
 1. **Turn the module on.** **Settings → F&B → Module on**. When it's off,
    the F&B screens and the F&B tools for AI agents are hidden.
-2. **Add your outlets.** **F&B → Outlets → New**: a name, the type
+2. **Add your outlets.** **F&B → Outlets → Add Outlet**: a name, the type
    (Restaurant, Room Service, Bar, Spa, Other), the tax rate, and the
    tables. Write one table per line as `name:seats`, and group them with an
    area in brackets:
@@ -38,6 +38,9 @@ access**; like every role, it reaches only the properties ticked there.
    Under **Waiters** on the outlet, add the people who serve there. The
    till offers them first in its **Waiter** box; they don't need a login.
    Hotel Admin, Finance and F&B Manager keep this list.
+
+   The receipt logo and design, the waiters and QR ordering are saved as
+   soon as you change them. The fields above them need **Save**.
 
 3. **Set the menu master lists (once).** **Settings → F&B → Menu master
    lists**: allergens and dietary tags (Egg, Dairy, Nuts…), prep stations,
