@@ -29,6 +29,15 @@ class ChannelManagerBookingTestCase(IntegrationTestCase):
 			"room_type": self.room_type, "external_room_id": "std"}).insert(ignore_permissions=True)
 		self.ref = "TEST-" + frappe.generate_hash(length=8)
 
+	def test_a_connection_needs_the_providers_property_id(self):
+		for empty in (None, "", "  "):
+			with self.assertRaises(frappe.MandatoryError):
+				frappe.get_doc({"doctype": "Channel Manager Connection", "property": self.property,
+					"provider": "Channex", "external_property_id": empty}).insert(ignore_permissions=True)
+		self.conn.external_property_id = ""
+		with self.assertRaises(frappe.MandatoryError):
+			self.conn.save(ignore_permissions=True)
+
 	def payload(self, currency="UGX", rooms=1):
 		return {"action": "book", "hotelCode": "demo", "channel": "Booking.com",
 			"bookingId": self.ref, "checkin": nowdate(), "checkout": str(add_days(nowdate(), 1)),

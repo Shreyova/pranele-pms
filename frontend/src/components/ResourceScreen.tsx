@@ -1539,7 +1539,7 @@ export function ResourceScreen({
           title={
             editing === "new"
               ? (lang !== "en") ? t("New record in {section}", { section: t(config.title) }) : t("New {thing}", {
-                  thing: t(config.title.replace(/s$/, "")),
+                  thing: t(look && config.recordName ? config.recordName : config.title.replace(/s$/, "")),
                 })
               : String((look && loaded?.[look.nameField]) || editing.name)
           }

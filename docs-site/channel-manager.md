@@ -14,9 +14,10 @@ to them, certified with Booking.com, Agoda, Expedia, Airbnb and more.
 
 1. Create a Channex account, add your property and rooms, connect your
    OTA channels in their dashboard.
-2. In Kamra: *Revenue → Channel Manager → New*: provider **Channex**,
+2. In Kamra: *Revenue → Channel Manager → Add Connection*: provider **Channex**,
    your Channex **user API key**, the Channex **property id**, and a
    **webhook secret** you invent. Tick Active.
+   A rental finds it under *Settings → Connections → Channel Manager*.
 
    ![The New Channel Manager form with provider Channex, the API key, the Channex property ID, a webhook secret and 90 days to push](/img/channel-manager/new-connection.png)
 
@@ -144,7 +145,8 @@ function each. To activate: join
 [STAAH's connectivity-partner program](https://www.staah.com) or ask
 [AioSell](https://aiosell.com/connect-to-aiosell/) for PMS-connect
 access, then enter the credentials and endpoint they issue on the
-connection row. No code changes needed for the standard flows; field
+connection row. For AioSell the form also shows **API username** and
+**PMS slug**; its password goes in **API key / token**. No code changes needed for the standard flows; field
 name adjustments against their partner docs are expected on first
 certification.
 

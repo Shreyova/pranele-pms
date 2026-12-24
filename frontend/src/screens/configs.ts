@@ -1086,6 +1086,9 @@ export const channelConnectionsConfig: ScreenConfig = {
   ],
 }
 
+/** AioSell signs in with a username and password, under our partner slug. */
+const aioSell = (draft: Record<string, unknown>) => draft.provider === "AioSell"
+
 export const channelManagerConfig: ScreenConfig = {
   doctype: "Channel Manager Connection",
   title: "Channel Manager",
@@ -1095,7 +1098,7 @@ export const channelManagerConfig: ScreenConfig = {
   searchFields: ["provider", "external_property_id"],
   filters: [
     { field: "provider", label: "Provider", options: ["Channex", "STAAH", "AioSell", "Custom"] },
-    { field: "active", label: "Active", options: ["1", "0"] },
+    { field: "active", label: "Active", options: ["1", "0"], optionLabels: { "1": "Yes", "0": "No" } },
   ],
   pageSize: 20,
   propertyScoped: true,
@@ -1108,14 +1111,16 @@ export const channelManagerConfig: ScreenConfig = {
     { field: "active", label: "Active", badge: true },
   ],
   form: [
-    { field: "provider", label: "Provider", type: "select", options: ["Channex", "STAAH", "AioSell", "Custom"], required: true },
+    { field: "provider", label: "Provider", type: "select", options: ["Channex", "STAAH", "AioSell", "Custom"], required: true, ownRow: true },
+    { field: "api_username", label: "API username", type: "data", hint: "From AioSell, at partner onboarding", dependsOn: aioSell },
+    { field: "pms_slug", label: "PMS slug", type: "data", hint: "From AioSell, at partner onboarding", dependsOn: aioSell },
     { field: "api_key", label: "API key / token", type: "password", hint: "Stored encrypted. Channex: your user API key; STAAH/AioSell: from partner onboarding" },
-    { field: "external_property_id", label: "Provider's property ID", type: "data", required: true },
+    { field: "external_property_id", label: "Provider's property ID", type: "data", required: true, missing: "Enter the provider's property ID." },
     { field: "endpoint", label: "API endpoint override", type: "data", hint: "Leave blank for the provider default" },
     { field: "webhook_secret", label: "Webhook secret", type: "password", hint: "Set the same value on the provider's booking webhook" },
-    { field: "sync_days", label: "Days to push", type: "int" },
-    { field: "ari_calls_per_minute", label: "ARI calls per minute", type: "int", hint: "Per endpoint (availability and restrictions count apart). Channex allows 10." },
-    { field: "ari_batch_seconds", label: "Rate batch window (seconds)", type: "int", hint: "Rate changes made within this window go out together in one call." },
+    { field: "sync_days", label: "Days to push", type: "int", defaultValue: 90, ownRow: true },
+    { field: "ari_calls_per_minute", label: "ARI calls per minute", type: "int", defaultValue: 10, hint: "Per endpoint (availability and restrictions count apart). Channex allows 10." },
+    { field: "ari_batch_seconds", label: "Rate batch window (seconds)", type: "int", defaultValue: 30, hint: "Rate changes made within this window go out together in one call." },
     { field: "active", label: "Active", type: "check" },
   ],
   extra: ChannelConnectionActions,

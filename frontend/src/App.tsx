@@ -65,6 +65,7 @@ const InHouse = lazy(() => import("./screens/InHouse"))
 const AllProperties = lazy(() => import("./screens/AllProperties"))
 const RateCalendar = lazy(() => import("./screens/RateCalendar"))
 const StayRestrictions = lazy(() => import("./screens/StayRestrictions"))
+const ChannelManager = lazy(() => import("./screens/ChannelManager"))
 const Vouchers = lazy(() => import("./screens/Vouchers"))
 const RevenueReports = lazy(() => import("./screens/RevenueReports"))
 const OpsSLA = lazy(() => import("./screens/OpsSLA"))
@@ -401,7 +402,7 @@ export default function App() {
           />
           <Route
             path="channel-manager"
-            element={<ConfiguredScreen config="channelManagerConfig" />}
+            element={<ChannelManager />}
           />
           <Route
             path="ical-sync"

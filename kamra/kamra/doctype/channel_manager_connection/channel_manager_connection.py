@@ -4,6 +4,9 @@ from frappe.model.document import Document
 
 class ChannelManagerConnection(Document):
 	def validate(self):
+		# without it no push or booking can be matched to this hotel
+		if not (self.external_property_id or "").strip():
+			frappe.throw("Enter the provider's property ID.", frappe.MandatoryError)
 		if self.endpoint and (self.is_new() or self.has_value_changed("endpoint")):
 			# the stored API key is sent there: configure only, public https only
 			if not self.is_new() and not self.flags.ignore_permissions and \
