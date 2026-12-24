@@ -315,7 +315,7 @@ export function PackagePrice({ p }: { p: BanquetPackage }) {
       {p.per_pax > 0 && p.flat > 0 && " + "}
       {p.flat > 0 && translate("{v} flat", { v: inr(p.flat) })}
       {chargesTax() && (
-        <span className="ml-1 text-xs text-zinc-400">
+        <span className="ms-1 text-xs text-zinc-500">
           {p.rates_include_tax ? translate("incl. tax") : translate("+ tax")}
         </span>
       )}

@@ -160,6 +160,12 @@ interface AddButton {
   disabled?: boolean
 }
 
+/** A page that adds several kinds of record: one button, a menu of kinds. */
+interface AddChoices {
+  label: string
+  choices: { label: string; onClick: () => void }[]
+}
+
 /**
  * The list's one primary button, top right, as in Frappe's list view.
  * Nothing ticked: "+ Add <record>" (when the list can add). Rows ticked:
@@ -173,7 +179,7 @@ export function PrimaryAction<R>({ selected, onClear, actions, direct, add, topB
   /** Actions with a button of their own, in front of the menu. */
   direct?: BulkAction<R>[]
   /** The "+ Add" side; leave out where the list adds nothing. */
-  add?: AddButton
+  add?: AddButton | AddChoices
   /** In the app's top bar beside New booking (a page's one list), rather
    *  than where it is placed (a table among several on a page). */
   topBar?: boolean
@@ -194,7 +200,7 @@ function PrimaryActionBody<R>({ selected, onClear, actions, direct, add }: {
   onClear: () => void
   actions: BulkAction<R>[]
   direct?: BulkAction<R>[]
-  add?: AddButton
+  add?: AddButton | AddChoices
 }) {
   const n = selected.length
   const menu = actions
@@ -214,6 +220,8 @@ function PrimaryActionBody<R>({ selected, onClear, actions, direct, add }: {
           </button>
           {menu.length ? <ActionsMenu rows={selected} actions={menu} direct={direct} onDone={onClear} /> : null}
         </>
+      ) : add && "choices" in add ? (
+        <AddMenu {...add} />
       ) : add ? (
         <Button onClick={add.onClick} disabled={add.disabled} aria-label={add.short ? add.label : undefined}>
           <Plus className="size-4" aria-hidden />
@@ -224,6 +232,98 @@ function PrimaryActionBody<R>({ selected, onClear, actions, direct, add }: {
             </>
           ) : add.label}
         </Button>
+      ) : null}
+    </div>
+  )
+}
+
+/** Arrow keys, Home, End, Escape and Tab inside an open menu. */
+function menuKeys(e: KeyboardEvent, buttons: (HTMLButtonElement | null)[], close: (refocus: boolean) => void) {
+  const list = buttons.filter(Boolean) as HTMLButtonElement[]
+  const at = list.indexOf(document.activeElement as HTMLButtonElement)
+  if (e.key === "Escape") {
+    e.preventDefault()
+    close(true)
+  } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault()
+    const step = e.key === "ArrowDown" ? 1 : -1
+    list[(at + step + list.length) % list.length]?.focus()
+  } else if (e.key === "Home" || e.key === "End") {
+    e.preventDefault()
+    list[e.key === "Home" ? 0 : list.length - 1]?.focus()
+  } else if (e.key === "Tab") {
+    close(false)
+  }
+}
+
+/** "+ New" with a menu. A mouse opens it by hovering; a tap, a click or the
+ *  keyboard opens it too, since a phone has no hover. */
+function AddMenu({ label, choices }: AddChoices) {
+  // "hover" closes when the mouse leaves; "held" stays until a pick or a click away
+  const [open, setOpen] = useState<false | "hover" | "held">(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const items = useRef<(HTMLButtonElement | null)[]>([])
+  const leaving = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(leaving.current), [])
+  useEffect(() => {
+    if (!open) return
+    if (open === "held") items.current[0]?.focus()
+    const away = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("mousedown", away)
+    document.addEventListener("keydown", esc)
+    return () => {
+      document.removeEventListener("mousedown", away)
+      document.removeEventListener("keydown", esc)
+    }
+  }, [open])
+
+  const close = (refocus: boolean) => {
+    setOpen(false)
+    if (refocus) button.current?.focus()
+  }
+  return (
+    <div className="relative" ref={wrap}
+      onPointerEnter={(e) => {
+        window.clearTimeout(leaving.current)
+        if (e.pointerType === "mouse") setOpen((o) => o || "hover")
+      }}
+      onPointerLeave={(e) => {
+        // a moment's grace, so a slightly crooked path to the menu keeps it open
+        if (e.pointerType === "mouse") {
+          leaving.current = window.setTimeout(() => setOpen((o) => (o === "hover" ? false : o)), 200)
+        }
+      }}>
+      <Button ref={button} aria-haspopup="menu" aria-expanded={!!open}
+        onClick={() => setOpen((o) => (o === "held" ? false : "held"))}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault()
+            setOpen("held")
+          }
+        }}>
+        <Plus className="size-4" aria-hidden />
+        {label}
+        <ChevronDown className="size-3.5" aria-hidden />
+      </Button>
+      {open ? (
+        <div role="menu" aria-label={label} onKeyDown={(e) => menuKeys(e, items.current, close)}
+          className="absolute end-0 top-full z-30 mt-1 w-48 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl">
+          {choices.map((c, i) => (
+            <button key={c.label} type="button" role="menuitem" tabIndex={-1}
+              ref={(el) => { items.current[i] = el }}
+              className="flex w-full items-center rounded-lg px-2.5 py-2 text-start text-sm text-zinc-700 hover:bg-zinc-50 focus:bg-zinc-100 focus:outline-none"
+              onClick={() => { close(true); c.onClick() }}>
+              {c.label}
+            </button>
+          ))}
+        </div>
       ) : null}
     </div>
   )
@@ -259,24 +359,6 @@ function ActionsMenu<R>({ rows, actions, direct = [], onDone }: {
     setOpen(false)
     button.current?.focus()
   }
-  const onKey = (e: KeyboardEvent) => {
-    const list = items.current.filter(Boolean) as HTMLButtonElement[]
-    const at = list.indexOf(document.activeElement as HTMLButtonElement)
-    if (e.key === "Escape") {
-      e.preventDefault()
-      close()
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault()
-      const step = e.key === "ArrowDown" ? 1 : -1
-      list[(at + step + list.length) % list.length]?.focus()
-    } else if (e.key === "Home" || e.key === "End") {
-      e.preventDefault()
-      list[e.key === "Home" ? 0 : list.length - 1]?.focus()
-    } else if (e.key === "Tab") {
-      setOpen(false)
-    }
-  }
-
   async function go(a: BulkAction<R>) {
     setAsking(null)
     setBusy(true)
@@ -331,7 +413,7 @@ function ActionsMenu<R>({ rows, actions, direct = [], onDone }: {
         <ChevronDown className="size-3.5" aria-hidden />
       </Button>
       {open ? (
-        <div role="menu" aria-label={translate("Actions")} onKeyDown={onKey}
+        <div role="menu" aria-label={translate("Actions")} onKeyDown={(e) => menuKeys(e, items.current, (refocus) => (refocus ? close() : setOpen(false)))}
           className="absolute end-0 top-full z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl">
           {actions.map((a, i) => (
             <button key={a.key} type="button" role="menuitem" tabIndex={-1}

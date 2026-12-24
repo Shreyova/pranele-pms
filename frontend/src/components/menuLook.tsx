@@ -1,9 +1,9 @@
 import type { ListLook } from "./ResourceScreen"
+import { VegMark } from "./VegMark"
 import { t } from "../lib/i18n"
 import { cur, fmtAmount, moneyLocale } from "../lib/money"
 import { fmtCost } from "../lib/recipeCost"
 import type { Row } from "../lib/resource"
-import { cn } from "../lib/utils"
 
 /** What a dish's recipe says of it (kamra.inventory.recipe_overview). */
 export interface DishCost {
@@ -21,19 +21,6 @@ const yes = (v: unknown) => Number(v) > 0
 const price = (row: Row) => {
   const n = Number(row.price) || 0
   return `${cur()}${Number.isInteger(n) ? n.toLocaleString(moneyLocale()) : fmtAmount(n)}`
-}
-
-/** The square with a dot that menus use, and a triangle for non-veg, so it is not told by colour alone. */
-function VegMark({ veg }: { veg: boolean }) {
-  const label = t(veg ? "Veg" : "Non-veg")
-  return (
-    <svg viewBox="0 0 16 16" role="img" aria-label={label}
-      className={cn("mt-0.5 size-4 shrink-0", veg ? "text-emerald-700" : "text-rose-700")}>
-      <title>{label}</title>
-      <rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      {veg ? <circle cx="8" cy="8" r="3.5" fill="currentColor" /> : <path d="M8 4.2 12 11.4H4Z" fill="currentColor" />}
-    </svg>
-  )
 }
 
 const WIDE = "hidden whitespace-nowrap @[52rem]:table-cell"

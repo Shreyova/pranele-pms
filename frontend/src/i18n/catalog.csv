@@ -1255,6 +1255,15 @@ Balances on departed stays,Balances on departed stays,أرصدة على إقام
 Bank it,Bank it,إيداع في البنك,Depositar en el banco,Deposite,存入银行,screens/CashierBoard.tsx,,translated
 Bank Transfer,Bank Transfer,تحويل بنكي,Transferencia bancaria,Transferência Bancária,银行转账,,,translated
 Banquet catalogue,Banquet catalogue,كتالوج المآدب,Catálogo de banquetes,Catálogo de banquetes,宴会目录,screens/BanquetCatalogue.tsx,,translated
+Deleted,Deleted,تم الحذف,Eliminado,Excluído,已删除,,,translated
+Dishes,Dishes,الأطباق,Platos,Pratos,菜品,,,translated
+Services,Services,الخدمات,Servicios,Serviços,服务,,,translated
+Recipe,Recipe,الوصفة,Receta,Receita,配方,,,translated
+incl.,incl.,شامل,incl.,incl.,含税,,,translated
+"{n} dish with no recipe, so it costs nothing","{n} dish with no recipe, so it costs nothing",{n} طبق بلا وصفة، لذا تكلفته صفر,"{n} plato sin receta, así que no cuesta nada","{n} prato sem receita, por isso não custa nada",{n} 道菜没有配方，因此成本为零,,n,translated
+"{n} dishes with no recipe, so they cost nothing","{n} dishes with no recipe, so they cost nothing",{n} أطباق بلا وصفة، لذا تكلفتها صفر,"{n} platos sin receta, así que no cuestan nada","{n} pratos sem receita, por isso não custam nada",{n} 道菜没有配方，因此成本为零,,n,translated
+On: the plate price already contains the tax and Kamra backs it out on quotes and bills.,On: the plate price already contains the tax and Kamra backs it out on quotes and bills.,عند التفعيل: سعر الطبق يشمل الضريبة بالفعل، ويفصلها Kamra في عروض الأسعار والفواتير.,Activado: el precio por cubierto ya incluye el impuesto y Kamra lo desglosa en presupuestos y facturas.,Ativado: o preço por pessoa já inclui o imposto e o Kamra o separa nos orçamentos e contas.,开启：每份价格已含税，Kamra 会在报价和账单中拆出税额。,,,translated
+On: the service rate already contains the tax and Kamra backs it out on quotes and bills.,On: the service rate already contains the tax and Kamra backs it out on quotes and bills.,عند التفعيل: سعر الخدمة يشمل الضريبة بالفعل، ويفصلها Kamra في عروض الأسعار والفواتير.,Activado: la tarifa del servicio ya incluye el impuesto y Kamra lo desglosa en presupuestos y facturas.,Ativado: a tarifa do serviço já inclui o imposto e o Kamra o separa nos orçamentos e contas.,开启：服务价格已含税，Kamra 会在报价和账单中拆出税额。,,,translated
 Banquet Hall,Banquet Hall,قاعة المآدب,Salón de banquetes,Salão de Banquetes,宴会厅,,,translated
 "Banquet halls, lawns, poolsides, board rooms - the spaces functions are sold into.","Banquet halls, lawns, poolsides, board rooms - the spaces functions are sold into.",قاعات المآدب والحدائق ومناطق المسبح وقاعات الاجتماعات: المساحات التي تُباع فيها المناسبات.,"Salones de banquetes, jardines, zonas de piscina y salas de reuniones disponibles para eventos.","Salões de banquetes, gramados, piscinas, quartos de reuniões - os espaços para os quais as funções são vendidas.",宴会厅、草坪、泳池畔、会议室 - 活动销售所用场地。,,,translated
 Banquet registers,Banquet registers,سجلات المآدب,Registros de banquetes,Registros de banquete,宴会登记簿,screens/BanquetRegisters.tsx,,translated

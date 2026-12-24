@@ -24,6 +24,10 @@ work on functions; Finance and Housekeeping can read them.
    **service** is everything else - LED wall, podium, DJ, decor, bar,
    staffing - with a rate and whether it's **Chargeable by default**.
    **Dishes** hold recipes, so the margin can count food cost.
+   To add one, point at **New** (or tap it) and pick **New menu**,
+   **New service** or **New dish**.
+   Click a service or a dish, or **Edit** on a menu, to change it. **Delete**
+   is inside the form, for managers and Finance, and asks first.
 
    ![The banquet catalogue: five menu packages with plate price, minimum pax and courses](/img/banquets/catalogue.png)
 
