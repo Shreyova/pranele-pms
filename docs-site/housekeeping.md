@@ -446,6 +446,9 @@ cash, who you handed over to, and notes for the next shift. Press
 **New**, fill it in, and set **Status** to **Closed** when the next shift
 has taken over.
 
+Closing a till fills in that shift's cash figures and adds a line to the notes.
+What you wrote there stays.
+
 ![The Shift Handover list: one row per shift with its date, slot, status and closing cash](/img/housekeeping/shift-handover.png)
 
 It is a plain record: Kamra doesn't calculate the cash figures. For the

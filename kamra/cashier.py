@@ -537,6 +537,9 @@ def _sync_shift_handover(sess) -> None:
 	}
 	if existing:
 		doc = frappe.get_doc("Shift Handover", existing)
+		if doc.handover_notes:
+			# what staff wrote for the next shift stays, and this line follows it
+			payload["handover_notes"] = doc.handover_notes + "\n" + payload["handover_notes"]
 		doc.update(payload)
 		doc.save(ignore_permissions=True)
 	else:
