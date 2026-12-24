@@ -27,7 +27,7 @@ Guest laundry runs from the same module.
    on WhatsApp. Alerts go out over the property's WhatsApp connection
    ([WhatsApp setup](/whatsapp)).
 4. **Fill in the laundry rate card** if you take guest laundry:
-   **Housekeeping → Laundry → Price menu** (see
+   **Rooms → Laundry → Price menu** (see
    [Set up the laundry price menu](#set-up-the-laundry-price-menu)).
 
 ## Where cleaning tasks come from
@@ -355,8 +355,7 @@ board instead (below): it prices from the rate card.
 
 ## Handle guest laundry
 
-**Housekeeping → Laundry** (also under **Finance → Laundry**) is the
-laundry board. **Pickup requests** waits to be collected, **In hand**
+**Rooms → Laundry** is the laundry board. **Pickup requests** waits to be collected, **In hand**
 are bags out with the laundry, **Recent** are the last delivered or
 cancelled bags.
 
@@ -376,7 +375,8 @@ cancelled bags.
    comes back.
 4. **Return and deliver.** Press **Return & deliver**, count each item
    back in (or press **Everything came back**), and press **Deliver &
-   bill**.
+   bill**. For house and complimentary bags the button says **Return &
+   deliver**, because nothing is billed.
 
 ![Counting a bag with the guest: blazer, dress and jeans added, then collected](/img/housekeeping/laundry-collect.gif)
 
@@ -399,11 +399,11 @@ on the order.
 
 The **Billing** tab shows laundry revenue for the last days: billed
 orders, pieces, revenue by service, and how many bags were house or
-complimentary.
+complimentary. **Delivered today** adds up the bags billed today.
 
 ## Set up the laundry price menu
 
-1. Open **Housekeeping → Laundry → Price menu**.
+1. Open **Rooms → Laundry → Price menu**.
 2. Press **Add rate**. Enter the item (Shirt, Saree…), the service
    (**Wash & Iron**, **Dry Clean** or **Iron Only**), the rate and,
    optionally, the express rate.
