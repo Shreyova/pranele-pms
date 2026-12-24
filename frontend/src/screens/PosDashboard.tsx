@@ -1,22 +1,25 @@
-/** F&B shift dashboard - the outlet's day at a glance: sales, covers, what's
- *  still open, the exceptions a manager signs off (NC, voids, cancellations),
- *  and how fast the kitchen is turning tickets. Read-only; auto-refreshes. */
-
-import { useCallback, useEffect, useState } from "react"
-import {
-  UtensilsCrossed, Receipt, Users, Gift, Ban, ChefHat, Clock,
-  Wallet, TrendingUp,
-} from "lucide-react"
+/** F&B Dashboard: one outlet's day, or a range of days. Sales, covers, what is
+ *  still open, how fast the kitchen is, and what a manager signs off
+ *  (complimentary bills, voided lines, cancelled bills). Read only; today
+ *  refreshes itself. kamra.pos.outlet_dashboard */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
+import { ChefHat, Clock, Gift, Receipt, RotateCcw, Users, UtensilsCrossed, Wallet } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { Figure } from "../components/ui/figure"
+import { KpiTile } from "../components/ui/kpi-tile"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
 import { call, getCurrentProperty } from "../lib/api"
+import { useT } from "../lib/i18n"
+import { cur, moneyLocale } from "../lib/money"
 import { subscribeRealtime } from "../lib/realtime"
 import { serverError } from "../lib/resource"
-import { cur, moneyLocale } from "../lib/money"
+import { todayPlus } from "../lib/stay"
 import { cn } from "../lib/utils"
-import { t as translate, tn, useUILanguage } from "../lib/i18n"
 
-const inr = (n: unknown) =>
-  Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
+const inr = (n: unknown) => Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
+const money = (n: unknown) => `${cur()}${inr(n)}`
 
 interface Bucket { label: string; bills: number; total: number }
 interface OpenBill {
@@ -29,8 +32,6 @@ interface OpenBill {
   creation: string
 }
 interface Dash {
-  outlet: string
-  date: string
   gross_sales: number
   bills: number
   covers: number
@@ -52,276 +53,244 @@ interface Dash {
 }
 interface Outlet { name: string; outlet_name: string }
 
-function today() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+/** "1h 5m", "12m" */
+function hoursMinutes(mins: number) {
+  const m = Math.max(0, Math.round(mins))
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`
+}
+const minutesSince = (ts: string) => (Date.now() - new Date(ts.replace(" ", "T")).getTime()) / 60000
+/** an open bill older than this stands out */
+const LONG_OPEN_MINS = 90
+
+const inputCls =
+  "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
+  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+
+/** A list with its loading and empty states. */
+function List({ ready, empty, children }: { ready: boolean; empty: string | null; children: ReactNode }) {
+  if (!ready) return <div className="h-20 animate-pulse rounded-lg bg-zinc-100" aria-hidden />
+  if (empty) return <p className="py-2 text-sm text-zinc-500">{empty}</p>
+  return <ul className="divide-y divide-zinc-100">{children}</ul>
 }
 
-function ago(ts?: string) {
-  if (!ts) return ""
-  const mins = Math.max(0, Math.round((Date.now() - new Date(ts.replace(" ", "T")).getTime()) / 60000))
-  if (mins < 60) return `${mins}m`
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`
-}
-
-function Kpi({ icon: Icon, label, value, sub, tone }: {
-  icon: typeof Wallet
-  label: string
-  value: string
-  sub?: string
-  tone?: "amber" | "rose"
-}) {
-  useUILanguage()
+/** One line: what it is, a note under it, the amount at the end. */
+function Line({ title, note, end }: { title: ReactNode; note?: ReactNode; end: ReactNode }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3">
-      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-400">
-        <Icon className={cn("size-3.5",
-          tone === "amber" ? "text-amber-500" : tone === "rose" ? "text-rose-500" : "text-brand-600")} />
-        {translate(label)}
+    <li className="flex items-start justify-between gap-3 py-2 text-sm">
+      <div className="min-w-0">
+        <div className="font-medium text-zinc-900">{title}</div>
+        {note ? <div className="text-xs text-zinc-500">{note}</div> : null}
       </div>
-      <div className="mt-1 text-2xl font-bold tabular-nums text-zinc-900">{value}</div>
-      {sub && <div className="text-xs text-zinc-400">{translate(sub)}</div>}
-    </div>
+      <span className="shrink-0 whitespace-nowrap tabular-nums text-zinc-700">{end}</span>
+    </li>
   )
 }
 
-function BucketBars({ title, rows }: { title: string; rows: Bucket[] }) {
-  useUILanguage()
-  const max = Math.max(1, ...rows.map((r) => r.total))
+function SalesBy({ title, rows }: { title: string; rows: Bucket[] | undefined }) {
+  const { t, tn } = useT()
+  const max = Math.max(1, ...(rows ?? []).map((r) => r.total))
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3">
-      <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{translate(title)}</h3>
-      {rows.length === 0 && <p className="py-2 text-xs text-zinc-400">{translate("Nothing settled yet.")}</p>}
-      <ul className="space-y-2">
-        {rows.map((r) => (
-          <li key={r.label}>
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium text-zinc-700">{translate(r.label)}</span>
-              <span className="tabular-nums text-zinc-600">
-                {cur()}{inr(r.total)} <span className="text-xs text-zinc-400">· {r.bills}{translate(" bill")}{r.bills === 1 ? "" : translate("s")}</span>
-              </span>
-            </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-100">
-              <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.round((r.total / max) * 100)}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Card>
+      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
+      <CardContent>
+        <List ready={!!rows} empty={rows?.length ? null : t("Nothing settled yet.")}>
+          {rows?.map((r) => (
+            <li key={r.label} className="py-2 text-sm">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-medium text-zinc-900">{t(r.label)}</span>
+                <span className="tabular-nums text-zinc-700">
+                  <span className="me-3 text-xs text-zinc-500">{tn(r.bills, "{n} bill settled", "{n} bills settled")}</span>
+                  {money(r.total)}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100" aria-hidden>
+                <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.max(0, Math.round((r.total / max) * 100))}%` }} />
+              </div>
+            </li>
+          ))}
+        </List>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** One of the three lists a manager signs off. */
+function Exceptions({ title, sum, ready, empty, children }: {
+  title: string
+  sum: string
+  ready: boolean
+  empty: string | null
+  children: ReactNode
+}) {
+  return (
+    <section className="min-w-0 px-5 py-4">
+      <h2 className="mb-1 flex items-baseline justify-between gap-3 text-sm font-semibold tracking-wide text-zinc-700">
+        {title}
+        <span className="text-xs font-normal tabular-nums text-zinc-500"><Figure ready={ready} className="w-8">{sum}</Figure></span>
+      </h2>
+      <List ready={ready} empty={empty}>{children}</List>
+    </section>
   )
 }
 
 export default function PosDashboard() {
-  useUILanguage()
-  const [outlets, setOutlets] = useState<Outlet[]>([])
+  const { t, tn } = useT()
+  const [outlets, setOutlets] = useState<Outlet[] | null>(null)
   const [outlet, setOutlet] = useState("")
-  const [date, setDate] = useState(today())
-  const [toDate, setToDate] = useState("") // "" = the one day
+  const [from, setFrom] = useState(() => todayPlus(0))
+  const [to, setTo] = useState(() => todayPlus(0))
   const [data, setData] = useState<Dash | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const loadOutlets = useCallback(() => {
+    setError(null)
     call<Outlet[]>("kamra.pos.outlets", { property: getCurrentProperty() })
-      .then((o) => { setOutlets(o); if (o[0]) setOutlet(o[0].name) })
+      .then((o) => { setOutlets(o); setOutlet(o[0]?.name ?? "") })
       .catch((e) => setError(serverError(e)))
   }, [])
+  useEffect(loadOutlets, [loadOutlets])
 
+  const newest = useRef(0)
   const load = useCallback(() => {
     if (!outlet) return
-    call<Dash>("kamra.pos.outlet_dashboard", { outlet, date, to_date: toDate || undefined })
-      .then((d) => { setData(d); setError(null) })
-      .catch((e) => setError(serverError(e)))
-  }, [outlet, date, toDate])
+    // an older answer that arrives late never replaces a newer one
+    const mine = ++newest.current
+    call<Dash>("kamra.pos.outlet_dashboard", { outlet, date: from, to_date: to === from ? undefined : to })
+      .then((d) => { if (mine === newest.current) { setData(d); setError(null) } })
+      .catch((e) => { if (mine === newest.current) setError(serverError(e)) })
+  }, [outlet, from, to])
 
   useEffect(() => {
+    setData(null)
     load()
-    if ((toDate || date) !== today()) return // the past doesn't move
+    if (to !== todayPlus(0)) return // the past doesn't move
     const unsub = subscribeRealtime(load)
-    const t = setInterval(load, 30_000)
-    return () => { unsub(); clearInterval(t) }
-  }, [load, date, toDate])
+    const timer = setInterval(load, 30_000)
+    return () => { unsub(); clearInterval(timer) }
+  }, [load, to])
 
-  const inputCls =
-    "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm " +
-    "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+  const ready = data != null
+  const fig = (value: ReactNode) => <Figure ready={ready}>{value}</Figure>
+  const d = data
+  const unsettled = d?.open_bills.reduce((sum, b) => sum + Number(b.order_total || 0), 0)
+  const refunded = (d?.refunds.count ?? 0) > 0
+  const today = todayPlus(0)
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 text-xl font-bold text-zinc-800">
-          <TrendingUp className="size-5 text-brand-600" />{translate("F&B Dashboard")}<select className={inputCls + " font-normal"} value={outlet} onChange={(e) => setOutlet(e.target.value)}>
-            {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-          </select>
-        </h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="date" aria-label={translate("From")} className={inputCls} value={date} max={today()}
-            onChange={(e) => setDate(e.target.value || today())} />
-          <span className="text-sm text-zinc-400">→</span>
-          <input type="date" aria-label={translate("To")} className={inputCls} value={toDate || date}
-            min={date} max={today()}
-            onChange={(e) => setToDate(e.target.value === date ? "" : e.target.value)} />
-          <Link to="/pos"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50">
-            <UtensilsCrossed className="size-4" />{translate("Open POS")}</Link>
-        </div>
+    <div className="space-y-5">
+      <PageTitle>{t("F&B Dashboard")}</PageTitle>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <select aria-label={t("Outlet")} className={cn(inputCls, "max-sm:w-full")} value={outlet} disabled={!outlets?.length}
+          onChange={(e) => setOutlet(e.target.value)}>
+          {outlets?.length === 0 && <option value="">{t("No outlet")}</option>}
+          {outlets?.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
+        </select>
+        <label className="flex items-center gap-2 text-sm text-zinc-600">
+          {t("From")}
+          <input type="date" className={inputCls} value={from} max={today}
+            onChange={(e) => {
+              const day = e.target.value || today
+              setFrom(day)
+              // one day stays one day; a range keeps its end
+              if (to === from || to < day) setTo(day)
+            }} />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-zinc-600">
+          {t("To")}
+          <input type="date" className={inputCls} value={to} min={from} max={today}
+            onChange={(e) => setTo(e.target.value || from)} />
+        </label>
+        <Link to="/pos"
+          className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400">
+          <UtensilsCrossed className="size-4" aria-hidden />{t("Open POS")}
+        </Link>
       </div>
 
-      {error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>}
+      {error && <LoadFailedBanner error={error} onRetry={outlets ? load : loadOutlets} />}
 
-      {data && (
-        <>
-          {/* KPIs */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Kpi icon={Wallet} label={translate("Gross sales")} value={`${cur()}${inr(data.gross_sales)}`}
-              sub={tn(data.bills, "{n} bill settled", "{n} bills settled")} />
-            {data.refunds?.count > 0 && (
-              <>
-                <Kpi icon={Receipt} label={translate("Refunds")} value={`-${cur()}${inr(data.refunds.amount)}`} tone="amber"
-                  sub={tn(data.refunds.count, "{n} refund", "{n} refunds")} />
-                <Kpi icon={Wallet} label={translate("Net sales")} value={`${cur()}${inr(data.net_sales)}`} />
-              </>
-            )}
-            <Kpi icon={Receipt} label={translate("Avg bill")} value={`${cur()}${inr(data.avg_bill)}`} />
-            <Kpi icon={Users} label={translate("Covers")} value={inr(data.covers)} />
-            <Kpi icon={Clock} label={translate("Open bills")} value={String(data.open_bills.length)}
-              sub={translate("{v0}{v1} unsettled", { v0: String(cur()), v1: String(inr(data.open_bills.reduce((s, b) => s + Number(b.order_total || 0), 0))) })} />
-            <Kpi icon={Gift} label={translate("Complimentary")} value={String(data.nc.count)} tone="amber"
-              sub={translate("{v0}{v1} given away", { v0: String(cur()), v1: String(inr(data.nc.value)) })} />
-            <Kpi icon={ChefHat} label={translate("Fire → ready")}
-              value={data.avg_fire_to_ready_mins === null ? "-" : `${data.avg_fire_to_ready_mins}m`}
-              sub={translate("kitchen average")} />
+      {outlets?.length !== 0 && !(error && !d) && (
+        <div aria-busy={!ready} className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-12">
+            <KpiTile className="max-lg:col-span-2 lg:col-span-3" icon={<Wallet className="size-4" />} label={t("Net sales")} value={fig(money(d?.net_sales))}
+              note={fig(<>
+                {tn(d?.bills ?? 0, "{n} bill settled", "{n} bills settled")}
+                {refunded ? ` · ${t("Gross sales")} ${money(d?.gross_sales)}` : ""}
+              </>)} />
+            <KpiTile className="lg:col-span-3" icon={<Receipt className="size-4" />} label={t("Avg bill")} value={fig(money(d?.avg_bill))} />
+            <KpiTile className="lg:col-span-3" icon={<Users className="size-4" />} label={t("Covers")} value={fig(inr(d?.covers))} />
+            <KpiTile className="lg:col-span-3" icon={<Clock className="size-4" />} label={t("Open bills")} value={fig(inr(d?.open_bills.length))}
+              note={fig(t("{v0}{v1} unsettled", { v0: cur(), v1: inr(unsettled) }))} />
+            <KpiTile className="lg:col-span-4" icon={<RotateCcw className="size-4" />} label={t("Refunds")}
+              value={fig(<bdi dir="ltr">{refunded ? "-" : ""}{money(d?.refunds.amount)}</bdi>)}
+              note={fig(tn(d?.refunds.count ?? 0, "{n} refund", "{n} refunds"))} />
+            <KpiTile className="lg:col-span-4" icon={<Gift className="size-4" />} label={t("Complimentary")} value={fig(inr(d?.nc.count))}
+              note={fig(t("{v0}{v1} given away", { v0: cur(), v1: inr(d?.nc.value) }))} />
+            <KpiTile className="lg:col-span-4" icon={<ChefHat className="size-4" />} label={t("Fire → ready")}
+              value={fig(d?.avg_fire_to_ready_mins == null ? "\u2014" : hoursMinutes(d.avg_fire_to_ready_mins))}
+              note={t("kitchen average")} />
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <BucketBars title={translate("Sales by order type")} rows={data.by_order_type} />
-            <BucketBars title={translate("Sales by tender")} rows={data.by_tender} />
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <Card>
+              <CardHeader><CardTitle>{t("Top items")}</CardTitle></CardHeader>
+              <CardContent>
+                <List ready={ready} empty={d?.top_items.length ? null : t("Nothing sold yet.")}>
+                  {d?.top_items.map((item, i) => (
+                    <Line key={item.item_name}
+                      title={<><span className="me-2 inline-block w-5 text-end font-normal tabular-nums text-zinc-500">{i + 1}</span>{item.item_name}</>}
+                      end={<><span className="me-3 text-zinc-500">{Math.round(item.qty)}×</span>{money(item.amount)}</>} />
+                  ))}
+                </List>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>{t("Open bills")}</CardTitle></CardHeader>
+              <CardContent>
+                <List ready={ready} empty={d?.open_bills.length ? null : t("Every bill is settled. Clean floor.")}>
+                  {d?.open_bills.map((b) => {
+                    const mins = minutesSince(b.creation)
+                    return (
+                      <Line key={b.name} title={t(b.label)}
+                        note={[b.order_type && t(b.order_type), b.kot_no && t("KOT {v0}", { v0: String(b.kot_no) }), t(b.status)].filter(Boolean).join(" · ")}
+                        end={<>
+                          <span className={cn("me-3 inline-flex items-center gap-1", mins > LONG_OPEN_MINS ? "font-medium text-rose-700" : "text-zinc-500")}>
+                            {mins > LONG_OPEN_MINS && <Clock className="size-3.5" aria-hidden />}
+                            {hoursMinutes(mins)}
+                          </span>
+                          {money(b.order_total)}
+                        </>} />
+                    )
+                  })}
+                </List>
+              </CardContent>
+            </Card>
+            <SalesBy title={t("Sales by order type")} rows={d?.by_order_type} />
+            <SalesBy title={t("Sales by tender")} rows={d?.by_tender} />
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            {/* open bills */}
-            <div className="rounded-xl border border-zinc-200 bg-white p-3">
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{translate("Open bills (")}{data.open_bills.length})
-              </h3>
-              {data.open_bills.length === 0 ? (
-                <p className="py-2 text-xs text-zinc-400">{translate("Every bill is settled. Clean floor.")}</p>
-              ) : (
-                <ul className="divide-y divide-zinc-50">
-                  {data.open_bills.map((b) => (
-                    <li key={b.name} className="flex items-center justify-between gap-2 py-1.5 text-sm">
-                      <span className="min-w-0">
-                        <span className="font-medium text-zinc-700">{translate(b.label)}</span>
-                        <span className="ml-1.5 text-xs text-zinc-400">
-                          {b.order_type}{b.kot_no ? translate(" · KOT {v0}", { v0: String(b.kot_no) }) : ""} · {translate(b.status)}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                        <span className="font-semibold">{cur()}{inr(b.order_total)}</span>
-                        <span className={cn("rounded px-1 text-xs font-bold",
-                          Date.now() - new Date(b.creation.replace(" ", "T")).getTime() > 90 * 60000
-                            ? "bg-rose-50 text-rose-600" : "bg-zinc-100 text-zinc-500")}>
-                          {ago(b.creation)}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {/* top items */}
-            <div className="rounded-xl border border-zinc-200 bg-white p-3">
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{translate("Top items")}</h3>
-              {data.top_items.length === 0 ? (
-                <p className="py-2 text-xs text-zinc-400">{translate("Nothing sold yet.")}</p>
-              ) : (
-                <ul className="divide-y divide-zinc-50">
-                  {data.top_items.map((t, i) => (
-                    <li key={t.item_name} className="flex items-center justify-between gap-2 py-1.5 text-sm">
-                      <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block w-5 text-center text-xs font-bold text-zinc-300">{i + 1}</span>
-                        <span className="font-medium text-zinc-700">{t.item_name}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-zinc-600">
-                        {Math.round(t.qty)}× <span className="text-xs text-zinc-400">· {cur()}{inr(t.amount)}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-
-          {/* exceptions - what a manager signs off */}
-          <div className="grid gap-3 lg:grid-cols-3">
-            <div className="rounded-xl border border-amber-200 bg-white p-3">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-700">
-                <Gift className="size-3.5" />{translate("Complimentary (")}{data.nc.count} · {cur()}{inr(data.nc.value)})
-              </h3>
-              {data.nc.bills.length === 0 ? (
-                <p className="py-2 text-xs text-zinc-400">{translate("No NC bills.")}</p>
-              ) : (
-                <ul className="space-y-1.5 text-sm">
-                  {data.nc.bills.map((b) => (
-                    <li key={b.name} className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="font-medium text-zinc-700">{translate(b.label)}</span>
-                        <span className="block truncate text-xs text-zinc-400">{translate("auth: ")}{b.authorized_by}{b.note ? ` · ${b.note}` : ""}
-                        </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-zinc-600">{cur()}{inr(b.subtotal)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-rose-200 bg-white p-3">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-rose-700">
-                <Ban className="size-3.5" />{translate("Voided lines (")}{data.voids.length})
-              </h3>
-              {data.voids.length === 0 ? (
-                <p className="py-2 text-xs text-zinc-400">{translate("No voids.")}</p>
-              ) : (
-                <ul className="space-y-1.5 text-sm">
-                  {data.voids.map((v, i) => (
-                    <li key={`${v.order}-${i}`} className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="font-medium text-zinc-700">{Math.round(v.qty)}× {v.item_name}</span>
-                        <span className="block truncate text-xs text-zinc-400">{translate(v.label)} · {v.reason || translate("no reason")}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-zinc-600">{cur()}{inr(v.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-rose-200 bg-white p-3">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-rose-700">
-                <Ban className="size-3.5" />{translate("Cancelled bills (")}{data.cancellations.length})
-              </h3>
-              {data.cancellations.length === 0 ? (
-                <p className="py-2 text-xs text-zinc-400">{translate("No cancellations.")}</p>
-              ) : (
-                <ul className="space-y-1.5 text-sm">
-                  {data.cancellations.map((c) => (
-                    <li key={c.name} className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="font-medium text-zinc-700">{translate(c.label)}</span>
-                        <span className="block truncate text-xs text-zinc-400">{c.reason || translate("no reason recorded")}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-zinc-600">{cur()}{inr(c.order_total)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-
-      {!data && !error && (
-        <div className="rounded-xl border border-dashed border-zinc-300 p-10 text-center text-sm text-zinc-400">{translate("Loading the day…")}</div>
+          <Card className="grid divide-zinc-100 max-lg:divide-y lg:grid-cols-3 lg:divide-x rtl:lg:divide-x-reverse">
+            <Exceptions title={t("Complimentary")} ready={ready} sum={`${inr(d?.nc.count)} · ${money(d?.nc.value)}`}
+              empty={d?.nc.bills.length ? null : t("No NC bills.")}>
+              {d?.nc.bills.map((b) => (
+                <Line key={b.name} title={t(b.label)} note={[b.authorized_by, b.note].filter(Boolean).join(" · ")} end={money(b.subtotal)} />
+              ))}
+            </Exceptions>
+            <Exceptions title={t("Voided lines")} ready={ready} sum={inr(d?.voids.length)}
+              empty={d?.voids.length ? null : t("No voids.")}>
+              {d?.voids.map((v, i) => (
+                <Line key={`${v.order}-${i}`} title={`${Math.round(v.qty)}× ${v.item_name}`}
+                  note={`${t(v.label)} · ${v.reason || t("no reason")}`} end={money(v.amount)} />
+              ))}
+            </Exceptions>
+            <Exceptions title={t("Cancelled bills")} ready={ready} sum={inr(d?.cancellations.length)}
+              empty={d?.cancellations.length ? null : t("No cancellations.")}>
+              {d?.cancellations.map((c) => (
+                <Line key={c.name} title={t(c.label)} note={c.reason || t("no reason recorded")} end={money(c.order_total)} />
+              ))}
+            </Exceptions>
+          </Card>
+        </div>
       )}
     </div>
   )

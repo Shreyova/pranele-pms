@@ -728,13 +728,15 @@ today's ingredient prices.
 
 ## F&B dashboard
 
-**F&B → F&B Dashboard** shows one outlet's day (or set the second date for
-a range of up to 92 days): gross sales, average bill,
-covers, open bills, complimentary bills, the kitchen's average send-to-ready
-time, sales by order type and by payment, top items, and every NC bill,
-voided line and cancelled bill with its reason. When money was given back in
-the period it also shows **Refunds** and **Net sales**, takes them off the
-payment totals and drops refunded items from the top items.
+**F&B → F&B Dashboard** shows one outlet's day, or a range of up to 92 days:
+pick the outlet, **From** and **To**. The cards show net sales, average
+bill, covers, open bills, refunds, complimentary bills and **Fire → ready**,
+the kitchen's average time from sending to ready. Below are the top items,
+the open bills (one open for more than 90 minutes is red), sales by order
+type and by payment, and every complimentary bill, voided line and cancelled
+bill with its reason. When money was given back in the period, the
+**Net sales** card also shows **Gross sales**; refunds come off the payment
+totals, and refunded items off the top items.
 
 ![The F&B dashboard](/img/fnb/dashboard.png)
 

@@ -2187,6 +2187,8 @@ Completed,Completed,مكتمل,Completado,Concluído,已完成,screens/CRS.tsx,,
 Completed with Warnings,Completed with Warnings,اكتمل مع تحذيرات,Completado con advertencias,Concluído com avisos,完成但有警告,,,translated
 complimentary,complimentary,مجاني,de cortesía,cortesia,免费,components/CheckOutDialog.tsx; screens/BanquetDocument.tsx,,translated
 Complimentary,Complimentary,مجاني,De cortesía,Gratuito,免费,components/BookingDialog.tsx; screens/BanquetCatalogue.tsx; screens/BanquetFunction.tsx; screens/POS.tsx; screens/PosDashboard.tsx; screens/Recreation.tsx; screens/pos/OpenBillsPopup.tsx; screens/pos/PosSidePanel.tsx; screens/pos/SettleSheet.tsx,,translated
+Voided lines,Voided lines,الأصناف الملغاة,Líneas anuladas,Itens anulados,作废项目,,,translated
+Cancelled bills,Cancelled bills,الفواتير الملغاة,Cuentas canceladas,Contas canceladas,已取消账单,,,translated
 COMPLIMENTARY,COMPLIMENTARY,مجاني,DE CORTESÍA,GRATUITO,免费,screens/POS.tsx,,translated
 COMPLIMENTARY - NO CHARGE,COMPLIMENTARY - NO CHARGE,مجاني: بدون رسوم,DE CORTESÍA: SIN CARGO,GRATUITO - SEM CUSTO,免费 - 不收费,lib/thermal.ts,,translated
 Complimentary - still on the event order and pack list,Complimentary - still on the event order and pack list,مجاني: يبقى في أمر المناسبة وقائمة التجهيزات,De cortesía: aparece en la orden del evento y la lista de materiales,Gratuito - ainda na ordem do evento e pack list,免费 - 仍列入宴会执行单与物料清单,screens/BanquetFunction.tsx,,translated
