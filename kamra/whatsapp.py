@@ -561,7 +561,7 @@ def threads(property: str):
 @frappe.whitelist()
 @require_perm("WhatsApp Message", "reply_messages")
 def thread(property: str, number: str):
-	"""Full conversation with one number, oldest first, plus whether the
+	"""The newest 200 messages with one number, oldest first, plus whether the
 	24-hour session window is open (a guest message in the last day)."""
 	rows = frappe.get_all(
 		"WhatsApp Message",
@@ -570,7 +570,7 @@ def thread(property: str, number: str):
 		fields=["name", "direction", "message_type", "template_name",
 		        "content", "status", "error", "creation", "guest",
 		        "reservation"],
-		order_by="creation asc", limit=200)
+		order_by="creation desc", limit=200)[::-1]
 	from frappe.utils import add_to_date, get_datetime, now_datetime
 	last_in = [r.creation for r in rows if r.direction == "Inbound"]
 	session_open = bool(last_in) and get_datetime(max(last_in)) > \
