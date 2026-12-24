@@ -27,7 +27,7 @@ assert.deepEqual(unpainted, [], "backgrounds in a shade the theme does not defin
 // ---- tick boxes: a new record starts as it would be saved
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "screen-defaults-"))
 const stubs = `export const floorSource = {}; export const lazy = () => null
-export const cur = () => ""; export const locale = () => "en"; export const sellsAlcohol = () => true
+export const t = (s) => s; export const cur = () => ""; export const locale = () => "en"; export const sellsAlcohol = () => true
 export const BedDouble = null, Globe = null, Tag = null, Users = null, UsersRound = null, Wallet = null`
 await build({
   entryPoints: [path.join(src, "screens/configs.ts")],

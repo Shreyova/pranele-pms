@@ -394,7 +394,7 @@ The booking page lists every meal plan, plus **Room only**.
 
 ## Make a voucher
 
-1. Open **Revenue → Vouchers → New**.
+1. Open **Revenue → Vouchers** and click **Add Voucher**.
 2. Enter a **Code**. Guests type it in any case; Kamra stores it in
    capitals.
 3. Pick a **Type** - **Percent** or **Amount** - and a **Value**.
@@ -408,7 +408,8 @@ Guests enter a voucher under **Have a code?** on the booking page; the
 desk enters it on the booking form, or on an open folio under **Give a
 discount** (see [Billing](/billing#give-a-discount)). **Used** counts each
 booking or folio that redeemed it. **Max uses** 0 means a code can be used
-any number of times.
+any number of times. **Status** says **Used up** when a code has reached
+its **Max uses**, and **Expired** after its **Valid to** date.
 
 ## Give a long-stay discount
 

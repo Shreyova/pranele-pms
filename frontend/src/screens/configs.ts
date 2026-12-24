@@ -14,6 +14,7 @@ const ICalFeedActions = lazy(() => import("../components/ICalFeedActions"))
 const HkTaskPanel = lazy(() =>
   import("../components/HkTaskPanel"),
 )
+import { t } from "../lib/i18n"
 import { cur, locale, sellsAlcohol } from "../lib/money"
 
 export const floorsConfig: ScreenConfig = {
@@ -318,6 +319,7 @@ export const vouchersConfig: ScreenConfig = {
   description:
     "Discount codes guests or agents can apply at booking. Toggle Disabled to activate or deactivate a code.",
   searchFields: ["voucher_code"],
+  words: { search: "Search code" },
   pageSize: 25,
   propertyScoped: true,
   columns: [
@@ -332,13 +334,14 @@ export const vouchersConfig: ScreenConfig = {
   ],
   form: [
     { field: "voucher_code", label: "Code", type: "data", required: true },
-    { field: "discount_type", label: "Type", type: "select", options: ["Percent", "Amount"] },
-    { field: "value", label: `Value (10 = 10% or ${cur()}10)`, type: "float", required: true },
+    { field: "discount_type", label: "Type", type: "select", options: ["Percent", "Amount"], defaultValue: "Percent" },
+    // read when shown: the currency comes with the property, and the language can change
+    { field: "value", get label() { return t("Value (10 = 10% or {v0}10)", { v0: cur() }) }, type: "float", required: true, ownRow: true },
     { field: "valid_from", label: "Valid from", type: "date" },
     { field: "valid_to", label: "Valid to", type: "date" },
-    { field: "min_nights", label: "Minimum nights", type: "int" },
+    { field: "min_nights", label: "Minimum nights", type: "int", defaultValue: 1 },
     { field: "max_uses", label: "Max uses (0 = unlimited)", type: "int" },
-    { field: "times_used", label: "Times used", type: "readonly" },
+    { field: "times_used", label: "Times used", type: "readonly", plain: true, ownRow: true },
     { field: "disabled", label: "Disabled", type: "check", hint: "Tick to deactivate; clear to activate" },
   ],
 }

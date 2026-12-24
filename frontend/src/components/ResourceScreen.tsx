@@ -189,6 +189,8 @@ export interface FieldSpec {
   notPast?: boolean
   /** link: what each record shows, when its name is an id */
   labels?: Record<string, string>
+  /** readonly: shown as text, not as a box that can't be typed in */
+  plain?: boolean
   /** what to say when a required field is empty, before asking the server */
   missing?: string
   /** On a saved record a change is stored straight away, and this is said. */
@@ -592,6 +594,7 @@ function FieldInput(props: {
         />
       )
     case "readonly":
+      if (spec.plain) return <span className="block py-1.5 text-sm tabular-nums text-zinc-900">{value == null || value === "" ? "-" : String(value)}</span>
       return (
         <input className={inputCls} disabled value={String(value ?? "")} />
       )
@@ -1014,6 +1017,7 @@ export function ResourceScreen({
   const addButton = add ?? (config.allowCreate !== false
     ? {
         label: words.add ? t(words.add) : config.recordName ? t("Add {thing}", { thing: t(config.recordName) }) : t("New"),
+        short: look ? t("Add") : undefined,
         onClick: () => openEdit("new"),
       }
     : undefined)

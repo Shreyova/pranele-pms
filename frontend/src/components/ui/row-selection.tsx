@@ -152,6 +152,14 @@ const ORDER = { read: 0, change: 1, danger: 2 } as const
 /** Where the app shell keeps the open page's primary button (top bar). */
 export const PAGE_ACTION_SLOT = "kamra-page-action"
 
+interface AddButton {
+  label: string
+  /** the label on a phone, where the page's title needs the room */
+  short?: string
+  onClick: () => void
+  disabled?: boolean
+}
+
 /**
  * The list's one primary button, top right, as in Frappe's list view.
  * Nothing ticked: "+ Add <record>" (when the list can add). Rows ticked:
@@ -165,7 +173,7 @@ export function PrimaryAction<R>({ selected, onClear, actions, direct, add, topB
   /** Actions with a button of their own, in front of the menu. */
   direct?: BulkAction<R>[]
   /** The "+ Add" side; leave out where the list adds nothing. */
-  add?: { label: string; onClick: () => void; disabled?: boolean }
+  add?: AddButton
   /** In the app's top bar beside New booking (a page's one list), rather
    *  than where it is placed (a table among several on a page). */
   topBar?: boolean
@@ -186,7 +194,7 @@ function PrimaryActionBody<R>({ selected, onClear, actions, direct, add }: {
   onClear: () => void
   actions: BulkAction<R>[]
   direct?: BulkAction<R>[]
-  add?: { label: string; onClick: () => void; disabled?: boolean }
+  add?: AddButton
 }) {
   const n = selected.length
   const menu = actions
@@ -207,9 +215,14 @@ function PrimaryActionBody<R>({ selected, onClear, actions, direct, add }: {
           {menu.length ? <ActionsMenu rows={selected} actions={menu} direct={direct} onDone={onClear} /> : null}
         </>
       ) : add ? (
-        <Button onClick={add.onClick} disabled={add.disabled}>
+        <Button onClick={add.onClick} disabled={add.disabled} aria-label={add.short ? add.label : undefined}>
           <Plus className="size-4" aria-hidden />
-          {add.label}
+          {add.short ? (
+            <>
+              <span className="max-sm:hidden">{add.label}</span>
+              <span className="sm:hidden" aria-hidden>{add.short}</span>
+            </>
+          ) : add.label}
         </Button>
       ) : null}
     </div>

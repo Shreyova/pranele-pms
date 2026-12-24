@@ -1,4 +1,4 @@
-import { CircleCheck, CircleSlash } from "lucide-react"
+import ActiveStatus from "./ActiveStatus"
 import type { ListLook } from "./ResourceScreen"
 import { getLang } from "../lib/dir"
 import { t } from "../lib/i18n"
@@ -34,17 +34,6 @@ const where = (row: Row, shows: Shows) =>
     shows("days_of_week") && !!row.days_of_week && days(row),
   )
 
-function Status({ row }: { row: Row }) {
-  const off = num(row.disabled) > 0
-  const Icon = off ? CircleSlash : CircleCheck
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap align-middle text-zinc-700">
-      <Icon className={off ? "size-3.5 shrink-0 text-zinc-400" : "size-3.5 shrink-0 text-emerald-600"} aria-hidden />
-      {t(off ? "Disabled" : "Active")}
-    </span>
-  )
-}
-
 const WIDE = "hidden whitespace-nowrap @[52rem]:table-cell"
 
 /** Stay restrictions, drawn like All bookings. The line under the name says
@@ -73,13 +62,13 @@ export const restrictionsLook: ListLook = {
     { key: "days", label: "Days", fields: ["days_of_week"], className: WIDE, tone: "text-zinc-600", render: days },
     { key: "min", label: "Min", fields: ["min_nights"], sort: "min_nights", end: true, className: WIDE, tone: "text-zinc-900", render: (row) => nights(row.min_nights) },
     { key: "max", label: "Max", fields: ["max_nights"], sort: "max_nights", end: true, className: WIDE, tone: "text-zinc-900", render: (row) => nights(row.max_nights) },
-    { key: "status", label: "Status", fields: ["disabled"], sort: "disabled", render: (row) => <Status row={row} /> },
+    { key: "status", label: "Status", fields: ["disabled"], sort: "disabled", render: (row) => <ActiveStatus disabled={row.disabled} /> },
   ],
   phone: (row, shows) => (
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 truncate font-medium text-zinc-900">{text(row.restriction_name)}</div>
-        {shows("disabled") ? <span className="shrink-0"><Status row={row} /></span> : null}
+        {shows("disabled") ? <span className="shrink-0"><ActiveStatus disabled={row.disabled} /></span> : null}
       </div>
       <div className="text-zinc-700">{asks(row, true)}</div>
       <div className="text-xs text-zinc-500">
