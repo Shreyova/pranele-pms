@@ -39,21 +39,19 @@ Revenue Dashboard** (also under **Reports**). **This property** shows:
   RevPAR;
 - **Revenue**: rooms sold, room revenue and total revenue for today, the
   month, the year and the next 90 days. Revenue for the next 90 days shows
-  a dash: it is posted night by night;
-- **This year against last year**: occupancy, rooms sold, room and total
-  revenue, ADR and RevPAR for **Today**, **Month to date**, **Year to
-  date** or **Next 90 days**, with the change in percent.
+  a dash: it is posted night by night.
 
 Click **Housekeeping**, **Finance** or **Front desk** to open that page, if
 your role can. **Owner view** opens the phone view described below.
 
-![The Revenue Dashboard: headline tiles, month-to-date statistics, and this year against last year](/img/reports/dashboard.png)
+![The Revenue Dashboard: headline tiles and month-to-date statistics](/img/reports/dashboard.png)
 
 **All properties** (shown when you have more than one property, for
 Finance, Revenue Manager and Hotel Admin) rolls the same numbers up across
 the portfolio, with a **By property** table: occupancy, arrivals,
 departures, in-house, revenue, collected and outstanding for each hotel,
-with a total.
+with a total. Occupancy today is the rooms with guests in house out of the
+rooms not out of order, for each hotel and for all of them together.
 
 ![The portfolio dashboard: properties, occupancy, arrivals, in-house, revenue and collections across three properties, and the By property table](/img/reports/portfolio.png)
 

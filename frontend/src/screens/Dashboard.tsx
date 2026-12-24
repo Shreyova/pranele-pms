@@ -56,22 +56,15 @@ interface PropDash {
     outstanding: number
     open_folios: number
   }
-  comparison?: {
-    financial_year_start: string
-    periods: Period[]
-  }
+  /** today, month and year to date, next 90 days. The server also sends last
+   *  year's figures; this page doesn't show them. */
+  comparison?: { periods: Period[] }
 }
 
-type Metric = "occupancy_pct" | "rooms_sold" | "room_revenue" | "total_revenue" | "adr" | "revpar"
+type Metric = "rooms_sold" | "room_revenue" | "total_revenue"
 interface Period {
   id: "today" | "mtd" | "ytd" | "on_the_books"
-  from_date: string
-  to_date: string
-  ly_from_date: string
-  ly_to_date: string
   this_year: Partial<Record<Metric, number>>
-  last_year: Partial<Record<Metric, number>>
-  change_pct: Partial<Record<Metric, number | null>>
 }
 
 interface Portfolio {
@@ -276,7 +269,6 @@ function PropertyView({ data }: { data: PropDash | null }) {
       </Card>
 
       <PeriodTable periods={data?.comparison?.periods} ready={ready} />
-      <Comparison data={data?.comparison} ready={ready} />
     </>
   )
 }
@@ -373,84 +365,6 @@ const changeTone = (ch: number | null | undefined) =>
 /** Sign, arrow and figure stay in that order in Arabic too. */
 const changeText = (ch: number | null | undefined) =>
   ch == null ? NONE : <bdi dir="ltr">{`${ch > 0 ? "▲ +" : ch < 0 ? "▼ " : ""}${ch}%`}</bdi>
-
-const METRICS: [Metric, typeof money][] = [
-  ["occupancy_pct", pct],
-  ["rooms_sold", count],
-  ["room_revenue", money],
-  ["total_revenue", money],
-  ["adr", money],
-  ["revpar", money],
-]
-
-/** This year against the same dates last year: today, month to date, year
- * to date (from the country's financial year) and the next 90 days on the
- * books against what last year sold. kamra.dashboards.comparison */
-function Comparison({ data, ready }: { data: PropDash["comparison"]; ready: boolean }) {
-  const { t } = useT()
-  const names = usePeriodNames()
-  const [pid, setPid] = useState<Period["id"]>("mtd")
-  const p = data?.periods.find((x) => x.id === pid) ?? data?.periods[0]
-  if (ready && !p) return null
-  const label: Record<Metric, string> = {
-    occupancy_pct: t("Occupancy"),
-    rooms_sold: t("Rooms sold"),
-    room_revenue: t("Room revenue"),
-    total_revenue: t("Total revenue"),
-    adr: t("ADR"),
-    revpar: t("RevPAR"),
-  }
-  const range = (a: string, b: string) =>
-    a === b ? shortDay(a) : t("{from} to {to}", { from: shortDay(a), to: shortDay(b) })
-  return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>{t("This year against last year")}</CardTitle>
-        <Segments
-          label={t("Period")}
-          options={(data?.periods.map((x) => x.id) ?? PERIODS).map((id) => [id, names[id]])}
-          value={p?.id ?? pid}
-          onChange={setPid}
-        />
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className={HEAD_ROW}>
-                <td />
-                <th scope="col" className={HEAD}>{p?.id === "on_the_books" ? t("On the books") : t("This year")}</th>
-                <th scope="col" className={HEAD}>{t("Last year")}</th>
-                <th scope="col" className={HEAD}>{t("Change %")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {METRICS.filter(([m]) => !p || p.this_year[m] != null).map(([m, show]) => (
-                <tr key={m}>
-                  <th scope="row" className="py-2 text-start font-normal text-zinc-600 sm:whitespace-nowrap">{label[m]}</th>
-                  <td className={cn(CELL, "font-medium text-zinc-900")}><Figure ready={ready}>{show(p?.this_year[m])}</Figure></td>
-                  <td className={cn(CELL, "text-zinc-600")}><Figure ready={ready}>{show(p?.last_year[m])}</Figure></td>
-                  <td className={cn(CELL, changeTone(p?.change_pct[m]))}>
-                    <Figure ready={ready}>{changeText(p?.change_pct[m])}</Figure>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {p && data ? (
-          <p className="mt-2 text-xs text-zinc-500">
-            {t("{this} against {last}. Year to date starts {fy}.", {
-              this: range(p.from_date, p.to_date),
-              last: range(p.ly_from_date, p.ly_to_date),
-              fy: shortDay(data.financial_year_start),
-            })}
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
-  )
-}
 
 /* ── all properties ───────────────────────────────────────────────────── */
 
