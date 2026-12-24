@@ -2170,7 +2170,7 @@ def list_exchange_rates(property: str):
 		filters={"property": property, "disabled": 0},
 		fields=["name", "currency", "rate_date", "buy_rate", "sell_rate",
 		        "service_tax_pct", "max_exchange", "source", "set_by",
-		        "market_rate"],
+		        "market_rate", "modified"],
 		order_by="currency asc, rate_date desc",
 	)
 	# Keep latest per currency
@@ -2419,14 +2419,16 @@ def currency_calculator(property: str, currency: str, fx_amount: float,
 	local = float(fx_amount) * rate
 	tax = local * float(rate_row.service_tax_pct or 0) / 100.0
 	d = calc_digits(property)
+	local, tax = round(local, d), round(tax, d)
 	return {
 		"currency": currency,
 		"direction": direction,
 		"fx_amount": float(fx_amount),
 		"exchange_rate": rate,
-		"local_amount": round(local, d),
-		"service_tax": round(tax, d),
-		"total": round(local + (tax if direction == "Buy" else 0), d),
+		"local_amount": local,
+		"service_tax": tax,
+		# the guest bears the tax: paid less when selling, pays more when buying
+		"total": round(local - tax if direction == "Buy" else local + tax, d),
 		"max_exchange": rate_row.max_exchange,
 	}
 
@@ -2462,7 +2464,7 @@ def post_exchange(property: str, currency: str, fx_amount: float,
 	})
 	txn.insert(ignore_permissions=True)
 	# Buy foreign = hotel pays local cash out; Sell = hotel receives local cash
-	amt = -calc["total"] if direction == "Buy" else calc["local_amount"]
+	amt = -calc["total"] if direction == "Buy" else calc["total"]
 	record_cashier_txn(
 		property, "Exchange", "Cash", amt,
 		folio=folio, reference=txn.name,

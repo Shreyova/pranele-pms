@@ -860,10 +860,14 @@ under **Finance → Payables** (see [Books](/books)).
 3. Press **Calculate** to see the rate and the local amount, then **Post
    exchange**. The local cash goes through your till.
 
+If the currency has a tax, the guest bears it. For 100 USD worth ₹8,000 with
+₹100 tax, a guest who sells is paid ₹7,900, and a guest who buys pays ₹8,100.
+
 ![The Currency Desk: the calculator showing 100 USD at the buy rate, the rate table and today's exchanges](/img/billing/currency-desk.png)
 
-Finance and Hotel Admin set the buy and sell rates in **Set rate**
-(currency, buy, sell, then **Save**). A rate is hotel currency per 1 unit
+Finance and Hotel Admin press **Set rate** beside a currency, or **Add
+currency** for a new one, type the buy and sell rates and press **Save**. A
+rate from an earlier day is marked, because only today's rate is used. A rate is hotel currency per 1 unit
 of the foreign currency, and it belongs to today's business date: saving
 again the same day updates it.
 

@@ -1,17 +1,16 @@
 /** All tills: the ones that closed over or short, who holds which, what is in
  *  the safe and on its way to it, and the terminals themselves (name, outlet,
  *  which printer prints its bills). */
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { ArrowDown, ArrowRight, ArrowUp, Lock, Plus, Unlock } from "lucide-react"
 
 import ActiveStatus from "../components/ActiveStatus"
-import { InfoTip } from "../components/InfoTip"
 import TerminalSheet, { type Outlet, type Printer, type Terminal } from "../components/TerminalSheet"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { LoadFailedBanner } from "../components/ui/load-failed"
 import { PageTitle } from "../components/ui/page-title"
+import { Problem, SectionCard } from "../components/ui/section-card"
 import { call, getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -68,32 +67,6 @@ const folded = "block text-xs font-normal text-zinc-500 @[44rem]:hidden"
 /** a narrow page puts the button under the amount, not beside it */
 const stacked = "@max-[44rem]:grid @max-[44rem]:grid-cols-[minmax(0,1fr)_auto]"
 const headRow = "border-b border-zinc-200 text-xs text-zinc-500 [&>th]:text-start [&>th]:font-medium"
-
-function Problem({ text }: { text?: string }) {
-  const { t } = useT()
-  return text ? <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{t(text)}</p> : null
-}
-
-function Section({ title, tint, tip, action, children }: {
-  title: string
-  tint: string
-  tip?: string
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <Card>
-      <CardHeader className={cn("min-h-12 gap-3 rounded-t-xl pb-2 pt-2", tint)}>
-        <div className="flex items-center gap-1.5">
-          <CardTitle>{title}</CardTitle>
-          {tip ? <InfoTip>{tip}</InfoTip> : null}
-        </div>
-        {action}
-      </CardHeader>
-      <CardContent className="@container pt-2">{children}</CardContent>
-    </Card>
-  )
-}
 
 export default function CashierBoard() {
   const { t } = useT()
@@ -182,7 +155,7 @@ export default function CashierBoard() {
         ) : null}
 
         {review.length ? (
-          <Section title={`${t("Tills to review")} (${review.length})`} tint="bg-amber-50">
+          <SectionCard title={`${t("Tills to review")} (${review.length})`} tint="bg-amber-50">
             <Problem text={problem("review")} />
             <p className="px-2 pb-1 text-sm text-zinc-600">{t("Closed over or short by more than the allowed variance.")}</p>
             <table className="w-full text-sm @max-[44rem]:block">
@@ -229,11 +202,11 @@ export default function CashierBoard() {
                 })}
               </tbody>
             </table>
-          </Section>
+          </SectionCard>
         ) : null}
 
         {board ? (
-          <Section title={t("Tills")} tint="bg-brand-50">
+          <SectionCard title={t("Tills")} tint="bg-brand-50">
             <table className="w-full text-sm">
               <thead>
                 <tr className={headRow}>
@@ -277,11 +250,11 @@ export default function CashierBoard() {
                 </tbody>
               ))}
             </table>
-          </Section>
+          </SectionCard>
         ) : null}
 
         {offices.length || transfers.length ? (
-          <Section title={t("Cash on its way to the cash office")} tint="bg-emerald-50"
+          <SectionCard title={t("Cash on its way to the cash office")} tint="bg-emerald-50"
             tip={t("Received is all the cash the office has taken in so far. In the safe is what is left of it after banking.")}>
             <Problem text={problem("cash")} />
             <div className="divide-y divide-zinc-100">
@@ -318,11 +291,11 @@ export default function CashierBoard() {
                 ))}
               </ul>
             ) : null}
-          </Section>
+          </SectionCard>
         ) : null}
 
         {data ? (
-          <Section title={t("Terminals")} tint="bg-zinc-50"
+          <SectionCard title={t("Terminals")} tint="bg-zinc-50"
             tip={t("Name each till, tie it to an outlet, and choose the printer that prints its bills. Without terminals everyone uses the Default till.")}
             action={canEdit ? (
               <Button onClick={() => setEditing("new")}>
@@ -376,7 +349,7 @@ export default function CashierBoard() {
                 {t("No terminals yet. Everyone works from the Default till, as before.")}
               </p>
             )}
-          </Section>
+          </SectionCard>
         ) : null}
       </div>
 

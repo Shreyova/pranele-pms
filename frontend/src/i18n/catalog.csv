@@ -7259,6 +7259,11 @@ Today's arrivals,Today's arrivals,وصول اليوم,Llegadas de hoy,Chegadas d
 Today's board and the Kamra Agent.,Today's board and the Kamra Agent.,لوحة اليوم ووكيل Kamra.,El tablero del día y el Agente Kamra.,O painel de hoje e o Agente Kamra.,今日看板和 Kamra 智能助手。,,,translated
 Today's board and the Pranele Agent.,Today's board and the Pranele Agent.,لوحة اليوم ووكيل Pranele.,El tablero del día y el Agente Pranele.,O painel de hoje e o Agente Pranele.,今日看板和 Pranele 智能助手。,,,translated
 Today's exchanges,Today's exchanges,عمليات الصرف اليوم,Cambios de moneda de hoy,As trocas de hoje,今日兑换,screens/CurrencyDesk.tsx,,translated
+Add currency,Add currency,إضافة عملة,Añadir divisa,Adicionar moeda,添加货币,,,translated
+not today's rate,not today's rate,ليس سعر اليوم,no es el tipo de hoy,não é a taxa de hoje,不是今天的汇率,,,translated
+No rates yet.,No rates yet.,لا توجد أسعار بعد.,Aún no hay tipos de cambio.,Ainda não há taxas.,尚无汇率。,,,translated
+No exchanges yet today.,No exchanges yet today.,لا توجد عمليات صرف اليوم بعد.,Aún no hay cambios hoy.,Ainda não há câmbios hoje.,今天尚无兑换。,,,translated
+Exchange posted: {amount},Exchange posted: {amount},تم تسجيل الصرف: {amount},Cambio registrado: {amount},Câmbio lançado: {amount},兑换已入账：{amount},,amount,translated
 "Today's orders, and the bills still open","Today's orders, and the bills still open",طلبات اليوم والفواتير التي ما زالت مفتوحة,Los pedidos de hoy y las cuentas aún abiertas,Pedidos de hoje e faturas ainda abertas,今日订单与未结账单,screens/POS.tsx,,translated
 Told the guest,Told the guest,تم إبلاغ الضيف,Huésped informado,Informado ao hóspede,已告知宾客,,,translated
 Tomorrow,Tomorrow,غداً,Mañana,Amanhã,明天,components/AgentGuide.tsx; screens/Today.tsx,,translated
