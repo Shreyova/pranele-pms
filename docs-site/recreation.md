@@ -4,7 +4,7 @@ The **Recreation** app runs the gym, pool, spa, sauna, studio or court:
 in-house guests come in free or on their bill, outside customers come in
 on a membership or pay at the desk, and spa treatments and pool sessions
 are booked so nothing is double-booked. Front Desk, F&B Manager and Hotel
-Admin staff use it; Finance can read it.
+Admin staff use it. Finance sees **Overview** and **Reports**.
 
 The screen has seven sections along the top: **Overview**, **Facility
 desk**, **Schedule & bookings**, **Members**, **Membership plans**,
@@ -13,14 +13,14 @@ the row of sections sideways.
 
 ## Before you start (Hotel Admin)
 
-1. **Add each facility.** On **Facility desk → Add facility**: the
+1. **Add each facility.** On **Facility desk**, press **Add facility**: the
    **Facility name**, the **Category** (Gym, Pool, Spa, ...), the
    **Capacity**, the **Session price** an outside customer pays per
    visit, the opening and closing time, and who may use it free. A
    **Spa** room has capacity 1, so it takes one treatment at a time. For
    a pool or court booked by the hour, enter **Session minutes**: the
    day is cut into sessions of that length between opening and closing.
-2. **Add the plans** members buy, on **Membership plans → Add plan**: a
+2. **Add the plans** members buy: on **Membership plans**, press **Add plan**: a
    **Plan name**, **Day / Week / Month / Year**, the price and the
    number of **Visits**. Enter 10, 20 or 30 for a visit package; 0 means
    unlimited. Tick the facilities it opens; tick none and it opens every
@@ -28,7 +28,7 @@ the row of sections sideways.
    bought on 31 January, through the last day of February. For a
    family plan, enter the **People covered** (2 or more, the holder
    included).
-3. **Spa:** on **Treatments & therapists**, add each **treatment**
+3. **Spa:** on **Treatments & therapists**, press **Add** for each **treatment**
    (name, minutes, price and its **Treatment room**) and each
    **therapist**. Give a treatment a **Category** (Massage, Face, ...)
    to group the list. Its **Kind** is one of:
@@ -39,8 +39,8 @@ the row of sections sideways.
    - **Add-on to a treatment**: an extra (hot stones, a longer massage)
      sold on top of a treatment booking. Its minutes and price are added
      to the booking. It can take 0 minutes.
-4. **Therapists' treatments and week** (Hotel Admin): pick a therapist,
-   tick the treatments they give (none ticked: every treatment) and set
+4. **Therapists' treatments and week** (Hotel Admin): press the pencil on
+   a therapist's card, tick the treatments they give (none ticked: every treatment) and set
    their week. Each row is **Work**, **Break** or **Day off**, on one
    weekday, **Every day**, or **One date only**, with a from and to
    time. For example: Work, Every day, 09:00 to 17:00; Break, Every day,
@@ -95,7 +95,7 @@ once it is used up, and a frozen membership covers nothing.
 
 ## Schedule & bookings
 
-**Book a treatment or a session**: pick the facility and who it is for.
+Press **Book**, then pick who it is for and the facility.
 
 - **Treatment:** pick the treatment (its room is picked for you), the
   therapist and the time, and press **Book**. The treatment's minutes
@@ -119,21 +119,21 @@ capacity. A pending booking holds its place too. It also refuses a
 therapist for a treatment they don't give, outside their working
 hours, during their break and on their day off, and says which.
 
-Below the form, pick **Day** or **Week**, and **By facility** or **By
+On the page, pick **Day** or **Week**, and **By facility** or **By
 therapist**. The arrows move a day (or a week) back and forward. **Day**
 and **By therapist** also show each therapist's hours, breaks or day
 off above their bookings.
 
 The **Booking list** shows each booking: the date and time, who (hotel
 guest or customer), the facility, the treatment or session, the
-therapist, the status and how it was paid. Filter it by facility,
-therapist or status. A booking moves through these statuses:
+therapist, the status and how it was paid. The facility,
+therapist and status filters at the top change the whole page. A booking moves through these statuses:
 
 | Status | Meaning |
 |---|---|
 | Pending | Held, not confirmed yet. Press **Confirm**. |
 | Confirmed | Booked. |
-| Checked In | They arrived: press **Check in** on the booking. It becomes a visit and is paid like one (a guest's treatment goes on the folio at the treatment's price). |
+| Checked In | They arrived: press **Check in** on the booking. It becomes a visit and is paid like one (a guest's treatment goes on the folio at the treatment's price). For a customer who pays, pick how first. |
 | Completed | They checked out of the visit. |
 | Cancelled | Press **Cancel**. The place is free again. |
 | No Show | Press **No show**. The place is free again. |
@@ -147,8 +147,8 @@ order with the customer, the treatment, the room and the status.
 
 ## Sell, freeze, extend and renew memberships
 
-On **Members → Sell a membership**, add the customer (name, phone and
-email), pick the plan and how they paid, and press **Sell membership**.
+On **Members**, press **Add customer** (name, phone and email), then
+**Sell membership**: pick the plan and how they paid.
 The fee goes in the till with a receipt.
 
 - **Voucher code:** enter a **Discount Voucher** code (the same
@@ -156,8 +156,8 @@ The fee goes in the till with a receipt.
   comes off the plan's price, and the voucher counts one use. Its dates,
   use limit and active flag apply. A voucher that asks for a minimum of
   more than one night is refused.
-- **Family plan:** when the plan covers 2 or more people, tick the
-  family members (customers you have added). They share one membership:
+- **Family plan:** when the plan covers 2 or more people, search for and
+  pick the family members (customers you have added). They share one membership:
   the same dates and **one visit count** for everyone. On a 20 visit
   family plan, the family has 20 visits between them. Any of them can
   come in on it.
@@ -171,8 +171,8 @@ The fee goes in the till with a receipt.
 **Ending in the next 7 days** lists memberships about to end. Press
 **Open** to see the member and renew.
 
-Pick a customer to see their profile: each membership with its dates,
-visits left and facilities, their QR pass (**Show pass**) and their
+Pick a customer from the list, or search by name or phone, to see their profile: each membership with its dates,
+visits left and facilities, their QR pass (**Show pass**, then **Print**) and their
 ledger. On each membership:
 
 - **Freeze** pauses it (for travel or illness, for example). A frozen
@@ -181,7 +181,8 @@ ledger. On each membership:
 - **Extend by ... days** (Hotel Admin) adds free days, for example
   when the pool was closed. Enter the **Days to extend by** first. An
   expired membership extended past today is active again.
-- **Renew** sells the same plan again from the day after it ends (or
+- **Renew** sells the same plan again, paid the way **Paid by** says,
+  from the day after it ends (or
   from today, if it has lapsed), with the same family members and
   company.
 - **Add to family** / **Remove**: change who a family membership covers,
@@ -226,8 +227,8 @@ expired memberships and those ending in the next 7 days, revenue from
 guests (on the folio), walk-in payments and membership fees, and visits
 and revenue per facility.
 
-Below the summary, pick a **report**, the dates and, if you like, one
-facility. Each report is a table you can sort, choose columns for and
+Below the summary, pick a **report** and, if you like, one facility. The
+dates at the top are for both. Each report is a table you can sort, choose columns for and
 export with **Export CSV**.
 
 | Report | What it shows |
