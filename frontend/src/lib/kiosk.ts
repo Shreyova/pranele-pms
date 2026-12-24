@@ -20,6 +20,8 @@ export function useKiosk(auto = false) {
   useEffect(() => {
     const fn = (e: Event) => setOn(Boolean((e as CustomEvent).detail))
     window.addEventListener(EVENT, fn)
+    // a screen that opens in focus mode sets it before the shell listens
+    setOn(document.documentElement.dataset.kiosk === "1")
     return () => window.removeEventListener(EVENT, fn)
   }, [])
 

@@ -453,6 +453,9 @@ screen. A bill refunded in full leaves the screen.
 
 ![Starting a ticket and marking it ready on the kitchen display](/img/fnb/kitchen-flow.gif)
 
+To give the board the whole screen, open **⋮ → Focus mode - hide PMS menus**
+or **Browser full screen**. **Esc** brings the menus back.
+
 Tickets age from green to amber to **LATE**. Each card shows the table,
 guests, who serves it, when it was sent and started, the stations
 involved, and instructions in red. If the
