@@ -827,6 +827,11 @@ open tills check of [Night Audit](/night-audit). **Finance →
 Sessions** lists every session with its float, expected and counted cash
 and variance.
 
+**All tills** shows every till at once: the ones that closed over or short and
+wait for **Approve**, who has each till open and the cash it should hold, and
+the cash office with what is in the safe and on its way there. **Terminals** at
+the bottom names the tills, and sets their outlet, bill printer and opening float.
+
 **Shift Report** (**Reports → Shift report**) lists every session of a
 business date with its cash, card and variance, and a journal of the day's
 transactions by kind and mode. Set the second date to cover several
