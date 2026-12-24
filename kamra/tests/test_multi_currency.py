@@ -160,6 +160,23 @@ class MultiCurrencyTestCase(AuditTestCase):
 		self.rate(buy=83, sell=84)
 		self.assertEqual(ledger.currency_calculator(PROP_A, "usd", 10)["local_amount"], 830)
 
+	def test_the_guest_bears_the_tax_both_ways(self):
+		ledger.upsert_exchange_rate(PROP_A, "USD", 80, 80, service_tax_pct=1.25)
+		calc = ledger.currency_calculator(PROP_A, "USD", 100)
+		self.assertEqual((calc["local_amount"], calc["service_tax"], calc["total"]),
+		                 (8000, 100, 7900))
+		before = cashier._recompute_session_totals(self.sess)["expected_cash"]
+		done = ledger.post_exchange(PROP_A, "USD", 100)
+		self.assertEqual(done["total"], 7900)
+		self.assertEqual(
+			frappe.db.get_value("Cashier Transaction", {"reference": done["transaction"]}, "amount"),
+			-7900)
+		self.assertEqual(cashier._recompute_session_totals(self.sess)["expected_cash"], before - 7900)
+		sold = ledger.post_exchange(PROP_A, "USD", 100, "Sell")
+		self.assertEqual((sold["local_amount"], sold["service_tax"], sold["total"]),
+		                 (8000, 100, 8100))
+		self.assertEqual(cashier._recompute_session_totals(self.sess)["expected_cash"], before - 7900 + 8100)
+
 	def test_rates_set_by_finance_not_agents(self):
 		from kamra import mcp_tools
 		self.assertNotIn("Kamra Agent", ledger.upsert_exchange_rate._kamra_roles)
