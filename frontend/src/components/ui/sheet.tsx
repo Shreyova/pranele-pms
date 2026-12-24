@@ -69,7 +69,7 @@ export function Sheet(props: {
           <div>
             <h2 className="text-lg font-semibold">{props.title}</h2>
             {props.description && (
-              <p className="mt-0.5 text-sm text-zinc-400">
+              <p className="mt-0.5 text-sm text-zinc-500">
                 {props.description}
               </p>
             )}

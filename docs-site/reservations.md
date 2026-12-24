@@ -413,15 +413,15 @@ arrive as requests for you to approve
 
 ## Book at another property
 
-If you run more than one property, **Front Desk → Central Reservations**
+If you run more than one property, **Bookings → Central reservations**
 searches all of them at once.
 
-1. Set **Check-in**, **Nights**, **Adults** and **Children**, and click
-   **Search**.
+1. Click **Book trip**. Set **Check-in**, **Check-out**, **Adults** and
+   **Children**, and click **Search**.
 2. Each property with space lists its room types, rooms left and the total
    with taxes.
-3. Click **Book**, enter the guest's name and phone, and click **Confirm
-   booking**.
+3. Click **Book** on the room type. Enter the guest's name and phone, and
+   click **Confirm booking**. One stay is saved as a normal booking.
 
 ![Central reservations: availability for one night for two adults across three properties, with a Book button on each room type](/img/reservations/crs.png)
 
@@ -431,23 +431,26 @@ A guest, travel agent or company can book one trip that moves between
 your hotels, for example 2 nights at one, then 3 nights at another. The
 trip gets one reference (ITN-...) the guest can quote.
 
-1. In **Front Desk → Central Reservations**, search the first stop and
-   click **Add to trip** on the room type.
-2. Check-in moves to the day that stay ends. Set the nights, search again
-   and click **Add to trip** for the next stop. Repeat for each stop.
-3. **New trip** lists the stops in date order with each price, the
-   trip total and the advance due at booking (each stop at its own
-   percentage). Enter the guest's name and phone and click **Book trip**.
+1. In **Bookings → Central reservations**, click **Book trip**, search the
+   first stop and click **Book** on the room type.
+2. Check-in moves to the day that stay ends. Set the check-out, search
+   again and click **Book** for the next stop. Repeat for each stop.
+3. **Stays** lists the stops with each price, the trip total and the
+   advance due at booking (each stop at its own percentage). **Remove
+   stay** takes one out. Enter the guest's name and phone and click
+   **Confirm booking**.
+
+Closing the panel keeps what you picked. **Cancel** clears it.
 
 Each stop becomes a normal booking at its own property, with its own room,
 bill and invoice. All stops book or none do. Two stops can't share a
 night; a stop can start the day the previous one ends.
 
-**Trips** lists recent trips. Click one to see each stop's status, price,
+The page lists recent trips. Click one to see each stop's status, price,
 advance percentage, advance paid and advance still due, and the trip's
 advance due against paid.
 
-- **Take trip advance** takes one payment for the whole trip. The amount
+- **Take trip advance** shows while an advance is due. It takes one payment for the whole trip. The amount
   starts at the trip's advance still due; change it and click **Show
   split** to see how it is shared, then **Take**. Each stop first gets the
   advance its own dates ask for, earliest stop first. Anything more goes to

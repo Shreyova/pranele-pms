@@ -19,6 +19,10 @@ const LOOK: Record<string, [LucideIcon, string]> = {
   Requested: [Inbox, "text-zinc-400"],
   Held: [CirclePause, "text-zinc-400"],
   "Pending Payment": [Wallet, "text-zinc-400"],
+  // a trip of several stays
+  Booked: [CircleDot, "text-brand-600"],
+  "In stay": [CircleCheck, "text-emerald-600"],
+  Completed: [CircleCheckBig, "text-zinc-400"],
 }
 
 export default function BookingStatus({ status, chip }: { status: string; chip?: boolean }) {

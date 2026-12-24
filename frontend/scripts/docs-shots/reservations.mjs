@@ -158,7 +158,8 @@ if (want("cancel")) {
 // ------------------------------------------------------ central search
 if (want("crs")) {
   await open(page, "/crs", 2000)
-  await page.getByRole("button", { name: "Search", exact: true }).first().click()
+  await page.getByRole("button", { name: "Book trip" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Search", exact: true }).click()
   await page.waitForTimeout(3000)
   await shot(page, "reservations/crs")
 }
