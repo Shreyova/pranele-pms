@@ -4881,6 +4881,7 @@
   "post to room or settle separately": "挂房账或单独结清",
   "Post to the bill": "计入账单",
   "Post voucher": "入账凭证",
+  "Voucher posted: {amount}": "凭单已入账：{amount}",
   "Postal code": "邮政编码",
   "Posted": "已入账",
   "Posted {amount} {type} to room {num}.": "已向 {num} 号房账入账 {amount} {type}。",

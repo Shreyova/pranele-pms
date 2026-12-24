@@ -5228,6 +5228,7 @@
   "post to room or settle separately": "ترحيل إلى الغرفة أو التسوية بشكل منفصل",
   "Post to the bill": "ترحيل إلى الفاتورة",
   "Post voucher": "ترحيل السند",
+  "Voucher posted: {amount}": "تم ترحيل القسيمة: {amount}",
   "Postal code": "الرمز البريدي",
   "Posted a charge": "تم ترحيل رسم",
   "Posted automatically by the night audit.": "يُرحَّل تلقائياً بواسطة التدقيق الليلي.",

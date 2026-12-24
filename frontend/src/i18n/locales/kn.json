@@ -4362,6 +4362,7 @@
   "post to room or settle separately": "ರೂಮ್‌ಗೆ ಪೋಸ್ಟ್ ಮಾಡಿ ಅಥವಾ ಬೇರೆಯಾಗಿ ಸೆಟಲ್ ಮಾಡಿ",
   "Post to the bill": "ಬಿಲ್‌ಗೆ ಪೋಸ್ಟ್ ಮಾಡಿ",
   "Post voucher": "ವೋಚರ್ ಪೋಸ್ಟ್ ಮಾಡಿ",
+  "Voucher posted: {amount}": "ವೋಚರ್ ಪೋಸ್ಟ್ ಆಗಿದೆ: {amount}",
   "Postal code": "ಪಿನ್ ಕೋಡ್",
   "Posted": "ಪೋಸ್ಟ್ ಆಗಿದೆ",
   "Posted {amount} {type} to room {num}.": "ರೂಮ್ {num} ಗೆ {amount} {type} ಪೋಸ್ಟ್ ಆಗಿದೆ.",

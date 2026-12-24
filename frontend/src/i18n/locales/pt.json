@@ -4369,6 +4369,7 @@
   "post to room or settle separately": "lançar no quarto ou acertar separadamente",
   "Post to the bill": "Lançar na fatura",
   "Post voucher": "Lançar comprovante",
+  "Voucher posted: {amount}": "Comprovante lançado: {amount}",
   "Postal code": "Código postal",
   "Posted": "Lançado",
   "Posted {amount} {type} to room {num}.": "Lançado {amount} {type} no quarto {num}.",

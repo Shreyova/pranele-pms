@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { useT } from "../../lib/i18n"
 import { cn } from "../../lib/utils"
 import { InfoTip } from "../InfoTip"
@@ -28,8 +29,18 @@ export function SectionCard({ title, tint, tip, action, children }: {
   )
 }
 
-/** What the server refused, in the part of the page that asked. */
+/** What the server refused, in the part of the page that asked. A closed till
+ *  comes with the way to open it. */
 export function Problem({ text }: { text?: string | null }) {
   const { t } = useT()
-  return text ? <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{t(text)}</p> : null
+  if (!text) return null
+  if (text.includes("NO_OPEN_SESSION")) {
+    return (
+      <p role="alert" className="mb-2 flex flex-wrap gap-x-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        {t("Your till is closed")}
+        <Link to="/cashier" className="font-semibold hover:underline">{t("Open my till")}</Link>
+      </p>
+    )
+  }
+  return <p role="alert" className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{t(text)}</p>
 }

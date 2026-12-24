@@ -4049,6 +4049,7 @@
   "Post to room {num}": "Cargar a la habitación {num}",
   "Post to the bill": "Registrar en la cuenta",
   "Post voucher": "Registrar vale",
+  "Voucher posted: {amount}": "Vale registrado: {amount}",
   "Post {amount}": "Registrar {amount}",
   "Postal code": "Código postal",
   "Posted": "Registrado",

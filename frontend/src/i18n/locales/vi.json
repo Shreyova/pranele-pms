@@ -4956,6 +4956,7 @@
   "post to room or settle separately": "ghi vào phòng hoặc thanh toán riêng",
   "Post to the bill": "Ghi vào hóa đơn",
   "Post voucher": "Ghi phiếu",
+  "Voucher posted: {amount}": "Đã ghi nhận phiếu chi: {amount}",
   "Postal code": "Mã bưu chính",
   "Posted": "Đã ghi sổ",
   "Posted {amount} {type} to room {num}.": "Đã ghi {amount} {type} vào phòng {num}.",
