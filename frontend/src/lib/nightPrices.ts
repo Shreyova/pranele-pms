@@ -140,3 +140,22 @@ export function tapped(sel: string[], key: string, several: boolean): string[] {
   if (several) return sel.includes(key) ? sel.filter((k) => k !== key) : [...sel, key]
   return sel.length === 1 && sel[0] === key ? [] : [key]
 }
+
+/** The night an arrow, Home or End key goes to in a grid of `rows` by `cols`,
+ *  or null for any other key. In a right-to-left page the next night is on
+ *  the left. */
+export function moveCell(at: Cell, key: string, rows: number, cols: number, rtl = false): Cell | null {
+  const step = (row: number, col: number): Cell => ({
+    row: Math.min(Math.max(row, 0), rows - 1),
+    col: Math.min(Math.max(col, 0), cols - 1),
+  })
+  switch (key) {
+    case "ArrowUp": return step(at.row - 1, at.col)
+    case "ArrowDown": return step(at.row + 1, at.col)
+    case "ArrowLeft": return step(at.row, at.col + (rtl ? 1 : -1))
+    case "ArrowRight": return step(at.row, at.col + (rtl ? -1 : 1))
+    case "Home": return step(at.row, 0)
+    case "End": return step(at.row, cols - 1)
+    default: return null
+  }
+}
