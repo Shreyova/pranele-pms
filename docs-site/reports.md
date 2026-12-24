@@ -50,7 +50,8 @@ your role can. **Owner view** opens the phone view described below.
 Finance, Revenue Manager and Hotel Admin) rolls the same numbers up across
 the portfolio, with a **By property** table: occupancy, arrivals,
 departures, in-house, revenue, collected and outstanding for each hotel,
-with a total.
+with a total. Occupancy today is the rooms with guests in house out of the
+rooms not out of order, for each hotel and for all of them together.
 
 ![The portfolio dashboard: properties, occupancy, arrivals, in-house, revenue and collections across three properties, and the By property table](/img/reports/portfolio.png)
 

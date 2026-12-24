@@ -285,6 +285,8 @@ def _property_summary(property: str, date: str):
 		"total_rooms": total_rooms,
 		"occupancy_pct": s.get("occupancy_pct", 0),
 		"rooms_sold": s.get("rooms_sold", 0),
+		"rooms_occupied": s.get("rooms_occupied", 0),
+		"available_rooms": s.get("available_rooms", 0),
 		"arrivals": frappe.db.count("Reservation", {
 			"property": property, "check_in_date": date,
 			"status": ("in", ["Confirmed", "Checked In"])}),
@@ -310,11 +312,13 @@ def portfolio_dashboard(date: str | None = None):
 	rows = [_property_summary(p, date) for p in props]
 
 	rooms = sum(r["total_rooms"] for r in rows)
-	sold = sum(r["rooms_sold"] for r in rows)
+	# as each row counts it: rooms occupied over rooms not out of order
+	occupied = sum(r["rooms_occupied"] for r in rows)
+	available = sum(r["available_rooms"] for r in rows)
 	totals = {
 		"properties": len(rows),
 		"total_rooms": rooms,
-		"occupancy_pct": round(100 * sold / rooms, 1) if rooms else 0,
+		"occupancy_pct": round(100 * occupied / available, 1) if available else 0,
 		"arrivals": sum(r["arrivals"] for r in rows),
 		"departures": sum(r["departures"] for r in rows),
 		"in_house": sum(r["in_house"] for r in rows),
