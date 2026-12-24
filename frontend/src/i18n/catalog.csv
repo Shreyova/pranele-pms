@@ -1053,6 +1053,10 @@ API endpoint override,API endpoint override,تجاوز عنوان API,URL altern
 api key,api key,مفتاح API,clave de API,chave de API,API 密钥,,,translated
 API key,API key,مفتاح API,Clave API,Chave API,API 密钥,screens/Developers.tsx; screens/settings/cards.tsx,,translated
 API key / token,API key / token,مفتاح API / الرمز,Clave de API / token,Chave/token API,API 密钥 / 令牌,,,translated
+API username,API username,اسم مستخدم API,Usuario de la API,Usuário da API,API 用户名,,,translated
+PMS slug,PMS slug,معرّف PMS,Identificador del PMS,Identificador do PMS,PMS 标识,,,translated
+"From AioSell, at partner onboarding","From AioSell, at partner onboarding",من AioSell عند تسجيل الشريك,"De AioSell, al darse de alta como socio","Da AioSell, no cadastro de parceiro",由 AioSell 在合作伙伴接入时提供,,,translated
+Enter the provider's property ID.,Enter the provider's property ID.,أدخل معرّف العقار لدى المزوّد.,Introduce el ID del alojamiento del proveedor.,Informe o ID da propriedade no provedor.,请输入供应商的酒店 ID。,,,translated
 API secret,API secret,سر API,Secreto de API,Segredo da API,API 密钥密文,screens/Developers.tsx,,translated
 App address,App address,عنوان التطبيق,Dirección de la aplicación,Endereço do aplicativo,应用地址,components/ConnectApp.tsx,,translated
 App settings > Basic. Required: inbound messages are signature-checked with it - stored encrypted,App settings > Basic. Required: inbound messages are signature-checked with it - stored encrypted,إعدادات التطبيق > الأساسية. مطلوب: يتم التحقق من توقيع الرسائل الواردة به، ويُخزَّن مشفرًا,Configuración de la aplicación > Básica. Obligatorio para verificar la firma de los mensajes entrantes; se almacena cifrado,Configurações do aplicativo > Básico. Obrigatório: as mensagens recebidas são verificadas por assinatura - armazenadas criptografadas,应用设置 > 基本信息。必填：用于校验入站消息签名 - 加密存储,,,translated

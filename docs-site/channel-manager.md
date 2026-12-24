@@ -145,7 +145,8 @@ function each. To activate: join
 [STAAH's connectivity-partner program](https://www.staah.com) or ask
 [AioSell](https://aiosell.com/connect-to-aiosell/) for PMS-connect
 access, then enter the credentials and endpoint they issue on the
-connection row. No code changes needed for the standard flows; field
+connection row. For AioSell the form also shows **API username** and
+**PMS slug**; its password goes in **API key / token**. No code changes needed for the standard flows; field
 name adjustments against their partner docs are expected on first
 certification.
 

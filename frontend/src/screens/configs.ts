@@ -1086,6 +1086,9 @@ export const channelConnectionsConfig: ScreenConfig = {
   ],
 }
 
+/** AioSell signs in with a username and password, under our partner slug. */
+const aioSell = (draft: Record<string, unknown>) => draft.provider === "AioSell"
+
 export const channelManagerConfig: ScreenConfig = {
   doctype: "Channel Manager Connection",
   title: "Channel Manager",
@@ -1109,8 +1112,10 @@ export const channelManagerConfig: ScreenConfig = {
   ],
   form: [
     { field: "provider", label: "Provider", type: "select", options: ["Channex", "STAAH", "AioSell", "Custom"], required: true, ownRow: true },
+    { field: "api_username", label: "API username", type: "data", hint: "From AioSell, at partner onboarding", dependsOn: aioSell },
+    { field: "pms_slug", label: "PMS slug", type: "data", hint: "From AioSell, at partner onboarding", dependsOn: aioSell },
     { field: "api_key", label: "API key / token", type: "password", hint: "Stored encrypted. Channex: your user API key; STAAH/AioSell: from partner onboarding" },
-    { field: "external_property_id", label: "Provider's property ID", type: "data", required: true },
+    { field: "external_property_id", label: "Provider's property ID", type: "data", required: true, missing: "Enter the provider's property ID." },
     { field: "endpoint", label: "API endpoint override", type: "data", hint: "Leave blank for the provider default" },
     { field: "webhook_secret", label: "Webhook secret", type: "password", hint: "Set the same value on the provider's booking webhook" },
     { field: "sync_days", label: "Days to push", type: "int", defaultValue: 90, ownRow: true },

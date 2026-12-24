@@ -4791,7 +4791,7 @@ def t85():
 
 	conn = frappe.get_doc({
 		"doctype": "Channel Manager Connection", "property": P,
-		"provider": "Custom", "active": 1,
+		"provider": "Custom", "active": 1, "external_property_id": "eval-no-secret",
 	}).insert(ignore_permissions=True)
 	try:
 		cm.webhook(connection=conn.name, event="cancel")
