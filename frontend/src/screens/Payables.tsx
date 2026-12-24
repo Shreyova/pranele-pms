@@ -1,14 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { CheckCheck, Plus } from "lucide-react"
-import { call, getCurrentProperty } from "../lib/api"
-import { serverError } from "../lib/resource"
+/** Payables: the suppliers and the bills the hotel owes them. Every figure
+ *  (tax, total, still to pay, aging) comes from kamra.payables. Finance and
+ *  Hotel Admin enter and pay bills; only Hotel Admin approves them. */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { AlertTriangle, Ban, CheckCheck, CheckCircle2, CircleDashed, Clock, Plus, ThumbsUp, type LucideIcon } from "lucide-react"
+
+import { InfoTip } from "../components/InfoTip"
+import {
+  CancelBillSheet,
+  NewBillSheet,
+  PayBillSheet,
+  VendorSheet,
+  billNo,
+  type Bill,
+  type Vendor,
+} from "../components/PayablesForms"
+import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader } from "../components/ui/card"
-import { Sheet } from "../components/ui/sheet"
-import { fmtMoney, taxLabel, taxRates, useLocale } from "../lib/money"
-import { useAuth } from "../lib/auth"
-import { t as translate, useUILanguage } from "../lib/i18n"
-import { downloadCsv } from "../lib/csv"
+import { Figure } from "../components/ui/figure"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
 import {
   PrimaryAction,
   SelectBox,
@@ -18,573 +28,428 @@ import {
   useRowSelection,
   type BulkAction,
 } from "../components/ui/row-selection"
-
-// Accounts payable: suppliers and the bills the hotel owes them. Every
-// figure (tax, total, still owed, aging) comes from kamra.payables.
-// Finance and Hotel Admin enter and pay approved bills; only Hotel Admin approves.
-
-/** A ticked bill the bulk approve leaves alone, with the reason shown. */
-class SkipBill extends Error {}
+import { Problem, SectionCard } from "../components/ui/section-card"
+import { Stat } from "../components/ui/stat"
+import { call, getCurrentProperty } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { downloadCsv } from "../lib/csv"
+import { useT } from "../lib/i18n"
+import { fmtMoney, taxLabel, useLocale } from "../lib/money"
+import { pushDone } from "../lib/notifications"
+import { serverError } from "../lib/resource"
+import { shortDay } from "../lib/shortDay"
+import { todayPlus } from "../lib/stay"
+import { cn } from "../lib/utils"
 
 const ENTER = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 const APPROVE = ["Hotel Admin", "System Manager", "Administrator"]
 
-type Bill = {
-  name: string
-  vendor: string
-  vendor_name: string
-  bill_number?: string | null
-  bill_date: string
-  due_date: string
-  expense_category: string
-  description?: string | null
-  amount: number
-  tax_rate: number
-  tax_amount: number
-  total: number
-  paid: number
-  outstanding: number
-  status: string
-  days_overdue: number
+/** the most the server lists at once */
+const MOST = 2000
+
+const FILTERS = [
+  ["all", "All bills"],
+  ["open", "Still to pay"],
+  ["Awaiting Approval", "Awaiting approval"],
+  ["Approved", "Approved"],
+  ["Part Paid", "Part Paid"],
+  ["Paid", "Paid"],
+  ["Cancelled", "Cancelled"],
+] as const
+
+const OVERDUE = [
+  ["d1_30", "1 to 30 overdue"],
+  ["d31_60", "31 to 60"],
+  ["d61_90", "61 to 90"],
+  ["d90p", "90+"],
+] as const
+
+const STATUS: Record<string, { icon: LucideIcon; tone: "amber" | "sky" | "green" | "zinc" }> = {
+  "Awaiting Approval": { icon: Clock, tone: "amber" },
+  Approved: { icon: ThumbsUp, tone: "sky" },
+  "Part Paid": { icon: CircleDashed, tone: "sky" },
+  Paid: { icon: CheckCircle2, tone: "green" },
+  Cancelled: { icon: Ban, tone: "zinc" },
 }
 
-type Vendor = {
-  name: string
-  vendor_name: string
-  expense_category: string
-  payment_terms_days: number
-  tax_id?: string | null
-  contact_name?: string | null
-  phone?: string | null
-  email?: string | null
-  notes?: string | null
-  disabled: number
-  balance: number
-  overdue: number
-  open_bills: number
+type Aging = Record<"not_due" | "overdue" | "balance" | (typeof OVERDUE)[number][0], number>
+type Loaded = {
+  /** what is still to pay, most urgent first */
+  open: Bill[]
+  /** the bills of the chosen status */
+  bills: Bill[]
+  vendors: Vendor[]
+  categories: string[]
+  aging: Aging
 }
+type Open = { form: "bill" } | { form: "vendor"; vendor?: Vendor } | { form: "pay" | "cancel"; bill: Bill }
 
-type Aging = Record<"not_due" | "d1_30" | "d31_60" | "d61_90" | "d90p" | "overdue" | "balance", number>
+/** A ticked bill the bulk approve leaves alone, with the reason shown. */
+class SkipBill extends Error {}
 
-const field = "w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-const today = () => new Date().toISOString().slice(0, 10)
+const cell = "px-2 py-2.5 align-top"
+/** a column that a narrow page folds under the bill or the vendor */
+const wide = "hidden @[48rem]:table-cell"
+const folded = "text-xs font-normal text-zinc-500 @[48rem]:hidden"
+const figure = "whitespace-nowrap text-end tabular-nums"
+const headRow = "border-b border-zinc-200 text-xs text-zinc-500 [&>th]:text-start [&>th]:font-medium"
 
 export default function Payables() {
-  useUILanguage()
-  useLocale()
+  const { t } = useT()
+  useLocale() // draws again once the currency is known
   const { roles } = useAuth()
+  const property = getCurrentProperty()
   const canEnter = roles.some((r) => ENTER.includes(r))
   const canApprove = roles.some((r) => APPROVE.includes(r))
   const [tab, setTab] = useState<"bills" | "vendors">("bills")
-  const [status, setStatus] = useState("open")
-  const [bills, setBills] = useState<Bill[] | null>(null)
-  const [vendors, setVendors] = useState<Vendor[]>([])
-  const [categories, setCategories] = useState<string[]>([])
-  const [aging, setAging] = useState<Aging | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<
-    null | "bill" | { vendor?: Vendor } | { pay: Bill } | { cancel: Bill }
-  >(null)
+  const [status, setStatus] = useState<string>("all")
+  const [data, setData] = useState<Loaded | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+  const [approving, setApproving] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<Open | null>(null)
+  const [asked, setAsked] = useState(0)
+  const reload = () => setAsked((n) => n + 1)
 
-  const load = useCallback(() => {
-    const property = getCurrentProperty()
-    Promise.all([
-      call<{ bills: Bill[] }>("kamra.payables.vendor_bills", { property, status }),
-      call<{ vendors: Vendor[]; categories: string[] }>("kamra.payables.vendors", {
-        property, include_disabled: 1,
-      }),
+  const load = useCallback(async (): Promise<Loaded> => {
+    const list = async (which: string) =>
+      (await call<{ bills: Bill[] }>("kamra.payables.vendor_bills", { property, status: which, limit: MOST })).bills
+    const [open, picked, v, a] = await Promise.all([
+      list("open"),
+      status === "open" ? null : list(status),
+      call<{ vendors: Vendor[]; categories: string[] }>("kamra.payables.vendors", { property, include_disabled: 1 }),
       call<{ totals: Aging }>("kamra.payables.payables_aging", { property }),
     ])
-      .then(([b, v, a]) => {
-        setBills(b.bills)
-        setVendors(v.vendors)
-        setCategories(v.categories)
-        setAging(a.totals)
-      })
-      .catch((e) => setErr(serverError(e)))
-  }, [status])
-  useEffect(load, [load])
+    // all bills: what is still to pay first, then the settled ones from the newest
+    const bills = status === "all"
+      ? [...open, ...picked!.filter((b) => b.status === "Paid" || b.status === "Cancelled").reverse()]
+      : picked ?? open
+    return { open, bills, vendors: v.vendors, categories: v.categories, aging: a.totals }
+  }, [property, status])
+  useEffect(() => {
+    let live = true
+    load().then(
+      (d) => {
+        if (!live) return
+        setData(d)
+        setError(null)
+      },
+      (e) => { if (live) setError(serverError(e)) },
+    )
+    return () => { live = false }
+  }, [load, asked])
 
-  const done = (msg: string) => {
+  // the button that was pressed may go with what it did: the keyboard stays on the row
+  const names = useRef(new Map<string, HTMLElement>())
+  const done = (message: string, bill?: Bill) => {
     setSheet(null)
-    setNotice(msg)
-    setErr(null)
-    load()
+    setRefused(null)
+    reload()
+    pushDone(message)
+    if (bill) names.current.get(bill.name)?.focus()
   }
 
-  const approve = async (b: Bill) => {
+  async function approve(bill: Bill) {
+    setApproving(bill.name)
     try {
-      await call("kamra.payables.approve_vendor_bill", { bill: b.name })
-      done(translate("Bill {v0} approved.", { v0: b.name }))
+      await call("kamra.payables.approve_vendor_bill", { bill: bill.name })
+      done(t("Bill {v0} approved.", { v0: billNo(bill) }), bill)
     } catch (e) {
-      setErr(serverError(e))
+      setRefused(serverError(e))
+    } finally {
+      setApproving(null)
     }
   }
 
-  const waiting = (bills ?? []).filter((b) => b.status === "Awaiting Approval").length
-
-  // tick bills and act on them together; nothing here pays, cancels or deletes
-  const shownBills = tab === "bills" ? bills ?? [] : []
-  const selection = useRowSelection<Bill>(shownBills, (b) => b.name, [tab, status])
-  const headState = selection.state(shownBills)
-  const billTable = (list: Bill[]) => ({
-    header: [translate("Vendor"), translate("Bill"), translate("Bill date"), translate("Category"), translate("Due"),
-      translate("Total"), translate("Owed"), translate("Status")],
-    rows: list.map((b) => [b.vendor_name, b.bill_number || b.name, b.bill_date, b.expense_category, b.due_date,
-      b.total, b.outstanding, b.status]),
+  const bills = tab === "bills" ? data?.bills ?? [] : []
+  const vendors = data?.vendors ?? []
+  const waiting = data?.open.filter((b) => b.status === "Awaiting Approval").length ?? 0
+  // a cancelled bill keeps its total on record, but nobody pays it
+  const toPay = (b: Bill) => (b.status === "Cancelled" ? 0 : b.outstanding)
+  const selection = useRowSelection<Bill>(bills, (b) => b.name, [tab, status])
+  const headState = selection.state(bills)
+  const tableOf = (list: Bill[]) => ({
+    header: [t("Vendor"), t("Bill"), t("Bill date"), t("Category"), t("Due date"), t("Total"), t("Still to pay"), t("Status")],
+    rows: list.map((b) => [b.vendor_name, billNo(b), b.bill_date, b.expense_category, b.due_date, b.total, toPay(b), b.status]),
   })
   const billActions: BulkAction<Bill>[] = [
     exportSelectedAction<Bill>((list) => {
-      const { header, rows } = billTable(list)
-      downloadCsv(`payables-${new Date().toISOString().slice(0, 10)}`, header, rows)
+      const { header, rows } = tableOf(list)
+      downloadCsv(`payables-${todayPlus(0)}`, header, rows)
     }),
-    copySelectedAction<Bill>(billTable),
+    copySelectedAction<Bill>(tableOf),
     {
       key: "approve",
-      label: translate("Approve"),
+      label: t("Approve"),
       icon: <CheckCheck className="size-4" aria-hidden />,
       kind: "change",
       hidden: !canApprove,
-      confirm: (list) => translate("Approve {n} bills? Only bills awaiting approval are approved; the others are listed.", { n: list.length }),
+      confirm: (list) => t("Approve {n} bills? Only bills awaiting approval are approved; the others are listed.", { n: list.length }),
       run: async (list) => {
-        const out = await runEach(list, (b) => ({ key: b.name, label: `${b.vendor_name} · ${b.bill_number || b.name}` }),
+        const out = await runEach(list, (b) => ({ key: b.name, label: `${b.vendor_name} · ${billNo(b)}` }),
           (b) => b.status === "Awaiting Approval"
             ? call("kamra.payables.approve_vendor_bill", { bill: b.name })
-            : Promise.reject(new SkipBill(translate("It is {status}, not awaiting approval.", { status: translate(b.status) }))),
+            : Promise.reject(new SkipBill(t("It is {status}, not awaiting approval.", { status: t(b.status) }))),
           (e) => (e instanceof SkipBill ? e.message : serverError(e)))
-        load()
+        reload()
         return out
       },
     },
   ]
 
-  return (
-    <div className="w-full space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
-          <h1 className="text-2xl font-semibold">{translate("Payables")}</h1>
-          <p className="text-sm text-zinc-500">{translate("Supplier bills the hotel pays later. Cash paid from the till stays in Petty Cash.")}</p>
-        </div>
-        {canEnter ? (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setSheet({})}>
-              <Plus className="size-4" />{translate("New vendor")}
-            </Button>
-          </div>
+  const buttonsOf = (b: Bill): ReactNode => {
+    const unpaid = b.status === "Awaiting Approval" || b.status === "Approved"
+    const about = `${b.vendor_name}, ${billNo(b)}`
+    return (
+      <>
+        {canApprove && b.status === "Awaiting Approval" ? (
+          <Button variant="soft" disabled={approving === b.name} aria-label={`${t("Approve")}: ${about}`} onClick={() => void approve(b)}>
+            {t("Approve")}
+          </Button>
         ) : null}
-        <PrimaryAction
-          selected={selection.selected}
-          onClear={selection.clear}
-          actions={billActions}
-          add={canEnter
-            ? { label: translate("New bill"), onClick: () => setSheet("bill"), disabled: !vendors.some((v) => !v.disabled) }
-            : undefined}
-          topBar
-        />
-      </div>
-      {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
-      {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
+        {canEnter && (b.status === "Approved" || b.status === "Part Paid") ? (
+          <Button variant="outline" aria-label={`${t("Pay")}: ${about}`} onClick={() => setSheet({ form: "pay", bill: b })}>{t("Pay")}</Button>
+        ) : null}
+        {canEnter && unpaid && !b.paid ? (
+          <Button variant="ghost" aria-label={`${t("Cancel")}: ${about}`} onClick={() => setSheet({ form: "cancel", bill: b })}>{t("Cancel")}</Button>
+        ) : null}
+      </>
+    )
+  }
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="Owed to suppliers" value={fmtMoney(aging?.balance ?? 0)} />
-        <Stat label="Overdue" value={fmtMoney(aging?.overdue ?? 0)} tone={aging?.overdue ? "text-rose-700" : undefined} />
-        <Stat label="Awaiting approval" value={String(waiting)} tone={waiting ? "text-amber-700" : undefined} />
-      </div>
+  const billTable = (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className={headRow}>
+          <th className={cn(cell, "w-8")}>
+            <SelectBox checked={headState === "all"} indeterminate={headState === "some"}
+              onChange={() => selection.toggleAll(bills)} label={t("Select all")} />
+          </th>
+          <th className={cell}>{t("Bill")}</th>
+          <th className={cn(cell, wide)}>{t("Vendor")}</th>
+          <th className={cn(cell, wide)}>{t("Bill date")}</th>
+          <th className={cn(cell, wide)}>{t("Due date")}</th>
+          <th className={cn(cell, wide, "!text-end")}>{t("Total")}</th>
+          <th className={cn(cell, "!text-end")}>{t("Still to pay")}</th>
+          <th className={cn(cell, wide)}>{t("Status")}</th>
+          <th className={cn(cell, wide)}><span className="sr-only">{t("Actions")}</span></th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-zinc-100">
+        {bills.map((b) => {
+          const late = b.days_overdue > 0
+          const state = (
+            <span className="inline-flex flex-wrap gap-1">
+              <StatusBadge status={b.status} />
+              {late ? (
+                <Badge tone="rose" className="gap-1 whitespace-nowrap">
+                  <AlertTriangle className="size-3" aria-hidden />{t("Overdue")}
+                </Badge>
+              ) : null}
+            </span>
+          )
+          const lateBy = late ? <span className="text-rose-700">{t("{n}d late", { n: b.days_overdue })}</span> : null
+          const buttons = buttonsOf(b)
+          return (
+            <tr key={b.name}>
+              <td className={cell}>
+                <SelectBox checked={selection.isSelected(b)} onChange={() => selection.toggle(b)}
+                  label={t("Select {name}", { name: billNo(b) })} />
+              </td>
+              <td className={cn(cell, "break-words @[48rem]:min-w-24")}>
+                <span tabIndex={-1} className="rounded font-medium text-zinc-900 focus:outline-2 focus:outline-offset-2 focus:outline-brand-600"
+                  ref={(el) => {
+                    if (el) names.current.set(b.name, el)
+                    else names.current.delete(b.name)
+                  }}>
+                  {billNo(b)}
+                </span>
+                <span className={cn(folded, "block !text-sm !text-zinc-700")}>{b.vendor_name}</span>
+                <span className={cn(folded, "block")}>{t("Due date")}: {shortDay(b.due_date)} {lateBy}</span>
+                <span className={cn(folded, "block tabular-nums")}>{t("Total")}: <bdi>{fmtMoney(b.total)}</bdi></span>
+                <span className={cn(folded, "mt-1 block")}>{state}</span>
+                <span className={cn(folded, "mt-1.5 flex flex-wrap gap-1 !text-sm")}>{buttons}</span>
+              </td>
+              <td className={cn(cell, wide, "break-words text-zinc-900")}>
+                {b.vendor_name}
+                <span className="block text-xs text-zinc-500">{t(b.expense_category)}</span>
+              </td>
+              <td className={cn(cell, wide, "whitespace-nowrap text-zinc-600")}>{shortDay(b.bill_date)}</td>
+              <td className={cn(cell, wide, "whitespace-nowrap text-zinc-600")}>
+                {shortDay(b.due_date)}
+                {lateBy ? <span className="block text-xs">{lateBy}</span> : null}
+              </td>
+              <td className={cn(cell, wide, figure, "text-zinc-600")}>
+                {fmtMoney(b.total)}
+                {b.tax_amount ? <span className="block text-xs text-zinc-500">{taxLabel()} {fmtMoney(b.tax_amount)}</span> : null}
+              </td>
+              <td className={cn(cell, figure, "font-medium text-zinc-900")}>{toPay(b) ? fmtMoney(toPay(b)) : "-"}</td>
+              <td className={cn(cell, wide)}>{state}</td>
+              <td className={cn(cell, wide, "w-px !py-1.5")}><span className="flex flex-col items-center gap-1 @[64rem]:flex-row @[64rem]:justify-end">{buttons}</span></td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
 
-      {aging ? (
-        <div className="grid grid-cols-5 overflow-hidden rounded-lg border border-zinc-200 bg-white text-center text-xs">
-          {([
-            ["Not due", aging.not_due],
-            ["1 to 30 overdue", aging.d1_30],
-            ["31 to 60", aging.d31_60],
-            ["61 to 90", aging.d61_90],
-            ["90+", aging.d90p],
-          ] as const).map(([k, v]) => (
-            <div key={k} className="border-r border-zinc-100 px-2 py-2 last:border-r-0">
-              <div className="text-zinc-400">{translate(k)}</div>
-              <div className="font-medium tabular-nums">{fmtMoney(v)}</div>
-            </div>
-          ))}
-        </div>
-      ) : null}
+  const vendorTable = (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className={headRow}>
+          <th className={cell}>{t("Vendor")}</th>
+          <th className={cn(cell, wide)}>{t("Contact")}</th>
+          <th className={cn(cell, wide)}>{t("Phone")}</th>
+          <th className={cn(cell, wide)}>{t("Email")}</th>
+          <th className={cn(cell, wide)}>{t("Terms")}</th>
+          <th className={cn(cell, "!text-end")}>{t("Owed")}</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-zinc-100">
+        {vendors.map((v) => (
+          <tr key={v.name}>
+            <td className={cn(cell, "break-words")}>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {canEnter ? (
+                  <button type="button" className="text-start font-medium text-brand-700 hover:underline"
+                    onClick={() => setSheet({ form: "vendor", vendor: v })}>
+                    {v.vendor_name}
+                  </button>
+                ) : <span className="font-medium text-zinc-900">{v.vendor_name}</span>}
+                {v.disabled ? <Badge className="gap-1"><Ban className="size-3" aria-hidden />{t("Disabled")}</Badge> : null}
+              </span>
+              <span className="block text-xs text-zinc-500">{t(v.expense_category)}</span>
+              {[v.contact_name, v.phone, v.email].filter(Boolean).map((x) => (
+                <span key={x} className={cn(folded, "block break-all")}><bdi>{x}</bdi></span>
+              ))}
+              <span className={cn(folded, "block")}>{t("Terms")}: {t("{n} days", { n: v.payment_terms_days ?? 0 })}</span>
+            </td>
+            <td className={cn(cell, wide, "break-words text-zinc-600")}>{v.contact_name || "-"}</td>
+            <td className={cn(cell, wide, "whitespace-nowrap text-zinc-600")}><bdi>{v.phone || "-"}</bdi></td>
+            <td className={cn(cell, wide, "break-all text-zinc-600")}>{v.email || "-"}</td>
+            <td className={cn(cell, wide, "whitespace-nowrap text-zinc-600")}>{t("{n} days", { n: v.payment_terms_days ?? 0 })}</td>
+            <td className={cn(cell, figure, "font-medium text-zinc-900")}>
+              {v.balance ? fmtMoney(v.balance) : "-"}
+              {v.overdue ? <span className="block text-xs font-normal text-rose-700">{t("Overdue")} {fmtMoney(v.overdue)}</span> : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm">
-            {(["bills", "vendors"] as const).map((k) => (
-              <button
-                key={k}
-                className={`rounded-md px-3 py-1 ${tab === k ? "bg-zinc-900 text-white" : "text-zinc-600"}`}
-                onClick={() => setTab(k)}
-              >
-                {translate(k === "bills" ? "Bills" : "Vendors")}
+  const aging = data?.aging
+  const late = OVERDUE.filter(([key]) => aging?.[key])
+  return (
+    <>
+      <PageTitle>{t("Payables")}</PageTitle>
+      <PrimaryAction selected={selection.selected} onClear={selection.clear} actions={billActions} topBar
+        add={canEnter
+          ? { label: t("New bill"), onClick: () => setSheet({ form: "bill" }), disabled: !vendors.some((v) => !v.disabled) }
+          : undefined} />
+      <div className="@container space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl bg-zinc-100 p-1">
+            {([["bills", "Bills"], ["vendors", "Vendors"]] as const).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
+                className={cn("h-8 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition",
+                  tab === id ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900")}>
+                {t(label)}
               </button>
             ))}
           </div>
-          {tab === "bills" ? (
-            <select className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="open">{translate("Still to pay")}</option>
-              <option value="Awaiting Approval">{translate("Awaiting approval")}</option>
-              <option value="Paid">{translate("Paid")}</option>
-              <option value="Cancelled">{translate("Cancelled")}</option>
-              <option value="all">{translate("All bills")}</option>
-            </select>
+          <InfoTip>{t("Supplier bills the hotel pays later. Cash paid from the till stays in Petty Cash.")}</InfoTip>
+          {canEnter ? (
+            <Button variant="outline" className="ms-auto" onClick={() => setSheet({ form: "vendor" })}>
+              <Plus className="size-4" aria-hidden />{t("New vendor")}
+            </Button>
           ) : null}
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {tab === "bills" ? (
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-zinc-400">
-                <tr>
-                  <th className="w-8 py-2 pr-2">
-                    <SelectBox checked={headState === "all"} indeterminate={headState === "some"}
-                      onChange={() => selection.toggleAll(shownBills)} label={translate("Select all")} />
-                  </th>
-                  <th className="py-2 pr-3">{translate("Vendor")}</th>
-                  <th className="py-2 pr-3">{translate("Bill")}</th>
-                  <th className="py-2 pr-3">{translate("Category")}</th>
-                  <th className="py-2 pr-3">{translate("Due")}</th>
-                  <th className="py-2 pr-3 text-right">{translate("Total")}</th>
-                  <th className="py-2 pr-3 text-right">{translate("Owed")}</th>
-                  <th className="py-2 pr-3">{translate("Status")}</th>
-                  <th className="py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {(bills ?? []).map((b) => (
-                  <tr key={b.name} className="border-t border-zinc-100">
-                    <td className="py-2 pr-2">
-                      <SelectBox checked={selection.isSelected(b)} onChange={() => selection.toggle(b)}
-                        label={translate("Select {name}", { name: b.bill_number || b.name })} />
-                    </td>
-                    <td className="py-2 pr-3 font-medium">{b.vendor_name}</td>
-                    <td className="py-2 pr-3">
-                      <span className="font-mono text-xs">{b.bill_number || b.name}</span>
-                      <span className="block text-xs text-zinc-400">{b.bill_date}</span>
-                    </td>
-                    <td className="py-2 pr-3 text-zinc-600">{translate(b.expense_category)}</td>
-                    <td className={`py-2 pr-3 ${b.days_overdue ? "text-rose-700" : ""}`}>
-                      {b.due_date}
-                      {b.days_overdue ? <span className="ml-1 text-xs">({translate("{n}d late", { n: b.days_overdue })})</span> : null}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {fmtMoney(b.total)}
-                      {b.tax_amount ? <span className="block text-xs text-zinc-400">{taxLabel()} {fmtMoney(b.tax_amount)}</span> : null}
-                    </td>
-                    <td className="py-2 pr-3 text-right font-medium tabular-nums">{b.outstanding ? fmtMoney(b.outstanding) : "-"}</td>
-                    <td className="py-2 pr-3"><StatusBadge status={b.status} /></td>
-                    <td className="py-2 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        {canApprove && b.status === "Awaiting Approval" ? (
-                          <Button variant="outline" onClick={() => void approve(b)}>{translate("Approve")}</Button>
-                        ) : null}
-                        {canEnter && (b.status === "Approved" || b.status === "Part Paid") ? (
-                          <Button variant="outline" onClick={() => setSheet({ pay: b })}>{translate("Pay")}</Button>
-                        ) : null}
-                        {canEnter && b.status !== "Cancelled" && b.status !== "Paid" && !b.paid ? (
-                          <Button variant="outline" onClick={() => setSheet({ cancel: b })}>{translate("Cancel")}</Button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {bills && !bills.length ? (
-                  <tr><td colSpan={9} className="py-8 text-center text-zinc-400">{translate("No bills here.")}</td></tr>
-                ) : null}
-                {!bills ? (
-                  <tr><td colSpan={9} className="py-8 text-center text-zinc-400">{translate("Loading…")}</td></tr>
-                ) : null}
-              </tbody>
-            </table>
+        </div>
+
+        {error ? <LoadFailedBanner error={error} onRetry={reload} /> : null}
+
+        {data || !error ? (
+          <div className="grid grid-cols-2 gap-3 @[48rem]:grid-cols-3">
+            <div className="col-span-2 grid @[48rem]:col-span-1">
+              <Stat tint="bg-sky-50" label={t("Owed to suppliers")}>
+                <Figure ready={!!aging}>{fmtMoney(aging?.balance)}</Figure>
+                {waiting ? <Small>{t("Awaiting approval")}: {waiting}</Small> : null}
+              </Stat>
+            </div>
+            <Stat tint={aging?.overdue ? "bg-rose-50" : "bg-zinc-100"} label={t("Overdue")}>
+              <Figure ready={!!aging}>{fmtMoney(aging?.overdue)}</Figure>
+              {late.map(([key, label]) => <Small key={key}>{t(label)}: <bdi>{fmtMoney(aging?.[key])}</bdi></Small>)}
+            </Stat>
+            <Stat tint="bg-zinc-100" label={t("Not due")}>
+              <Figure ready={!!aging}>{fmtMoney(aging?.not_due)}</Figure>
+            </Stat>
+          </div>
+        ) : null}
+
+        <Problem text={refused} />
+        {!data && !error ? (
+          <div className="h-56 animate-pulse rounded-xl bg-zinc-100" aria-busy="true" aria-label={t("Loading…")} />
+        ) : null}
+        {data ? (
+          tab === "bills" ? (
+            <SectionCard title={`${t("Bills")} (${bills.length})`} tint="bg-brand-50"
+              action={
+                <select aria-label={t("Status")} value={status} onChange={(e) => setStatus(e.target.value)}
+                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600">
+                  {FILTERS.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+                </select>
+              }>
+              {bills.length ? billTable : <p className="py-8 text-center text-sm text-zinc-500">{t("No bills here.")}</p>}
+            </SectionCard>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-zinc-400">
-                <tr>
-                  <th className="py-2 pr-3">{translate("Vendor")}</th>
-                  <th className="py-2 pr-3">{translate("Category")}</th>
-                  <th className="py-2 pr-3">{translate("Contact")}</th>
-                  <th className="py-2 pr-3">{translate("Terms")}</th>
-                  <th className="py-2 pr-3 text-right">{translate("Overdue")}</th>
-                  <th className="py-2 text-right">{translate("Owed")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vendors.map((v) => (
-                  <tr
-                    key={v.name}
-                    className={`border-t border-zinc-100 ${canEnter ? "cursor-pointer hover:bg-zinc-50" : ""} ${v.disabled ? "text-zinc-400" : ""}`}
-                    onClick={() => canEnter && setSheet({ vendor: v })}
-                  >
-                    <td className="py-2 pr-3 font-medium">
-                      {v.vendor_name}
-                      {v.disabled ? <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs">{translate("Disabled")}</span> : null}
-                    </td>
-                    <td className="py-2 pr-3">{translate(v.expense_category)}</td>
-                    <td className="py-2 pr-3 text-zinc-600">
-                      {v.contact_name || "-"}
-                      {v.phone ? <span className="block text-xs text-zinc-400">{v.phone}</span> : null}
-                    </td>
-                    <td className="py-2 pr-3 text-xs text-zinc-500">{translate("{n} days", { n: v.payment_terms_days ?? 0 })}</td>
-                    <td className={`py-2 pr-3 text-right tabular-nums ${v.overdue ? "font-medium text-rose-700" : ""}`}>{v.overdue ? fmtMoney(v.overdue) : "-"}</td>
-                    <td className="py-2 text-right font-medium tabular-nums">{fmtMoney(v.balance)}</td>
-                  </tr>
-                ))}
-                {!vendors.length ? (
-                  <tr><td colSpan={6} className="py-8 text-center text-zinc-400">{translate("No vendors yet. Add the suppliers you buy from on credit.")}</td></tr>
-                ) : null}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
-
-      {sheet === "bill" ? (
-        <NewBill vendors={vendors.filter((v) => !v.disabled)} categories={categories} onClose={() => setSheet(null)}
-          onSaved={(b) => done(translate("Bill {v0} entered. It waits for approval.", { v0: b }))} />
-      ) : null}
-      {sheet && typeof sheet === "object" && !("pay" in sheet) && !("cancel" in sheet) ? (
-        <VendorSheet vendor={sheet.vendor} categories={categories} onClose={() => setSheet(null)}
-          onSaved={() => done(translate("Vendor saved."))} />
-      ) : null}
-      {sheet && typeof sheet === "object" && "pay" in sheet ? (
-        <PayBill bill={sheet.pay} onClose={() => setSheet(null)}
-          onPaid={() => done(translate("Payment recorded."))} />
-      ) : null}
-      {sheet && typeof sheet === "object" && "cancel" in sheet ? (
-        <CancelBill bill={sheet.cancel} onClose={() => setSheet(null)}
-          onDone={() => done(translate("Bill cancelled."))} />
-      ) : null}
-    </div>
-  )
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  useUILanguage()
-  return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
-      <div className="text-xs text-zinc-400">{translate(label)}</div>
-      <div className={`text-lg font-semibold tabular-nums ${tone ?? ""}`}>{value}</div>
-    </div>
-  )
-}
-
-function StatusBadge({ status }: { status: string }) {
-  useUILanguage()
-  const tone: Record<string, string> = {
-    "Awaiting Approval": "bg-amber-50 text-amber-800",
-    Approved: "bg-sky-50 text-sky-800",
-    "Part Paid": "bg-sky-50 text-sky-800",
-    Paid: "bg-emerald-50 text-emerald-800",
-    Cancelled: "bg-zinc-100 text-zinc-500",
-  }
-  return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${tone[status] ?? ""}`}>{translate(status)}</span>
-}
-
-function Footer(props: { busy: boolean; disabled?: boolean; label: string; onClose: () => void; onSave: () => void }) {
-  useUILanguage()
-  return (
-    <div className="flex justify-end gap-2">
-      <Button variant="outline" onClick={props.onClose}>{translate("Close")}</Button>
-      <Button disabled={props.busy || props.disabled} onClick={props.onSave}>
-        {props.busy ? translate("Saving…") : translate(props.label)}
-      </Button>
-    </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  useUILanguage()
-  return (
-    <label className="block">
-      <span className="mb-1 block text-zinc-500">{translate(label)}</span>
-      {children}
-    </label>
-  )
-}
-
-function useSave(fn: () => Promise<void>) {
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const run = async () => {
-    setBusy(true)
-    setErr(null)
-    try {
-      await fn()
-    } catch (e) {
-      setErr(serverError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return { busy, err, run }
-}
-
-function NewBill(props: { vendors: Vendor[]; categories: string[]; onClose: () => void; onSaved: (bill: string) => void }) {
-  useUILanguage()
-  const [vendor, setVendor] = useState(props.vendors[0]?.name ?? "")
-  const v = props.vendors.find((x) => x.name === vendor)
-  const [category, setCategory] = useState(v?.expense_category ?? "Other")
-  const [number, setNumber] = useState("")
-  const [billDate, setBillDate] = useState(today())
-  const [due, setDue] = useState("")
-  const [amount, setAmount] = useState("")
-  const [rate, setRate] = useState("0")
-  const [description, setDescription] = useState("")
-  useEffect(() => { if (v) setCategory(v.expense_category) }, [v])
-  // a preview only; the server works out the bill
-  const preview = useMemo(() => {
-    const a = Number(amount) || 0
-    return a + Math.round(a * (Number(rate) || 0)) / 100
-  }, [amount, rate])
-  const { busy, err, run } = useSave(async () => {
-    const out = await call<{ name: string }>("kamra.payables.create_vendor_bill", {
-      property: getCurrentProperty(), vendor, bill_date: billDate, amount: Number(amount),
-      tax_rate: Number(rate) || 0, expense_category: category,
-      bill_number: number.trim() || undefined, due_date: due || undefined,
-      description: description.trim() || undefined,
-    })
-    props.onSaved(out.name)
-  })
-  return (
-    <Sheet title={translate("New bill")} description={translate("A bill from a supplier, paid later")} onClose={props.onClose}
-      footer={<Footer busy={busy} disabled={!vendor || !(Number(amount) > 0)} label="Save" onClose={props.onClose} onSave={() => void run()} />}>
-      <div className="space-y-4 text-sm">
-        {err ? <p className="text-rose-600">{translate(err)}</p> : null}
-        <Field label="Vendor">
-          <select className={field} value={vendor} onChange={(e) => setVendor(e.target.value)}>
-            {props.vendors.map((x) => <option key={x.name} value={x.name}>{x.vendor_name}</option>)}
-          </select>
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Supplier's bill number"><input className={field} value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
-          <Field label="Expense category">
-            <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
-              {props.categories.map((c) => <option key={c} value={c}>{translate(c)}</option>)}
-            </select>
-          </Field>
-          <Field label="Bill date"><input type="date" className={field} value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
-          <Field label="Due date">
-            <input type="date" className={field} value={due} min={billDate} onChange={(e) => setDue(e.target.value)} />
-          </Field>
-          <Field label="Amount before tax"><input className={field} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-          <Field label={translate("{v0} rate %", { v0: taxLabel() })}>
-            <select className={field} value={rate} onChange={(e) => setRate(e.target.value)}>
-              {Array.from(new Set([0, ...taxRates()])).map((r) => <option key={r} value={String(r)}>{r}%</option>)}
-            </select>
-          </Field>
-        </div>
-        {!due && v ? <p className="text-xs text-zinc-500">{translate("Left empty, it is due {n} days after the bill date.", { n: v.payment_terms_days })}</p> : null}
-        <Field label="Description"><textarea className={field} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-        <p className="text-right text-zinc-500">{translate("Total about {v0}", { v0: fmtMoney(preview) })}</p>
-      </div>
-    </Sheet>
-  )
-}
-
-function VendorSheet(props: { vendor?: Vendor; categories: string[]; onClose: () => void; onSaved: () => void }) {
-  useUILanguage()
-  const v = props.vendor
-  const [name, setName] = useState(v?.vendor_name ?? "")
-  const [category, setCategory] = useState(v?.expense_category ?? "Other")
-  const [terms, setTerms] = useState(String(v?.payment_terms_days ?? 30))
-  const [taxId, setTaxId] = useState(v?.tax_id ?? "")
-  const [contact, setContact] = useState(v?.contact_name ?? "")
-  const [phone, setPhone] = useState(v?.phone ?? "")
-  const [email, setEmail] = useState(v?.email ?? "")
-  const [notes, setNotes] = useState(v?.notes ?? "")
-  const [disabled, setDisabled] = useState(!!v?.disabled)
-  const { busy, err, run } = useSave(async () => {
-    await call("kamra.payables.save_vendor", {
-      property: getCurrentProperty(), vendor: v?.name, vendor_name: name,
-      expense_category: category, payment_terms_days: Number(terms) || 0,
-      tax_id: taxId, contact_name: contact, phone, email, notes, disabled: disabled ? 1 : 0,
-    })
-    props.onSaved()
-  })
-  return (
-    <Sheet title={v ? v.vendor_name : translate("New vendor")} description={translate("A supplier you buy from on credit")} onClose={props.onClose}
-      footer={<Footer busy={busy} disabled={!name.trim()} label="Save" onClose={props.onClose} onSave={() => void run()} />}>
-      <div className="space-y-4 text-sm">
-        {err ? <p className="text-rose-600">{translate(err)}</p> : null}
-        <Field label="Vendor name"><input className={field} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Usual expense category">
-            <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
-              {props.categories.map((c) => <option key={c} value={c}>{translate(c)}</option>)}
-            </select>
-          </Field>
-          <Field label="Pay within (days)"><input className={field} inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value)} /></Field>
-          <Field label="Tax ID"><input className={field} value={taxId} onChange={(e) => setTaxId(e.target.value)} /></Field>
-          <Field label="Contact name"><input className={field} value={contact} onChange={(e) => setContact(e.target.value)} /></Field>
-          <Field label="Phone"><input className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-          <Field label="Email"><input className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        </div>
-        <Field label="Notes"><textarea className={field} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        {v ? (
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
-            {translate("Disabled (no new bills)")}
-          </label>
+            <SectionCard title={`${t("Vendors")} (${vendors.length})`} tint="bg-brand-50">
+              {vendors.length ? vendorTable : (
+                <p className="py-8 text-center text-sm text-zinc-500">{t("No vendors yet. Add the suppliers you buy from on credit.")}</p>
+              )}
+            </SectionCard>
+          )
         ) : null}
       </div>
-    </Sheet>
+
+      {sheet?.form === "bill" && data ? (
+        <NewBillSheet vendors={vendors.filter((v) => !v.disabled)} categories={data.categories} onClose={() => setSheet(null)}
+          onSaved={(bill) => {
+            setTab("bills")
+            done(t("Bill {v0} entered. It waits for approval.", { v0: bill }))
+          }} />
+      ) : null}
+      {sheet?.form === "vendor" && data ? (
+        <VendorSheet vendor={sheet.vendor} categories={data.categories} onClose={() => setSheet(null)}
+          onSaved={() => {
+            setTab("vendors")
+            done(t("Vendor saved."))
+          }} />
+      ) : null}
+      {sheet?.form === "pay" ? (
+        <PayBillSheet bill={sheet.bill} onClose={() => setSheet(null)}
+          onPaid={() => done(t("Payment recorded."), sheet.bill)} />
+      ) : null}
+      {sheet?.form === "cancel" ? (
+        <CancelBillSheet bill={sheet.bill} onClose={() => setSheet(null)}
+          onCancelled={() => done(t("Bill cancelled."), sheet.bill)} />
+      ) : null}
+    </>
   )
 }
 
-function PayBill(props: { bill: Bill; onClose: () => void; onPaid: () => void }) {
-  useUILanguage()
-  const loc = useLocale()
-  const b = props.bill
-  const [amount, setAmount] = useState(String(b.outstanding))
-  const [mode, setMode] = useState("Bank Transfer")
-  const [reference, setReference] = useState("")
-  const [date, setDate] = useState(today())
-  const modes = Array.from(new Set(["Bank Transfer", "Cheque", ...loc.payment_modes]))
-  const { busy, err, run } = useSave(async () => {
-    await call("kamra.payables.pay_vendor_bill", {
-      bill: b.name, amount: Number(amount), mode, reference: reference.trim() || undefined, payment_date: date,
-    })
-    props.onPaid()
-  })
-  return (
-    <Sheet title={translate("Pay {v0}", { v0: b.vendor_name })}
-      description={translate("{v0} still owed on {v1}", { v0: fmtMoney(b.outstanding), v1: b.bill_number || b.name })}
-      onClose={props.onClose}
-      footer={<Footer busy={busy} disabled={!(Number(amount) > 0)} label="Record payment" onClose={props.onClose} onSave={() => void run()} />}>
-      <div className="space-y-4 text-sm">
-        {err ? <p className="text-rose-600">{translate(err)}</p> : null}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount"><input className={field} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-          <Field label="Date"><input type="date" className={field} value={date} min={b.bill_date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="Paid by">
-            <select className={field} value={mode} onChange={(e) => setMode(e.target.value)}>
-              {modes.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
-            </select>
-          </Field>
-          <Field label="Reference"><input className={field} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
-        </div>
-        <p className="text-xs text-zinc-500">{translate("This records the payment. It does not take cash from a till.")}</p>
-      </div>
-    </Sheet>
-  )
-}
+/** What makes up the figure above it. */
+const Small = ({ children }: { children: ReactNode }) => (
+  <span className="block text-xs font-normal text-zinc-600">{children}</span>
+)
 
-function CancelBill(props: { bill: Bill; onClose: () => void; onDone: () => void }) {
-  useUILanguage()
-  const [reason, setReason] = useState("")
-  const { busy, err, run } = useSave(async () => {
-    await call("kamra.payables.cancel_vendor_bill", { bill: props.bill.name, reason })
-    props.onDone()
-  })
+function StatusBadge({ status }: { status: string }) {
+  const { t } = useT()
+  const look = STATUS[status]
+  const Icon = look?.icon
   return (
-    <Sheet title={translate("Cancel bill")} description={`${props.bill.vendor_name} · ${props.bill.bill_number || props.bill.name}`} onClose={props.onClose}
-      footer={<Footer busy={busy} disabled={!reason.trim()} label="Cancel bill" onClose={props.onClose} onSave={() => void run()} />}>
-      <div className="space-y-4 text-sm">
-        {err ? <p className="text-rose-600">{translate(err)}</p> : null}
-        <Field label="Why"><textarea className={field} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-      </div>
-    </Sheet>
+    <Badge tone={look?.tone} className="gap-1 whitespace-nowrap">
+      {Icon ? <Icon className="size-3" aria-hidden /> : null}
+      {t(status)}
+    </Badge>
   )
 }
