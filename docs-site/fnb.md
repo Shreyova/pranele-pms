@@ -623,21 +623,25 @@ decimals). Producing needs the right to manage stock.
 
 ## Kitchen inventory
 
-**F&B → Kitchen Inventory** is stock at each outlet: on hand, par level,
-**Receive**, **Stock take**, **Wastage**, **Produce** (for what is
-[made here](#made-here-semi-finished)) and the **Ledger**.
+**F&B → Kitchen stock** is stock at each outlet: on hand, par level,
+**Receive**, **Stock take**, **Record wastage** and **Produce** (for what is
+[made here](#made-here-semi-finished)). Select an ingredient to see its history.
+Narrow the list by ingredient, category, unit or status.
 
-![Kitchen inventory: each ingredient's stock on hand, par level and status, with Receive, Stock take and Wastage](/img/fnb/inventory.png)
+![Kitchen inventory: each ingredient's stock on hand, par level and status, with Receive, Stock take and Record wastage](/img/fnb/inventory.png)
 
 The table lists what the outlet holds. **Receive** also lists every other
 active ingredient, so a new one can be received straight away. **Stock
-take** and **Wastage** start from what this outlet holds. Search that
+take** and **Record wastage** start from what this outlet holds. Search that
 list, or use **Add ingredient**, to count or write off one it has never
 held. Writing off an ingredient the outlet has never held warns that the
 balance will go below zero; the write-off still saves, because a shortage
 is allowed to go negative.
 
-Each row shows status (OK, low, out or negative) against its par level.
+Each row shows its status (OK, Low, Out of stock or Below zero) against its
+par level. **Needs attention** lists what is low, out or below zero. When a
+dish uses it, **Stop selling** takes that dish off sale until you switch it on
+again in the menu.
 To set that level, select the figure (or **Set**) in the **Par** column;
 0 means no warning. Recipes are set on the **Menu** screen (**Recipes**).
 
@@ -674,14 +678,14 @@ for one delivery if a box came with 20). The price is for whatever unit you
 pick, per box or per piece, and the last column shows what goes into stock and
 what it costs. Leave the price empty to keep the cost; enter 0 for free goods.
 
-The **Ledger** has two tabs. **All movements** is this outlet's history, with
+An ingredient's history has two tabs. **All movements** is this outlet's history, with
 the price on delivery lines. **Purchases** lists every outlet's deliveries:
 what was bought, the price, the supplier and invoice, and the cost after each.
 
 ### Dating and cancelling entries
 
-**Receive**, **Stock take**, **Wastage** and **Produce** take a **Date and
-time**. Leave it
+**Receive**, **Stock take**, **Record wastage** and **Produce** take a **Date
+and time**. Leave it
 empty for now, or pick a moment in the past. A stock take is true for its
 moment: if something dated earlier is entered or cancelled afterwards, the
 counted figure stays and its difference is worked out again. A stock take
@@ -689,7 +693,7 @@ with no difference is saved for the same reason. The history is ordered by
 when things happened and says when a line was typed later, and by whom.
 
 Whoever holds **Cancel Stock** (Hotel Admin and System Manager at first) can
-**Cancel** a delivery, a stock take, a wastage or a batch from the ledger. A
+**Cancel** a delivery, a stock take, a wastage or a batch from the history. A
 delivery, stock take or batch goes as a whole; enter it again if only one line
 was wrong. The
 cancelled lines stay, struck through, with who, when and why. Kitchen and

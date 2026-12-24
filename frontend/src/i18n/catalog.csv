@@ -4543,6 +4543,10 @@ No limit,No limit,بلا حد,Sin límite,Sem limite,无上限,screens/Receivabl
 No line is marked as something to carry yet.,No line is marked as something to carry yet.,لم يُعلَّم أي بند للترحيل بعد.,Aún no hay conceptos marcados para trasladar.,Nenhuma linha está marcada como algo para carregar ainda.,尚无标记为需搬运的行。,,,translated
 No linked guest profile.,No linked guest profile.,لا يوجد ملف ضيف مرتبط.,Sin perfil de huésped vinculado.,Nenhum perfil de hóspede vinculado.,未关联宾客档案。,screens/ReservationDetail.tsx,,translated
 no live dishes,no live dishes,لا أطباق متاحة,sin platos activos,sem pratos vivos,无在售菜品,screens/Inventory.tsx,,translated
+Below zero,Below zero,أقل من الصفر,Por debajo de cero,Abaixo de zero,低于零,,,translated
+Out of stock,Out of stock,نفد من المخزون,Agotado,Sem estoque,缺货,,,translated
+Stop selling {name},Stop selling {name},إيقاف بيع {name},Dejar de vender {name},Parar de vender {name},停售 {name},,name,translated
+All units,All units,كل الوحدات,Todas las unidades,Todas as unidades,所有单位,,,translated
 No loud music after 10 PM. Swimming pool requires proper swimwear.,No loud music after 10 PM. Swimming pool requires proper swimwear.,يُمنع رفع صوت الموسيقى بعد الساعة 10 مساء. يتطلب المسبح ملابس سباحة مناسبة.,No se permite música alta después de las 22:00. Para usar la piscina se requiere traje de baño adecuado.,Não há música alta depois das 22h. A piscina requer trajes de banho adequados.,22:00 后请勿播放高音量音乐。泳池须穿正规泳装。,screens/BookingEngine.tsx,,translated
 No manager with a cashier PIN can approve here yet.,No manager with a cashier PIN can approve here yet.,لا يوجد بعد مدير لديه رمز PIN للصندوق يمكنه الموافقة هنا.,Todavía no hay ningún gerente con PIN de cajero que pueda aprobar aquí.,Ainda não há gerente com PIN de caixa que possa aprovar aqui.,暂无持有收银 PIN 的经理可在此批准。,components/AllowanceRequests.tsx,,translated
 No matches.,No matches.,لا توجد نتائج.,No hay coincidencias.,Nenhuma correspondência.,无匹配结果。,components/CommandPalette.tsx; screens/Inventory.tsx; screens/POS.tsx,,translated
