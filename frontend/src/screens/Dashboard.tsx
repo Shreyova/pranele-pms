@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Link, useOutletContext } from "react-router-dom"
 import {
   Banknote, BedDouble, Brush, Building2, ConciergeBell, PieChart, Receipt, Wallet, type LucideIcon,
 } from "lucide-react"
 import type { ShellContext } from "../AppShell"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { Figure } from "../components/ui/figure"
 import { KpiTile } from "../components/ui/kpi-tile"
 import { LoadFailedBanner } from "../components/ui/load-failed"
 import { PageTitle } from "../components/ui/page-title"
@@ -118,13 +119,6 @@ function Segments<T extends string>({ label, options, value, onChange }: {
         </button>
       ))}
     </div>
-  )
-}
-
-/** A figure, or its place while it loads. */
-function Figure({ ready, children, className }: { ready: boolean; children: ReactNode; className?: string }) {
-  return ready ? <>{children}</> : (
-    <span aria-hidden className={cn("inline-block h-[0.9em] w-16 animate-pulse rounded bg-zinc-100 align-middle", className)} />
   )
 }
 
