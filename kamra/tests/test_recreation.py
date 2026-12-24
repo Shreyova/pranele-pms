@@ -417,5 +417,6 @@ def patch_now():
 	stack = ExitStack()
 	stack.enter_context(patch("kamra.recreation.now_datetime",
 	                          return_value=get_datetime(f"{TODAY} 10:00:00")))
-	stack.enter_context(patch("kamra.recreation.nowtime", return_value="10:00:00"))
+	# as Frappe returns it, with microseconds
+	stack.enter_context(patch("kamra.recreation.nowtime", return_value="10:00:00.123456"))
 	return stack
