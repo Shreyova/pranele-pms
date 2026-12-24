@@ -6,36 +6,45 @@
  *  a one-night season: a typed price is final, and a percentage is an ordinary
  *  Percent season on the BAR. */
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Link } from "react-router-dom"
-import { ChevronLeft, ChevronRight, X } from "lucide-react"
+import { Link, useOutletContext } from "react-router-dom"
+import { ChevronLeft, ChevronRight, FileSpreadsheet, X } from "lucide-react"
+import type { ShellContext } from "../AppShell"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { Card, CardContent } from "../components/ui/card"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
 import { InfoTip } from "../components/InfoTip"
-import { cur, fmtAmount, moneyDigits } from "../lib/money"
+import { cur, fmtAmount, moneyDigits, moneyLocale } from "../lib/money"
 import {
-  cellsBetween, maxPriceDigits, nightLabel, parsePercent, parsePrice,
+  cellsBetween, maxPriceDigits, moveCell, nightLabel, parsePercent, parsePrice,
   raisedPrice, tapped, type Cell,
 } from "../lib/nightPrices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
+import { shortDay } from "../lib/shortDay"
+import { ruleParts, ruleText } from "../lib/stayRule"
 import { cn } from "../lib/utils"
-import type { NightRate, Restriction } from "../components/RateOptions"
+import type { NightRate } from "../components/RateOptions"
 import RateSheet from "../components/RateSheet"
 
-/** "Min 2 · No arrival" - what one Rate Restriction asks, in short. */
-function restrictionText(r: Restriction, t: typeof translate) {
-  return [
-    r.stop_sell && t("Stop-sell"),
-    r.closed_to_arrival && t("No arrival"),
-    r.closed_to_departure && t("No departure"),
-    r.min_nights > 0 && t("Min {n} nights", { n: r.min_nights }),
-    r.max_nights > 0 && t("Max {n} nights", { n: r.max_nights }),
-    (r.cut_off_hours ?? 0) > 0 && t("Cut-off {n} h", { n: r.cut_off_hours ?? 0 }),
-    (r.max_advance_days ?? 0) > 0 && t("Max {n} days ahead", { n: r.max_advance_days ?? 0 }),
-  ].filter(Boolean).join(" · ")
-}
+/** Where each layer of a price is changed. A rental's menu has no page for
+ *  the ones marked `hotel`. */
+const LAYERS: { to: string; label: string; blurb: string; hotel?: boolean }[] = [
+  { to: "/room-types", label: "BAR (base price)", blurb: "Set each room type's base rate, extra adult and child prices." },
+  { to: "/seasons", label: "Seasons", blurb: "Raise or lower rates for dates, weekends or festivals." },
+  { to: "/rate-restrictions", label: "Stay restrictions", hotel: true,
+    blurb: "Minimum and maximum nights, closed to arrival or departure, stop-sell, cut-off and max advance, per rate plan." },
+  { to: "/settings/revenue", label: "Busy-house rules", blurb: "Raise rates automatically as the house fills (hurdle tiers).", hotel: true },
+  { to: "/rate-plans", label: "Rate plans", blurb: "Corporate, package or member deals applied to a whole stay.", hotel: true },
+  { to: "/vouchers", label: "Vouchers", blurb: "Discount codes with dates, minimum nights and use limits.", hotel: true },
+  { to: "/long-stay", label: "Long-stay Discounts", blurb: "Take a percentage off stays of N nights or more." },
+  { to: "/booking-window", label: "Early-bird and last-minute", hotel: true,
+    blurb: "Take a discount off stays booked well ahead, or at the last minute." },
+  { to: "/guardrails", label: "Guardrails", blurb: "Floors and ceilings no rate can cross.", hotel: true },
+]
 
+const SELECT = "h-9 rounded-lg border border-zinc-300 bg-white px-2 text-sm text-zinc-900 max-lg:h-11"
 
 const n0 = (n: number) => fmtAmount(n ?? 0)
 
@@ -84,6 +93,11 @@ const withKeys = (base: string[], keys: string[], add: boolean) =>
 
 export default function RateCalendar() {
   const { t } = useT()
+  const rental = useOutletContext<ShellContext | undefined>()?.mode === "rental"
+  const grid = useRef<HTMLTableSectionElement>(null)
+  // the one night the Tab key stops on; the arrow keys move it
+  const [stop, setStop] = useState<Cell>({ row: 0, col: 0 })
+  const [excel, setExcel] = useState(false)
   const [from, setFrom] = useState<string | undefined>(undefined)
   const [days, setDays] = useState(14)
   // "" the room types' prices; else a rate plan with its own nightly prices
@@ -121,7 +135,10 @@ export default function RateCalendar() {
   }, [from, days, plan])
   useEffect(load, [load])
 
-  useEffect(() => setSel([]), [from, days, plan])
+  useEffect(() => {
+    setSel([])
+    setStop({ row: 0, col: 0 })
+  }, [from, days, plan])
   useEffect(() => {
     const stop = () => {
       drag.current = null
@@ -174,6 +191,15 @@ export default function RateCalendar() {
   const tap = (e: React.MouseEvent, cell: Cell) => {
     if (e.detail !== 0 && pointer.current !== "touch") return
     setSel(tapped(sel, keyAt(cell), several || e.metaKey || e.ctrlKey))
+  }
+
+  const arrows = (e: React.KeyboardEvent) => {
+    if (!data?.room_types.length) return
+    const next = moveCell(stop, e.key, data.room_types.length, data.room_types[0].nights.length, document.dir === "rtl")
+    if (!next) return
+    e.preventDefault()
+    setStop(next)
+    grid.current?.querySelector<HTMLElement>(`[data-cell="${next.row}-${next.col}"]`)?.focus()
   }
 
   // what the number means: the price as the room's own price is shown, with the
@@ -234,6 +260,10 @@ export default function RateCalendar() {
   const rates = chosen.map((c) => c.night.rate)
   const money = (n: number) => `${cur()}${n0(n)}`
   const nights = (n: number) => t("{n} nights", { n })
+  // whole prices need no ".00" in a table this wide
+  const whole = (data?.room_types ?? []).every((x) =>
+    Number.isInteger(x.base_price) && x.nights.every((y) => Number.isInteger(y.rate)))
+  const inCell = (n: number) => (whole ? Number(n ?? 0).toLocaleString(moneyLocale()) : n0(n))
   const setHere = chosen.filter((c) => c.night.calendar_price)
   const occHere = chosen.filter((c) => Object.keys(c.night.occupancy_prices ?? {}).length > 0)
   const rulesHere = chosen.filter((c) => c.night.restrictions?.some((z) => z.calendar))
@@ -411,7 +441,7 @@ export default function RateCalendar() {
   const editor = data?.can_edit && (
     <div className="space-y-2 border-t border-zinc-100 pt-3">
       <div className="flex items-center gap-2">
-        <div className="inline-flex flex-wrap rounded-lg border border-zinc-300 p-0.5 text-xs" role="group">
+        <div className="inline-flex flex-wrap rounded-lg bg-zinc-100 p-0.5 text-sm" role="group">
           {([["price", t("Price")], ["percent", t("Percent")], ["occupancy", t("Occupancy")], ["restrictions", t("Restrictions")]] as const).map(([m, label]) => (
             <button
               key={m}
@@ -421,7 +451,10 @@ export default function RateCalendar() {
                 setMode(m)
                 setNote(null)
               }}
-              className={cn("rounded-md px-3 py-1", mode === m ? "bg-brand-600 text-white" : "text-zinc-600 hover:bg-zinc-50")}
+              className={cn(
+                "rounded-md px-3 py-1 font-medium max-lg:py-2.5",
+                mode === m ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900",
+              )}
             >
               {label}
             </button>
@@ -500,148 +533,142 @@ export default function RateCalendar() {
     </div>
   )
 
+  const to = data?.room_types[0]?.nights.at(-1)?.date ?? (data ? shift(data.from, data.days - 1) : "")
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
-            {t("Rate calendar")}
-            <InfoTip doc="revenue">
-              {t("BAR (best available rate) is the base price of a room type. A season changes it for a date range, and a busy-house rule raises it when the house fills. This table shows the result per night. Rate plans and vouchers apply on top, per booking.")}
-            </InfoTip>
-          </h1>
-          <p className="text-sm text-zinc-500">
-            {t("What each room costs per night, and what moved it.")} {basis}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" aria-label={t("Earlier")} onClick={() => setFrom(shift(data?.from ?? "", -days))} disabled={!data}>
-            <ChevronLeft className="size-4" aria-hidden />
-          </Button>
-          <span className="text-sm tabular-nums text-zinc-600">{data?.from}</span>
-          <Button variant="outline" aria-label={t("Later")} onClick={() => setFrom(shift(data?.from ?? "", days))} disabled={!data}>
-            <ChevronRight className="size-4" aria-hidden />
-          </Button>
+      <PageTitle>{rental ? t("Prices by date") : t("Rate calendar")}</PageTitle>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" className="h-9 max-lg:h-11" onClick={() => setFrom(shift(data?.from ?? "", -days))} disabled={!data}>
+          <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+          {t("Earlier")}
+        </Button>
+        <Button variant="outline" className="h-9 max-lg:h-11" onClick={() => setFrom(shift(data?.from ?? "", days))} disabled={!data}>
+          {t("Later")}
+          <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+        </Button>
+        <span aria-live="polite" className="px-1 text-sm font-medium tabular-nums text-zinc-900">
+          {data ? `${shortDay(data.from)} - ${shortDay(to)}` : null}
+        </span>
+        <InfoTip doc="revenue">
+          {t("BAR (best available rate) is the base price of a room type. A season changes it for a date range, and a busy-house rule raises it when the house fills. This table shows the result per night. Rate plans and vouchers apply on top, per booking.")}
+        </InfoTip>
+        <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+          {data?.can_edit && (
+            <span className="hidden any-pointer-coarse:inline-flex">
+              <Button variant="outline" aria-pressed={several} onClick={() => setSeveral(!several)}
+                className={cn("h-9 max-lg:h-11", several && "border-brand-600 text-brand-700")}>
+                {t("Pick several")}
+              </Button>
+            </span>
+          )}
           {(data?.own_price_plans?.length ?? 0) > 0 && (
-            <select
-              className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-              value={plan}
-              onChange={(e) => setPlan(e.target.value)}
-              aria-label={t("Prices of")}
-            >
+            <select className={SELECT} value={plan} onChange={(e) => setPlan(e.target.value)} aria-label={t("Prices of")}>
               <option value="">{t("Room types")}</option>
               {data?.own_price_plans?.map((p) => (
                 <option key={p.name} value={p.name}>{p.label}</option>
               ))}
             </select>
           )}
-          <select
-            className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-            aria-label={t("Days shown")}
-          >
+          <select className={SELECT} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={t("Days shown")}>
             {[7, 14, 21, 31].map((d) => (
               <option key={d} value={d}>{t("{n} days", { n: d })}</option>
             ))}
           </select>
+          <Button variant="outline" className="h-9 max-lg:h-11" aria-expanded={excel} onClick={() => setExcel(!excel)}>
+            <FileSpreadsheet className="size-4" aria-hidden />
+            {t("Excel")}
+          </Button>
         </div>
       </div>
 
-      {err && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</p>}
+      {err && <LoadFailedBanner error={err} onRetry={load} />}
+      {excel && <RateSheet from={data?.from} canEdit={data?.can_edit} onApplied={load} />}
 
-      {data?.can_edit && (
-        <div className="hidden any-pointer-coarse:flex">
-          <Button variant={several ? "primary" : "outline"} aria-pressed={several} onClick={() => setSeveral(!several)}>
-            {t("Pick several")}
-          </Button>
-        </div>
-      )}
-
-      {data && (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-max select-none text-sm">
-              <thead>
-                <tr className="border-b border-zinc-200 text-xs text-zinc-500">
-                  <th className="sticky start-0 bg-white px-3 py-2 text-start font-medium">{t("Room type")}</th>
-                  <th className="px-2 py-2 text-end font-medium">{t("BAR")}</th>
-                  {data.room_types[0]?.nights.map((x) => {
-                    const d = new Date(`${x.date}T00:00:00`)
-                    const wk = d.getDay() === 5 || d.getDay() === 6
-                    return (
-                      <th key={x.date} className={cn("px-2 py-2 text-center font-medium", wk && "text-zinc-800")}>
-                        <div>{d.toLocaleDateString(uiDateLocale(undefined), { weekday: "short" })}</div>
-                        <div className="tabular-nums">{x.date.slice(5)}</div>
-                      </th>
-                    )
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {data.room_types.map((r, row) => (
-                  <tr key={r.room_type} className="border-b border-zinc-100">
-                    <td className="sticky start-0 bg-white px-3 py-2 font-medium">
-                      {r.name}
-                      {r.follows && (
-                        <span className="block text-xs font-normal text-zinc-500">
-                          {t("Follows {code} {change}", { code: r.follows.room_type, change: r.follows.change })}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-2 py-2 text-end tabular-nums text-zinc-500">
-                      {cur()}{n0(r.base_price)}
-                    </td>
-                    {r.nights.map((x, i) => {
-                      const up = x.rate > r.base_price
-                      const down = x.rate < r.base_price
-                      const on = sel.includes(keyOf(r.room_type, x.date))
-                      const rs = x.restrictions ?? []
-                      const closed = rs.some((z) => z.stop_sell && !z.rate_plan)
-                      return (
-                        <td key={x.date} className="p-0.5 text-center">
-                          <button
-                            type="button"
-                            onPointerDown={(e) => press(e, { row, col: i })}
-                            onPointerEnter={() => over({ row, col: i })}
-                            onClick={(e) => tap(e, { row, col: i })}
-                            // Ctrl-click on a Mac opens the menu; here it picks
-                            onContextMenu={(e) => e.ctrlKey && e.preventDefault()}
-                            aria-pressed={on}
-                            className={cn(
-                              "w-full min-w-16 rounded-md px-2 py-1.5 tabular-nums",
-                              up ? "text-amber-900" : down ? "text-sky-900" : "text-zinc-700",
-                              // a picked night is shown by its green background alone
-                              on ? "bg-brand-100" : up ? "bg-amber-50" : down ? "bg-sky-50" : "hover:bg-zinc-50",
-                              x.calendar_price && "font-semibold underline decoration-dotted decoration-brand-600 underline-offset-4",
-                              closed && "line-through opacity-60",
-                            )}
-                            title={
-                              [x.calendar_price && t("Priced in the calendar"), ...rs.map((z) => restrictionText(z, t))]
-                                .filter(Boolean)
-                                .join("\n") || undefined
-                            }
-                          >
-                            {n0(x.rate)}
-                            {rs.length > 0 && (
-                              <span className="ms-1 text-xs font-semibold text-rose-700" aria-label={t("Restricted")}>R</span>
-                            )}
-                            {(x.season || x.demand) && (
-                              <span className="ms-1 inline-block size-1.5 rounded-full bg-current align-middle opacity-60" aria-hidden />
-                            )}
-                          </button>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
+      {!data && !err && (
+        <Card aria-busy className="space-y-2 p-4">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-zinc-100" />)}
         </Card>
       )}
 
-      <RateSheet from={data?.from} canEdit={data?.can_edit} onApplied={load} />
+      {data && (
+        <Card className="overflow-hidden">
+          {data.room_types.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-zinc-500">{t("No room types yet")}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-max select-none text-sm">
+                <thead>
+                  <tr className="border-b border-zinc-200 text-xs text-zinc-500">
+                    <th scope="col" className="sticky start-0 z-10 bg-white px-4 py-2 text-start font-medium">{t("Room type")}</th>
+                    <th scope="col" className="px-2 py-2 text-end font-medium">{t("BAR")}</th>
+                    {data.room_types[0].nights.map((x) => {
+                      const d = new Date(`${x.date}T00:00:00`)
+                      const wk = d.getDay() === 5 || d.getDay() === 6
+                      return (
+                        <th key={x.date} scope="col" className={cn("whitespace-nowrap px-2.5 py-2 text-end font-medium", wk && "text-zinc-900")}>
+                          <div>{d.toLocaleDateString(uiDateLocale(undefined), { weekday: "short" })}</div>
+                          <div className="tabular-nums">{shortDay(x.date).replace(/,? \d{4}$/, "")}</div>
+                        </th>
+                      )
+                    })}
+                  </tr>
+                </thead>
+                <tbody ref={grid} onKeyDown={arrows} className="divide-y divide-zinc-100">
+                  {data.room_types.map((r, row) => (
+                    <tr key={r.room_type}>
+                      <th scope="row" className="sticky start-0 z-10 bg-white px-4 py-2 text-start align-top font-medium text-zinc-900 max-sm:max-w-32">
+                        <span className="block pt-0.5">{r.name}</span>
+                        {r.follows && (
+                          <span className="block text-xs font-normal text-zinc-500">
+                            {t("Follows {code} {change}", { code: r.follows.room_type, change: r.follows.change })}
+                          </span>
+                        )}
+                      </th>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-end align-top tabular-nums text-zinc-500">
+                        {cur()}{inCell(r.base_price)}
+                      </td>
+                      {r.nights.map((x, col) => (
+                        <Night
+                          key={x.date}
+                          night={x}
+                          at={{ row, col }}
+                          name={r.name}
+                          base={r.base_price}
+                          price={inCell(x.rate)}
+                          on={sel.includes(keyOf(r.room_type, x.date))}
+                          tabStop={stop.row === row && stop.col === col}
+                          onFocus={setStop}
+                          onPress={press}
+                          onOver={over}
+                          onTap={tap}
+                        />
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="space-y-1 border-t border-zinc-200 px-4 py-3 text-xs text-zinc-500">
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {([["bg-rose-50 ring-rose-200", t("Restricted")], ["bg-amber-50 ring-amber-200", t("Above BAR")], ["bg-sky-50 ring-sky-200", t("Below BAR")]] as const).map(([tone, label]) => (
+                <span key={label} className="inline-flex items-center gap-1.5">
+                  <span className={cn("size-3 rounded-sm ring-1", tone)} aria-hidden />{label}
+                </span>
+              ))}
+              <span>
+                <span className={cn("font-semibold tabular-nums", TYPED)}>123</span>
+                {" = "}{t("set in the calendar")}
+              </span>
+              <span>{basis}</span>
+            </div>
+            <p>
+              {t("A dot means a season or busy-house rule moved it. Select a night to see which.")}
+              {data.can_edit && <span className="pointer-coarse:hidden"> {t("Drag or Ctrl/Cmd-click to pick several nights.")}</span>}
+            </p>
+          </div>
+        </Card>
+      )}
 
       {chosen.length > 0 && (
         <Card>
@@ -651,7 +678,7 @@ export default function RateCalendar() {
                 <span className="font-semibold text-zinc-900">{rooms}</span>{" "}
                 <span className="text-zinc-500">{when}</span>
               </h2>
-              <button type="button" aria-label={t("Close")} className="text-zinc-400 hover:text-zinc-700" onClick={() => setSel([])}>
+              <button type="button" aria-label={t("Close")} className="-m-2 grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800" onClick={() => setSel([])}>
                 <X className="size-4" aria-hidden />
               </button>
             </div>
@@ -668,48 +695,88 @@ export default function RateCalendar() {
             {(picked?.restrictions ?? []).map((z) => (
               <p key={`${z.name}-${z.rate_plan}`} className="text-rose-700">
                 {t("Restriction")}: <span className="font-medium">{z.name}</span>
-                {" "}({z.rate_plan || t("all rate plans")}) {restrictionText(z, t)}
+                {" "}({z.rate_plan || t("all rate plans")}) {ruleText(z, t)}
               </p>
             ))}
           </CardContent>
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-4 text-xs text-zinc-500">
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-amber-50 ring-1 ring-amber-200" aria-hidden />{t("Above BAR")}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-sky-50 ring-1 ring-sky-200" aria-hidden />{t("Below BAR")}</span>
-        <span>{t("A dot means a season or busy-house rule moved it. Select a night to see which.")}</span>
-        {data?.can_edit && <span className="pointer-coarse:hidden">{t("Drag or Ctrl/Cmd-click to pick several nights.")}</span>}
-        <span>{t("R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell, cut-off or max advance).")}</span>
-        <span>
-          <span className="font-semibold tabular-nums underline decoration-dotted decoration-brand-600 underline-offset-4">123</span>
-          {" = "}{t("set in the calendar")}
-        </span>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("Where to change it")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
-          {[
-            ["/room-types", "BAR (base price)", "Set each room type's base rate, extra adult and child prices."],
-            ["/seasons", "Seasons", "Raise or lower rates for dates, weekends or festivals."],
-            ["/rate-restrictions", "Stay restrictions", "Minimum and maximum nights, closed to arrival or departure, stop-sell, cut-off and max advance, per rate plan."],
-            ["/settings/revenue", "Busy-house rules", "Raise rates automatically as the house fills (hurdle tiers)."],
-            ["/rate-plans", "Rate plans", "Corporate, package or member deals applied to a whole stay."],
-            ["/vouchers", "Vouchers", "Discount codes with dates, minimum nights and use limits."],
-            ["/long-stay", "Long-stay Discounts", "Take a percentage off stays of N nights or more."],
-            ["/booking-window", "Early-bird and last-minute", "Take a discount off stays booked well ahead, or at the last minute."],
-            ["/guardrails", "Guardrails", "Floors and ceilings no rate can cross."],
-          ].map(([to, label, blurb]) => (
-            <Link key={to} to={to} className="rounded-lg border border-zinc-200 px-3 py-2 hover:border-brand-600">
-              <span className="font-medium text-brand-700">{t(label)} →</span>
+      <section>
+        <h2 className="mb-2 text-sm font-semibold text-zinc-900">{t("Where to change it")}</h2>
+        <div className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          {LAYERS.filter((x) => !rental || !x.hotel).map(({ to: page, label, blurb }) => (
+            <Link key={page} to={page} className="rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:border-brand-300">
+              <span className="font-medium text-zinc-900">{t(label)}</span>
               <span className="block text-xs text-zinc-500">{t(blurb)}</span>
             </Link>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
+  )
+}
+
+/** Under a price typed in this calendar. */
+const TYPED = "underline decoration-dotted decoration-brand-600 underline-offset-4"
+
+/** One night of one room type: its price, a dot when a rule moved it, and
+ *  what its stay restrictions ask. */
+function Night({ night: x, at, name, base, price, on, tabStop, onFocus, onPress, onOver, onTap }: {
+  night: NightRate
+  at: Cell
+  name: string
+  base: number
+  price: string
+  on: boolean
+  tabStop: boolean
+  onFocus: (at: Cell) => void
+  onPress: (e: React.PointerEvent, at: Cell) => void
+  onOver: (at: Cell) => void
+  onTap: (e: React.MouseEvent, at: Cell) => void
+}) {
+  const { t } = useT()
+  const up = x.rate > base
+  const down = x.rate < base
+  const rules = x.restrictions ?? []
+  const parts = [...new Set(rules.flatMap((z) => ruleParts(z, t)))]
+  const closed = rules.some((z) => z.stop_sell && !z.rate_plan)
+  const typed = x.calendar_price ? t("Priced in the calendar") : ""
+  return (
+    <td className="p-0.5 text-end align-top">
+      <button
+        type="button"
+        data-cell={`${at.row}-${at.col}`}
+        tabIndex={tabStop ? 0 : -1}
+        onFocus={() => onFocus(at)}
+        onPointerDown={(e) => onPress(e, at)}
+        onPointerEnter={() => onOver(at)}
+        onClick={(e) => onTap(e, at)}
+        // Ctrl-click on a Mac opens the menu; here it picks
+        onContextMenu={(e) => e.ctrlKey && e.preventDefault()}
+        aria-pressed={on}
+        aria-label={[
+          name, nightLabel(x.date, uiDateLocale(undefined)), `${cur()}${price}`,
+          up ? t("Above BAR") : down ? t("Below BAR") : "", typed,
+          parts.length ? `${t("Restricted")}: ${parts.join(", ")}` : "",
+        ].filter(Boolean).join(", ")}
+        title={[typed, ...rules.map((z) => ruleText(z, t))].filter(Boolean).join("\n") || undefined}
+        className={cn(
+          "block w-full min-w-16 rounded-md px-2 py-2 text-end tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
+          up ? "bg-amber-50 text-amber-900" : down ? "bg-sky-50 text-sky-900" : "text-zinc-700 hover:bg-zinc-50",
+          on && "ring-2 ring-inset ring-brand-600",
+        )}
+      >
+        <span className="flex items-center justify-end gap-1 whitespace-nowrap">
+          {(x.season || x.demand) && <span className="size-1.5 rounded-full bg-current opacity-60" aria-hidden />}
+          <span className={cn(typed && `font-semibold ${TYPED}`, closed && "line-through")}>{price}</span>
+        </span>
+        {parts.map((part) => (
+          <span key={part} className="mt-1 block whitespace-nowrap rounded bg-rose-50 px-1 text-center text-[11px] font-medium leading-4 text-rose-700 ring-1 ring-inset ring-rose-200">
+            {part}
+          </span>
+        ))}
+      </button>
+    </td>
   )
 }

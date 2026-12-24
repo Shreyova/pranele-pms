@@ -52,8 +52,11 @@ before a season, a demand rule, a rate plan or a voucher touches it.
 - **Rate calendar** (Revenue, Rate Calendar) shows every room type's rate
   for the next 7 to 31 days. Amber nights are above BAR and blue nights are
   below it. A dot means a season or a busy-house rule moved the night;
-  select it to see which one and by how much. The page also links to where
-  each layer is changed.
+  select it to see which one and by how much. A night with a stay
+  restriction says what it asks in red, such as **Min 2 nights** or **No
+  arrival**. The arrow keys move between nights. The page also links to
+  where each layer is changed. A short-term rental finds the same page under
+  **Calendar → Prices by date**.
 - **On a booking or a walk-in**, the form has a Rates for these dates panel.
   It lists each night's rate and what moved it, the whole stay under each
   rate plan next to the standard rate (select one to use it), and whether
@@ -148,7 +151,7 @@ by hand, it becomes one of your own seasons, and **Reset** leaves it alone.
 
 ## Export and import the Rate calendar in Excel
 
-Below the Rate calendar table is the **Excel** bar.
+Click **Excel** above the Rate calendar table.
 
 1. Choose how many days the sheet holds: 31, 62 or 92. The sheet starts on
    the first date the calendar shows.
@@ -307,13 +310,12 @@ type and dates. Use it for a minimum stay over a festival, a maximum stay
 on a promotional plan, no arrivals on a Saturday, or to stop selling a
 plan for a few days.
 
-1. Open **Revenue → Stay restrictions → New**.
+1. Open **Revenue → Stay restrictions** and click **Add Restriction**.
 2. Give it a **Name**, a **Start date** and an **End date (inclusive)**.
 3. Pick a **Rate plan (blank = all)** and a **Room type (blank = all)**.
    A blank rate plan also covers the standard rate and the booking page.
-4. Optional: **Days of week (e.g. fri, sat)** to apply it only on those
-   days. To ask for something different on other days, add a second
-   restriction for them.
+4. Optional: tick **Days of week** to apply it only on those days. To ask
+   for something different on other days, add a second restriction for them.
 5. Set one or more:
    - **Minimum nights** and **Maximum nights**, for a stay that arrives on
      these dates. `0` means no limit.
@@ -568,22 +570,6 @@ unassigned bookings may sell. `0` never oversells.
 (Travel Agent, OTA, Tour Operator, Corporate Desk) and **Commission %**.
 The desk picks the agent on the booking form, and Kamra works out the
 commission on that agent's bookings.
-
-## This year against last year
-
-The **Revenue Dashboard** (Finance, Revenue Manager, the night auditor and
-managers) has a **This year against last year** table. Pick **Today**,
-**Month to date**, **Year to date** or **Next 90 days**; each row shows
-occupancy, rooms sold, room revenue, total revenue, ADR and RevPAR for
-this year, for the same dates one year back, and the change in percent.
-
-- **Year to date** starts at the country pack's financial year: 1 April in
-  India, 1 January where the pack sets none.
-- **Next 90 days** compares rooms on the books (confirmed and in house)
-  with what actually sold on the same dates last year. Future revenue is
-  not shown: it is posted night by night.
-- Last year's figures come from posted folio charges, the same numbers as
-  the Manager's flash. **n/a** means nothing was sold last year.
 
 ## Settings
 

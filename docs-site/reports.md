@@ -29,24 +29,29 @@ RevPAR and occupancy are on **Front Desk → Today**; each tile opens the
 list or report behind it. For the department view, open **Revenue →
 Revenue Dashboard** (also under **Reports**). **This property** shows:
 
-- **Occupancy** today, **ADR** and **RevPAR** (month to date),
-  **Revenue** and **Collections** today, and **Outstanding** (owed on
-  open folios);
-- **Statistics (month to date)**: occupancy, revenue, ADR, RevPAR and
-  rooms sold;
-- **This year against last year**: occupancy, rooms sold, room and total
-  revenue, ADR and RevPAR for **Today**, **Month to date**, **Year to
-  date** or **Next 90 days**, with the change in percent;
+- **Occupancy**, **Revenue** and **Collections** today, and
+  **Outstanding** (owed on open folios);
 - **Housekeeping**: clean, dirty, inspected and out-of-order rooms, open
   and overdue tasks;
-- **Finance**: collected today, outstanding and open folios.
+- **Finance**: collected today and open folios;
+- **Front desk**: arrivals today and guests in house;
+- **Statistics (month to date)**: rooms sold, occupancy, revenue, ADR and
+  RevPAR;
+- **Revenue**: rooms sold, room revenue and total revenue for today, the
+  month, the year and the next 90 days. Revenue for the next 90 days shows
+  a dash: it is posted night by night.
 
-![The Revenue Dashboard: headline tiles, month-to-date statistics, and this year against last year](/img/reports/dashboard.png)
+Click **Housekeeping**, **Finance** or **Front desk** to open that page, if
+your role can. **Owner view** opens the phone view described below.
+
+![The Revenue Dashboard: headline tiles and month-to-date statistics](/img/reports/dashboard.png)
 
 **All properties** (shown when you have more than one property, for
 Finance, Revenue Manager and Hotel Admin) rolls the same numbers up across
 the portfolio, with a **By property** table: occupancy, arrivals,
-departures, in-house, revenue, collected and outstanding for each hotel.
+departures, in-house, revenue, collected and outstanding for each hotel,
+with a total. Occupancy today is the rooms with guests in house out of the
+rooms not out of order, for each hotel and for all of them together.
 
 ![The portfolio dashboard: properties, occupancy, arrivals, in-house, revenue and collections across three properties, and the By property table](/img/reports/portfolio.png)
 

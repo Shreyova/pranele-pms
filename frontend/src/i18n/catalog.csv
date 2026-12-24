@@ -4178,6 +4178,8 @@ Milestone,Milestone,مرحلة الدفع,Etapa de pago,Marco,里程碑,screens/
 "Milk, Size, Extras…","Milk, Size, Extras…",حليب، حجم، إضافات…,"Leche, tamaño, extras…","Leite, tamanho, extras…",奶类、规格、加料…,screens/ModifierManager.tsx,,translated
 min,min,دقيقة,min,min,分钟,,,translated
 Min {n} nights,Min {n} nights,الحد الأدنى {n} ليالٍ,Mín. {n} noches,Mín. {n} noites,最少 {n} 晚,screens/RateCalendar.tsx,n,translated
+Min,Min,الأدنى,Mín.,Mín.,最少,,,translated
+Max,Max,الأقصى,Máx.,Máx.,最多,,,translated
 min after,min after,دقيقة بعد,minutos después,minutos depois,分钟后,,,translated
 min before,min before,دقيقة قبل,minutos antes,minutos antes,分钟前,,,translated
 Min nights,Min nights,الحد الأدنى للليالي,Mínimo de noches,Noites mínimas,最少间夜,,,translated

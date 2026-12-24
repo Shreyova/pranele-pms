@@ -7105,6 +7105,8 @@
   "Membership fees": "Mitgliedsbeiträge",
   "Microphone isn't available in this browser": "Das Mikrofon ist in diesem Browser nicht verfügbar",
   "Min {n} nights": "Min. {n} Nächte",
+  "Min": "Min.",
+  "Max": "Max.",
   "Minutes": "Minuten",
   "Minutes from creation until the task counts as overdue.": "Minuten ab Erstellung, bis die Aufgabe als überfällig gilt.",
   "Move {q} to another room. Show me the free rooms first.": "{q} in eine andere Einheit verlegen. Zuerst die freien Einheiten zeigen.",

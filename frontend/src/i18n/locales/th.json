@@ -7094,6 +7094,8 @@
   "Membership fees": "ค่าสมาชิก",
   "Microphone isn't available in this browser": "ไมโครโฟนใช้ไม่ได้ในเบราว์เซอร์นี้",
   "Min {n} nights": "ขั้นต่ำ {n} คืน",
+  "Min": "ต่ำสุด",
+  "Max": "สูงสุด",
   "Minutes": "นาที",
   "Minutes from creation until the task counts as overdue.": "จำนวนนาทีนับจากสร้างจนกว่างานจะถือว่าเกินกำหนด",
   "Move {q} to another room. Show me the free rooms first.": "ย้าย {q} ไปห้องอื่น แสดงห้องว่างให้ดูก่อน",

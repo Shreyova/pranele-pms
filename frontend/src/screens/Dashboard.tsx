@@ -1,21 +1,30 @@
-import { useCallback, useEffect, useState } from "react"
-import { Link } from "react-router-dom"
-import { useRealtime } from "../lib/realtime"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { Link, useOutletContext } from "react-router-dom"
 import {
-  BedDouble, LogIn, Users, Banknote, Wallet, Building2, Brush, Receipt,
-  PieChart, TrendingUp, BarChart3,
+  Banknote, BedDouble, Brush, Building2, ConciergeBell, PieChart, Receipt, Wallet, type LucideIcon,
 } from "lucide-react"
-import { call, getCurrentProperty } from "../lib/api"
-import { serverError } from "../lib/resource"
+import type { ShellContext } from "../AppShell"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
-import { StatCard } from "../components/ui/stat-card"
-import { cur, moneyLocale } from "../lib/money"
-import { useT, t as translate, useUILanguage } from "../lib/i18n"
+import { KpiTile } from "../components/ui/kpi-tile"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
+import { useAuth } from "../lib/auth"
+import { call, getCurrentProperty, myProperties } from "../lib/api"
+import { openGates } from "../lib/apps"
 import { HK_TEXT } from "../lib/hkTone"
+import { useT } from "../lib/i18n"
+import { cur, moneyLocale } from "../lib/money"
+import { useRealtime } from "../lib/realtime"
+import { serverError } from "../lib/resource"
+import { shortDay } from "../lib/shortDay"
+import { cn } from "../lib/utils"
 
-
-const inr = (n: unknown) =>
-  Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
+/** What a figure shows when the server sent none. */
+const NONE = "\u2014"
+const inr = (n: unknown) => Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
+const count = (n: number | null | undefined) => (n == null ? NONE : inr(n))
+const money = (n: number | null | undefined) => (n == null ? NONE : `${cur()}${inr(n)}`)
+const pct = (n: number | null | undefined) => (n == null ? NONE : `${n}%`)
 
 interface PropDash {
   property_name: string
@@ -47,22 +56,15 @@ interface PropDash {
     outstanding: number
     open_folios: number
   }
-  comparison?: {
-    financial_year_start: string
-    periods: Period[]
-  }
+  /** today, month and year to date, next 90 days. The server also sends last
+   *  year's figures; this page doesn't show them. */
+  comparison?: { periods: Period[] }
 }
 
-type Metric = "occupancy_pct" | "rooms_sold" | "room_revenue" | "total_revenue" | "adr" | "revpar"
+type Metric = "rooms_sold" | "room_revenue" | "total_revenue"
 interface Period {
   id: "today" | "mtd" | "ytd" | "on_the_books"
-  from_date: string
-  to_date: string
-  ly_from_date: string
-  ly_to_date: string
   this_year: Partial<Record<Metric, number>>
-  last_year: Partial<Record<Metric, number>>
-  change_pct: Partial<Record<Metric, number | null>>
 }
 
 interface Portfolio {
@@ -92,22 +94,37 @@ interface Portfolio {
   }[]
 }
 
-function Tile({ icon: Icon, label, value, sub, tone }: {
-  icon: React.ComponentType<{ className?: string }>
+/** One choice out of a few, side by side. */
+function Segments<T extends string>({ label, options, value, onChange }: {
   label: string
-  value: string
-  sub?: string
-  tone?: string
+  options: [T, string][]
+  value: T
+  onChange: (next: T) => void
 }) {
-  useUILanguage()
   return (
-    <StatCard
-      icon={<Icon className="size-4" />}
-      label={translate(label)}
-      value={value}
-      sub={translate(sub)}
-      accent={tone === "text-brand-600"}
-    />
+    <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-lg bg-zinc-100 p-0.5 text-sm">
+      {options.map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          onClick={() => onChange(id)}
+          className={cn(
+            "rounded-md px-3 py-1.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600 max-lg:py-2.5",
+            value === id ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900",
+          )}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A figure, or its place while it loads. */
+function Figure({ ready, children, className }: { ready: boolean; children: ReactNode; className?: string }) {
+  return ready ? <>{children}</> : (
+    <span aria-hidden className={cn("inline-block h-[0.9em] w-16 animate-pulse rounded bg-zinc-100 align-middle", className)} />
   )
 }
 
@@ -115,14 +132,17 @@ export default function Dashboard() {
   const { t } = useT()
   const [scope, setScope] = useState<"property" | "portfolio">("property")
   const [multi, setMulti] = useState(false)
+  const { roles } = useAuth()
+  // kamra.dashboards.portfolio_dashboard's roles: a night auditor gets one hotel at a time
+  const chainWide = ["Finance", "Revenue Manager", "Hotel Admin", "System Manager", "Administrator"]
+    .some((r) => roles.includes(r))
   const [prop, setProp] = useState<PropDash | null>(null)
   const [port, setPort] = useState<Portfolio | null>(null)
+  const [denied, setDenied] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<{ name: string }[]>("kamra.api.my_properties")
-      .then((p) => setMulti((p?.length ?? 0) > 1))
-      .catch(() => setMulti(false))
+    myProperties().then((p) => setMulti(p.length > 1)).catch(() => setMulti(false))
   }, [])
 
   const load = useCallback(() => {
@@ -131,169 +151,275 @@ export default function Dashboard() {
       call<PropDash & { figures_hidden?: boolean }>("kamra.dashboards.property_dashboard", {
         property: getCurrentProperty(),
         with_comparison: 1,
-      }).then((d) => d.figures_hidden
-        ? setError(t("The revenue dashboard is for Finance, Revenue and managers."))
-        : setProp(d)).catch((e) => setError(serverError(e)))
+      }).then((d) => (d.figures_hidden ? setDenied(true) : setProp(d)))
+        // housekeeping and the like may not open the dashboard at all
+        .catch((e) => ((e as { status?: number }).status === 403 ? setDenied(true) : setError(serverError(e))))
     } else {
       call<Portfolio>("kamra.dashboards.portfolio_dashboard", {})
         .then(setPort).catch((e) => setError(serverError(e)))
     }
-  }, [scope, t])
+  }, [scope])
   useEffect(load, [load])
   useRealtime(load)
 
+  const shown = scope === "property" ? prop : port
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900">{t("Revenue Dashboard")}</h1>
-          <p className="text-xs text-zinc-500">
-            {scope === "property"
-              ? t("Today at this property, by department.")
-              : t("The whole portfolio at a glance.")}
+      <PageTitle>{t("Revenue Dashboard")}</PageTitle>
+      {denied ? (
+        <Card>
+          <p className="px-5 py-8 text-center text-sm text-zinc-600">
+            {t("The revenue dashboard is for Finance, Revenue and managers.")}
           </p>
-        </div>
-        <Link to="/owner" className="text-sm font-medium text-brand-700 sm:hidden">
-          {t("Owner view")}
-        </Link>
-        {multi && (
-          <div className="flex rounded-lg border border-zinc-200 bg-white p-0.5 text-sm">
-            {(["property", "portfolio"] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => setScope(s)}
-                className={
-                  "rounded-md px-3 py-1.5 font-medium " +
-                  (scope === s ? "bg-brand-600 text-white" : "text-zinc-600")
-                }
-              >
-                {s === "property" ? t("This property") : t("All properties")}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-          {translate(error)}
-        </div>
-      )}
-
-      {scope === "property" && prop && (
+        </Card>
+      ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Tile icon={PieChart} label={t("Occupancy")} value={`${prop.occupancy_pct}%`}
-              sub={t("{n} rooms", { n: prop.total_rooms })} tone="text-brand-600" />
-            <Tile icon={TrendingUp} label={t("ADR")} value={`${cur()}${inr(prop.statistics.adr)}`}
-              sub={t("month to date")} />
-            <Tile icon={BarChart3} label={t("RevPAR")} value={`${cur()}${inr(prop.statistics.revpar)}`}
-              sub={t("month to date")} />
-            <Tile icon={Banknote} label={t("Revenue")} value={`${cur()}${inr(prop.revenue_today)}`}
-              sub={t("today")} />
-            <Tile icon={Wallet} label={t("Collections")} value={`${cur()}${inr(prop.collections_today)}`}
-              sub={t("today")} />
-            <Tile icon={Receipt} label={t("Outstanding")} value={`${cur()}${inr(prop.finance.outstanding)}`}
-              sub={t("receivable")} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {multi && chainWide ? (
+              <Segments
+                label={t("Property")}
+                options={[["property", t("This property")], ["portfolio", t("All properties")]]}
+                value={scope}
+                onChange={setScope}
+              />
+            ) : <span />}
+            <Link to="/owner" className="inline-flex items-center text-sm font-medium text-brand-700 hover:underline max-lg:min-h-11">
+              {t("Owner view")}
+            </Link>
           </div>
-
-          <Card>
-            <CardHeader><CardTitle>{t("Statistics (month to date)")}</CardTitle></CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-                {[
-                  [t("Occupancy"), `${prop.statistics.mtd_occupancy_pct}%`],
-                  [t("Revenue"), `${cur()}${inr(prop.statistics.mtd_revenue)}`],
-                  [t("ADR"), `${cur()}${inr(prop.statistics.adr)}`],
-                  [t("RevPAR"), `${cur()}${inr(prop.statistics.revpar)}`],
-                  [t("Rooms sold"), inr(prop.statistics.rooms_sold_mtd)],
-                ].map(([k, v]) => (
-                  <div key={String(k)}>
-                    <div className="text-xs font-medium uppercase tracking-wider text-zinc-400">{translate(k)}</div>
-                    <div className="mt-0.5 text-lg font-semibold text-zinc-800">{v}</div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {prop.comparison && <Comparison data={prop.comparison} />}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-1.5"><Brush className="size-4 text-brand-600" />{t("Housekeeping")}</CardTitle></CardHeader>
-              <CardContent className="space-y-1.5 text-sm">
-                <Row label={t("Clean")} value={prop.housekeeping.room_status.Clean ?? 0} />
-                <Row label={t("Dirty")} value={prop.housekeeping.room_status.Dirty ?? 0} tone={prop.housekeeping.room_status.Dirty ? HK_TEXT.Dirty : undefined} />
-                <Row label={t("Inspected")} value={prop.housekeeping.room_status.Inspected ?? 0} />
-                <Row label={t("Out of order")} value={prop.housekeeping.room_status["Out of Order"] ?? 0} />
-                <Row label={t("Open tasks")} value={prop.housekeeping.open_tasks} />
-                <Row label={t("Overdue")} value={prop.housekeeping.overdue_tasks} tone={prop.housekeeping.overdue_tasks ? "text-rose-600" : undefined} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-1.5"><Receipt className="size-4 text-brand-600" />{t("Finance")}</CardTitle></CardHeader>
-              <CardContent className="space-y-1.5 text-sm">
-                <Row label={t("Collected today")} value={`${cur()}${inr(prop.finance.collections_today)}`} />
-                <Row label={t("Outstanding")} value={`${cur()}${inr(prop.finance.outstanding)}`} tone={prop.finance.outstanding ? "text-amber-600" : undefined} />
-                <Row label={t("Open folios")} value={prop.finance.open_folios} />
-              </CardContent>
-            </Card>
-          </div>
-        </>
-      )}
-
-      {scope === "portfolio" && port && (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Tile icon={Building2} label={t("Properties")} value={String(port.totals.properties)}
-              sub={t("{n} rooms", { n: port.totals.total_rooms })} />
-            <Tile icon={BedDouble} label={t("Occupancy")} value={`${port.totals.occupancy_pct}%`} tone="text-brand-600" />
-            <Tile icon={LogIn} label={t("Arrivals")} value={String(port.totals.arrivals)} />
-            <Tile icon={Users} label={t("In house")} value={String(port.totals.in_house)} />
-            <Tile icon={Banknote} label={t("Revenue")} value={`${cur()}${inr(port.totals.revenue_today)}`} sub={t("today")} />
-            <Tile icon={Wallet} label={t("Collections")} value={`${cur()}${inr(port.totals.collections_today)}`} sub={t("today")} />
-          </div>
-
-          <Card>
-            <CardHeader><CardTitle>{t("By property")}</CardTitle></CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                      <th className="py-2 pr-3">{t("Property")}</th>
-                      <th className="py-2 pr-3 text-right">{t("Occ %")}</th>
-                      <th className="py-2 pr-3 text-right">{t("Arr")}</th>
-                      <th className="py-2 pr-3 text-right">{t("Dep")}</th>
-                      <th className="py-2 pr-3 text-right">{t("In-house")}</th>
-                      <th className="py-2 pr-3 text-right">{t("Revenue")}</th>
-                      <th className="py-2 pr-3 text-right">{t("Collected")}</th>
-                      <th className="py-2 text-right">{t("Outstanding")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-100">
-                    {port.properties.map((p) => (
-                      <tr key={p.property}>
-                        <td className="py-2 pr-3 font-medium">{p.property_name}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{p.occupancy_pct}%</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{p.arrivals}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{p.departures}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{p.in_house}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{cur()}{inr(p.revenue_today)}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{cur()}{inr(p.collections_today)}</td>
-                        <td className="py-2 text-right tabular-nums">{cur()}{inr(p.outstanding)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-          <GroupPerformance />
+          {error && <LoadFailedBanner error={error} onRetry={load} />}
+          {error && !shown ? null : (
+            <div aria-busy={!shown} className="space-y-5">
+              {scope === "property" ? <PropertyView data={prop} /> : <PortfolioView data={port} />}
+            </div>
+          )}
         </>
       )}
     </div>
+  )
+}
+
+/* ── this property ────────────────────────────────────────────────────── */
+
+function PropertyView({ data }: { data: PropDash | null }) {
+  const { t } = useT()
+  const { roles } = useAuth()
+  const shell = useOutletContext<ShellContext | undefined>()
+  const gates = openGates(roles, shell?.modules)
+  const ready = data != null
+  const rooms = data?.housekeeping.room_status
+  const stats = data?.statistics
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiTile icon={<PieChart className="size-4" />} label={t("Occupancy")}
+          value={<Figure ready={ready}>{pct(data?.occupancy_pct)}</Figure>}
+          note={<Figure ready={ready}>{t("{n} rooms", { n: count(data?.total_rooms) })}</Figure>} />
+        <KpiTile icon={<Banknote className="size-4" />} label={t("Revenue")}
+          value={<Figure ready={ready}>{money(data?.revenue_today)}</Figure>} note={t("today")} />
+        <KpiTile icon={<Wallet className="size-4" />} label={t("Collections")}
+          value={<Figure ready={ready}>{money(data?.collections_today)}</Figure>} note={t("today")} />
+        <KpiTile icon={<Receipt className="size-4" />} label={t("Outstanding")}
+          value={<Figure ready={ready}>{money(data?.finance.outstanding)}</Figure>} note={t("receivable")} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Department icon={Brush} tone="bg-sky-50 text-sky-700" title={t("Housekeeping")} ready={ready}
+          to={gates.has("housekeeping") ? "/housekeeping" : undefined}
+          rows={[
+            [t("Clean"), count(rooms?.Clean)],
+            [t("Dirty"), count(rooms?.Dirty), rooms?.Dirty ? HK_TEXT.Dirty : undefined],
+            [t("Inspected"), count(rooms?.Inspected)],
+            [t("Out of order"), count(rooms?.["Out of Order"])],
+            [t("Open tasks"), count(data?.housekeeping.open_tasks)],
+            [t("Overdue"), count(data?.housekeeping.overdue_tasks), data?.housekeeping.overdue_tasks ? "text-rose-700" : undefined],
+          ]} />
+        <Department icon={Receipt} tone="bg-emerald-50 text-emerald-700" title={t("Finance")} ready={ready}
+          to={gates.has("finance") ? "/billing" : undefined}
+          rows={[
+            [t("Collected today"), money(data?.finance.collections_today)],
+            [t("Open folios"), count(data?.finance.open_folios)],
+          ]} />
+        <Department icon={ConciergeBell} tone="bg-amber-50 text-amber-800" title={t("Front desk")} ready={ready}
+          to={gates.has("front-desk") ? "/in-house" : undefined}
+          rows={[
+            [t("Arrivals"), count(data?.arrivals)],
+            [t("In house"), count(data?.in_house)],
+          ]} />
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle>{t("Statistics (month to date)")}</CardTitle></CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+            {[
+              [t("Rooms sold"), count(stats?.rooms_sold_mtd)],
+              [t("Occupancy"), pct(stats?.mtd_occupancy_pct)],
+              [t("Revenue"), money(stats?.mtd_revenue)],
+              [t("ADR"), money(stats?.adr)],
+              [t("RevPAR"), money(stats?.revpar)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-zinc-500">{label}</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-zinc-900"><Figure ready={ready}>{value}</Figure></dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+
+      <PeriodTable periods={data?.comparison?.periods} ready={ready} />
+    </>
+  )
+}
+
+/** One department's counts today; the title opens its page. */
+function Department({ icon: Icon, tone, title, to, rows, ready }: {
+  icon: LucideIcon
+  tone: string
+  title: string
+  to?: string
+  rows: [label: string, value: string, tone?: string][]
+  ready: boolean
+}) {
+  return (
+    <Card>
+      <div className="flex items-center gap-2.5 px-4 pt-3">
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", tone)}>
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <h2 className="truncate text-sm font-semibold text-zinc-900">
+          {to ? <Link to={to} className="hover:text-brand-700 hover:underline">{title}</Link> : title}
+        </h2>
+      </div>
+      <dl className="space-y-1.5 px-4 py-3 text-sm">
+        {rows.map(([label, value, valueTone]) => (
+          <div key={label} className="flex items-center justify-between gap-3">
+            <dt className="text-zinc-600">{label}</dt>
+            <dd className={cn("font-semibold tabular-nums", valueTone ?? "text-zinc-900")}>
+              <Figure ready={ready} className="w-10">{value}</Figure>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  )
+}
+
+const HEAD_ROW = "border-b border-zinc-200 text-xs font-medium text-zinc-500"
+const HEAD = "whitespace-nowrap py-2 ps-2 text-end font-medium sm:ps-4"
+const CELL = "whitespace-nowrap py-2 ps-2 text-end tabular-nums sm:ps-4"
+
+function usePeriodNames(): Record<Period["id"], string> {
+  const { t } = useT()
+  return {
+    today: t("Today"),
+    mtd: t("Month to date"),
+    ytd: t("Year to date"),
+    on_the_books: t("Next 90 days"),
+  }
+}
+const PERIODS: Period["id"][] = ["today", "mtd", "ytd", "on_the_books"]
+
+/** Rooms and revenue, one column per period. Revenue ahead is not known yet:
+ *  it posts night by night, so the server sends none for the next 90 days. */
+function PeriodTable({ periods, ready }: { periods?: Period[]; ready: boolean }) {
+  const { t } = useT()
+  const names = usePeriodNames()
+  const rows: [Metric, string, typeof money][] = [
+    ["rooms_sold", t("Rooms sold"), count],
+    ["room_revenue", t("Room revenue"), money],
+    ["total_revenue", t("Total revenue"), money],
+  ]
+  return (
+    <Card>
+      <CardHeader><CardTitle>{t("Revenue")}</CardTitle></CardHeader>
+      <CardContent className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className={HEAD_ROW}>
+              <td />
+              {PERIODS.map((id) => <th key={id} scope="col" className={HEAD}>{names[id]}</th>)}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-100">
+            {rows.map(([metric, label, show]) => (
+              <tr key={metric}>
+                <th scope="row" className="py-2 text-start font-normal text-zinc-600 sm:whitespace-nowrap">{label}</th>
+                {PERIODS.map((id) => (
+                  <td key={id} className={cn(CELL, "font-medium text-zinc-900")}>
+                    <Figure ready={ready}>{show(periods?.find((p) => p.id === id)?.this_year[metric])}</Figure>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
+  )
+}
+
+const changeTone = (ch: number | null | undefined) =>
+  !ch ? "text-zinc-500" : ch > 0 ? "text-emerald-700" : "text-rose-700"
+/** Sign, arrow and figure stay in that order in Arabic too. */
+const changeText = (ch: number | null | undefined) =>
+  ch == null ? NONE : <bdi dir="ltr">{`${ch > 0 ? "▲ +" : ch < 0 ? "▼ " : ""}${ch}%`}</bdi>
+
+/* ── all properties ───────────────────────────────────────────────────── */
+
+function PortfolioView({ data }: { data: Portfolio | null }) {
+  const { t } = useT()
+  const ready = data != null
+  const totals = data?.totals
+  const cells = (r: Partial<Omit<Portfolio["totals"], "properties">>) => [
+    pct(r.occupancy_pct), count(r.arrivals), count(r.departures), count(r.in_house),
+    money(r.revenue_today), money(r.collections_today), money(r.outstanding),
+  ].map((v, i) => <td key={i} className={CELL}><Figure ready={ready} className="w-10">{v}</Figure></td>)
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <KpiTile icon={<Building2 className="size-4" />} label={t("Properties")} className="max-lg:col-span-2"
+          value={<Figure ready={ready}>{count(totals?.properties)}</Figure>}
+          note={<Figure ready={ready}>{t("{n} rooms", { n: count(totals?.total_rooms) })}</Figure>} />
+        <KpiTile icon={<BedDouble className="size-4" />} label={t("Occupancy")}
+          value={<Figure ready={ready}>{pct(totals?.occupancy_pct)}</Figure>} note={t("today")} />
+        <KpiTile icon={<Banknote className="size-4" />} label={t("Revenue")}
+          value={<Figure ready={ready}>{money(totals?.revenue_today)}</Figure>} note={t("today")} />
+        <KpiTile icon={<Wallet className="size-4" />} label={t("Collections")}
+          value={<Figure ready={ready}>{money(totals?.collections_today)}</Figure>} note={t("today")} />
+        <KpiTile icon={<Receipt className="size-4" />} label={t("Outstanding")}
+          value={<Figure ready={ready}>{money(totals?.outstanding)}</Figure>} note={t("receivable")} />
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle>{t("By property")}</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className={HEAD_ROW}>
+                <th scope="col" className="py-2 text-start font-medium">{t("Property")}</th>
+                {[t("Occ %"), t("Arrivals"), t("Departures"), t("In house"), t("Revenue"), t("Collected"), t("Outstanding")]
+                  .map((h) => <th key={h} scope="col" className={HEAD}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 text-zinc-700">
+              {(data?.properties ?? []).map((p) => (
+                <tr key={p.property}>
+                  <th scope="row" className="py-2 text-start font-medium text-zinc-900 max-sm:min-w-32">{p.property_name}</th>
+                  {cells(p)}
+                </tr>
+              ))}
+              <tr className="font-semibold text-zinc-900">
+                <th scope="row" className="py-2 text-start">{t("Total")}</th>
+                {cells(totals ?? {})}
+              </tr>
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+      {data ? <GroupPerformance today={data.date} /> : null}
+    </>
   )
 }
 
@@ -315,9 +441,8 @@ interface Group {
 
 /** Occupancy, ADR, RevPAR and room revenue per property and for the group,
  * against the same dates last year. kamra.dashboards.portfolio_performance */
-function GroupPerformance() {
+function GroupPerformance({ today }: { today: string }) {
   const { t } = useT()
-  const today = new Date().toISOString().slice(0, 10)
   const [from, setFrom] = useState(today.slice(0, 8) + "01")
   const [to, setTo] = useState(today)
   const [data, setData] = useState<Group | null>(null)
@@ -333,18 +458,16 @@ function GroupPerformance() {
   ]
   const cell = (r: GroupRow, m: GroupMetric, sym: string) => {
     const show = (v: number | null) =>
-      v == null ? t("Mixed currencies") : m === "occupancy_pct" ? `${v}%` : `${sym}${inr(v)}`
+      v == null ? t("Mixed currencies") : m === "occupancy_pct" ? pct(v) : `${sym}${inr(v)}`
     const ch = r.change_pct[m]
     return (
-      <td key={m} className="py-2 pe-3 text-end tabular-nums">
+      <td key={m} className={CELL}>
         {show(r.this_year[m])}
-        <span className="block text-xs font-normal text-zinc-400">
+        <span className="block text-xs font-normal text-zinc-500">
           {t("LY {v}", { v: show(r.last_year[m]) })}
-          {ch != null && (
-            <span className={ch > 0 ? "text-emerald-700" : ch < 0 ? "text-rose-700" : ""}>
-              {` ${ch > 0 ? "+" : ""}${ch}%`}
-            </span>
-          )}
+          {ch ? (
+            <span className={changeTone(ch)}>{" "}{changeText(ch)}</span>
+          ) : null}
         </span>
       </td>
     )
@@ -366,150 +489,29 @@ function GroupPerformance() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 text-xs font-medium uppercase tracking-wider text-zinc-500">
-                  <th className="py-2 pe-3 text-start">{t("Property")}</th>
-                  {cols.map(([m, label]) => <th key={m} className="py-2 pe-3 text-end">{label}</th>)}
+                <tr className={HEAD_ROW}>
+                  <th scope="col" className="py-2 text-start font-medium">{t("Property")}</th>
+                  {cols.map(([m, label]) => <th key={m} scope="col" className={HEAD}>{label}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {data.properties.map((p) => (
                   <tr key={p.property}>
-                    <td className="py-2 pe-3 font-medium">{p.property_name}</td>
+                    <th scope="row" className="py-2 text-start font-medium text-zinc-900 max-sm:min-w-32">{p.property_name}</th>
                     {cols.map(([m]) => cell(p, m, p.currency_symbol))}
                   </tr>
                 ))}
-                <tr className="border-t border-zinc-200 bg-zinc-50 font-semibold">
-                  <td className="py-2 pe-3">{t("Total")}</td>
+                <tr className="font-semibold text-zinc-900">
+                  <th scope="row" className="py-2 text-start">{t("Total")}</th>
                   {cols.map(([m]) => cell(data.total, m, data.properties[0]?.currency_symbol ?? cur()))}
                 </tr>
               </tbody>
             </table>
-            <p className="mt-2 text-[11px] text-zinc-400">
-              {t("LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.", { from: data.ly_from_date, to: data.ly_to_date })}
+            <p className="mt-2 text-xs text-zinc-500">
+              {t("LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.", { from: shortDay(data.ly_from_date), to: shortDay(data.ly_to_date) })}
             </p>
           </div>
         )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function Row({ label, value, tone }: { label: string; value: unknown; tone?: string }) {
-  useUILanguage()
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-zinc-500">{translate(label)}</span>
-      <span className={`font-semibold tabular-nums ${tone ?? "text-zinc-800"}`}>{String(value)}</span>
-    </div>
-  )
-}
-
-const METRICS: [Metric, "pct" | "count" | "money"][] = [
-  ["occupancy_pct", "pct"],
-  ["rooms_sold", "count"],
-  ["room_revenue", "money"],
-  ["total_revenue", "money"],
-  ["adr", "money"],
-  ["revpar", "money"],
-]
-
-/** This year against the same dates last year: today, month to date, year
- * to date (from the country's financial year) and the next 90 days on the
- * books against what last year sold. kamra.dashboards.comparison */
-function Comparison({ data }: { data: NonNullable<PropDash["comparison"]> }) {
-  const { t } = useT()
-  const [pid, setPid] = useState<Period["id"]>("mtd")
-  const p = data.periods.find((x) => x.id === pid) ?? data.periods[0]
-  if (!p) return null
-  const periodLabel: Record<Period["id"], string> = {
-    today: t("Today"),
-    mtd: t("Month to date"),
-    ytd: t("Year to date"),
-    on_the_books: t("Next 90 days"),
-  }
-  const metricLabel: Record<Metric, string> = {
-    occupancy_pct: t("Occupancy"),
-    rooms_sold: t("Rooms sold"),
-    room_revenue: t("Room revenue"),
-    total_revenue: t("Total revenue"),
-    adr: t("ADR"),
-    revpar: t("RevPAR"),
-  }
-  const show = (v: number | undefined, kind: string) =>
-    v == null ? "" : kind === "pct" ? `${v}%` : kind === "money" ? `${cur()}${inr(v)}` : inr(v)
-  const range = (a: string, b: string) => (a === b ? a : t("{from} to {to}", { from: a, to: b }))
-  return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>{t("This year against last year")}</CardTitle>
-        <div className="flex flex-wrap rounded-lg border border-zinc-200 bg-white p-0.5 text-xs">
-          {data.periods.map((x) => (
-            <button
-              key={x.id}
-              onClick={() => setPid(x.id)}
-              aria-pressed={x.id === p.id}
-              className={
-                "rounded-md px-2.5 py-1 font-medium " +
-                (x.id === p.id ? "bg-brand-600 text-white" : "text-zinc-600")
-              }
-            >
-              {periodLabel[x.id]}
-            </button>
-          ))}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-500">
-                <th className="py-2 pe-3 text-start" />
-                <th className="py-2 pe-3 text-end" title={range(p.from_date, p.to_date)}>
-                  {p.id === "on_the_books" ? t("On the books") : t("This year")}
-                </th>
-                <th className="py-2 pe-3 text-end" title={range(p.ly_from_date, p.ly_to_date)}>
-                  {t("Last year")}
-                </th>
-                <th className="py-2 text-end">{t("Change %")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {METRICS.filter(([m]) => p.this_year[m] != null).map(([m, kind]) => {
-                const ch = p.change_pct[m]
-                return (
-                  <tr key={m}>
-                    <td className="py-1.5 pe-3 text-zinc-600">{metricLabel[m]}</td>
-                    <td className="py-1.5 pe-3 text-end font-semibold tabular-nums text-zinc-900">
-                      {show(p.this_year[m], kind)}
-                    </td>
-                    <td className="py-1.5 pe-3 text-end tabular-nums text-zinc-500">
-                      {show(p.last_year[m], kind)}
-                    </td>
-                    <td
-                      className={
-                        "py-1.5 text-end tabular-nums " +
-                        (ch == null || ch === 0
-                          ? "text-zinc-400"
-                          : ch > 0
-                            ? "text-emerald-700"
-                            : "text-rose-700")
-                      }
-                    >
-                      {ch == null ? t("n/a") : `${ch > 0 ? "▲ +" : ch < 0 ? "▼ " : ""}${ch}%`}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-2 text-xs text-zinc-400">
-          {t("{this} against {last}. Year to date starts {fy}.", {
-            this: range(p.from_date, p.to_date),
-            last: range(p.ly_from_date, p.ly_to_date),
-            fy: data.financial_year_start,
-          })}
-        </p>
       </CardContent>
     </Card>
   )

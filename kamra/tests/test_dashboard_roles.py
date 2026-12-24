@@ -59,6 +59,19 @@ class DashboardRolesTestCase(AuditTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			reports.manager_flash(PROP_A, TODAY)
 
+	def test_portfolio_occupancy_counts_guests_in_house(self):
+		make_reservation(PROP_A, self.rt, "2031-03-11", "2031-03-14",
+		                 status="Checked In", room=self.room)
+		out = dashboards.portfolio_dashboard(TODAY)
+		row = next(r for r in out["properties"] if r["property"] == PROP_A)
+		# one of the two rooms is out of order; no night is posted yet
+		self.assertEqual((row["rooms_occupied"], row["available_rooms"]), (1, 1))
+		self.assertEqual((row["rooms_sold"], row["occupancy_pct"]), (0, 100))
+		occupied, available = (sum(r[k] for r in out["properties"])
+		                       for k in ("rooms_occupied", "available_rooms"))
+		self.assertEqual(out["totals"]["occupancy_pct"], round(100 * occupied / available, 1))
+		self.assertGreater(out["totals"]["occupancy_pct"], 0)
+
 	def test_front_desk_gets_occupancy_and_forecast(self):
 		make_reservation(PROP_A, self.rt, "2031-03-11", "2031-03-14",
 		                 status="Checked In", room=self.room)

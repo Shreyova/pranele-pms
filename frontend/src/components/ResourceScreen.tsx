@@ -47,6 +47,7 @@ import { useAuth } from "../lib/auth"
 import { choiceFilter, nextSort, orderOf, sortOf } from "../lib/bookingList"
 import { stepRow } from "../lib/deskList"
 import { MultiFilter } from "./ui/multi-filter"
+import { InfoTip } from "./InfoTip"
 import { PageTitle } from "./ui/page-title"
 import { downloadCsv } from "../lib/csv"
 import { pushDone } from "../lib/notifications"
@@ -409,7 +410,7 @@ function WeekdaysInput(props: {
         })}
       </div>
       {selected.length === 0 && (
-        <p className="text-[11px] text-zinc-400">{props.t("Every day")}</p>
+        <p className="text-[11px] text-zinc-500">{props.t("Every day")}</p>
       )}
     </div>
   )
@@ -680,6 +681,9 @@ const BADGE_TONES: Record<string, "green" | "sky" | "amber" | "rose" | "zinc"> =
   "In Progress": "sky", Done: "green",
 }
 
+/** A long form may be scrolled down: bring what went wrong into view. */
+const showProblem = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" })
+
 const rowKeyOf = (r: Row) => String(r.name)
 
 const cellValue = (v: unknown, t: (s: string) => string = translate) =>
@@ -743,11 +747,6 @@ export function ResourceScreen({
   const [saveMenu, setSaveMenu] = useState(false)
   const [formResets, setFormResets] = useState(0)
   const saveMenuRef = useRef<HTMLSpanElement>(null)
-  // a popup form is tall: after a refused save, bring the message into view
-  const formErrorRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (error && config.formDialog) formErrorRef.current?.scrollIntoView({ block: "nearest" })
-  }, [error, config.formDialog])
   useEffect(() => {
     if (!saveMenu) return
     const away = (e: MouseEvent) => {
@@ -1207,13 +1206,11 @@ export function ResourceScreen({
       <CardHeader className={cn("flex-wrap gap-x-4 gap-y-2", look && "!px-0 !pt-0")}>
         {/* the title and description take the room the buttons leave and wrap inside it, so a long description
             never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below */}
-        <div className="min-w-0 flex-1 basis-56">
+        <div className={cn("min-w-0 flex-1", !look && "basis-56")}>
           {look ? null : <CardTitle>{t(config.title)}</CardTitle>}
-          {config.description && (
-            <p className={look ? "text-sm text-zinc-500" : "mt-0.5 text-xs text-zinc-400"}>
-              {t(config.description)}
-            </p>
-          )}
+          {config.description && (look ? <InfoTip label={config.title}>{t(config.description)}</InfoTip> : (
+            <p className="mt-0.5 text-xs text-zinc-400">{t(config.description)}</p>
+          ))}
         </div>
         <div className="flex max-w-full flex-none flex-wrap items-center gap-2">
           {headerAction}
@@ -1434,9 +1431,16 @@ export function ResourceScreen({
                   key={row.name}
                   data-row={row.name}
                   aria-selected={onOpen ? row.name === openRow : undefined}
-                  className={cn("cursor-pointer", row.name === openRow ? "bg-brand-50" : "hover:bg-zinc-50",
+                  className={cn("cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600", row.name === openRow ? "bg-brand-50" : "hover:bg-zinc-50",
                     row.name === savedRow && "bg-brand-50/60")}
                   onClick={() => openRecord(row)}
+                  // no panel beside the list: each row is a stop, and Enter opens it
+                  {...(look && !onOpen && {
+                    tabIndex: 0,
+                    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+                      if (e.key === "Enter" && e.target === e.currentTarget) openRecord(row)
+                    },
+                  })}
                 >
                   {selectable && (
                     <td className={cn("py-2.5 pr-2", look && "border-s-2 ps-2",
@@ -1548,6 +1552,11 @@ export function ResourceScreen({
 
       {editing && (() => {
         const useDetail = editing !== "new" && !!config.detailPanel
+        const problem = error && (
+          <div ref={look || config.formDialog ? showProblem : undefined} role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            {translate(error)}
+          </div>
+        )
         return (
         <Sheet
           wide={!config.formDialog}
@@ -1558,9 +1567,9 @@ export function ResourceScreen({
               ? (lang !== "en") ? t("New record in {section}", { section: t(config.title) }) : t("New {thing}", {
                   thing: t(config.title.replace(/s$/, "")),
                 })
-              : String(editing.name)
+              : String((look && loaded?.[look.nameField]) || editing.name)
           }
-          description={(useDetail ? undefined : config.description ? t(config.description) : undefined)}
+          description={(useDetail || look ? undefined : config.description ? t(config.description) : undefined)}
           onClose={() => setEditing(null)}
           footer={
             useDetail ? undefined : (
@@ -1639,6 +1648,7 @@ export function ResourceScreen({
             </Suspense>
           ) : (
             <div className="space-y-4">
+              {look && problem}
               {(config.formGroups ?? [null]).map((group) => {
               const specs = config.form.filter((spec) =>
                 (!group || (spec.group ?? config.formGroups![0].id) === group.id) &&
@@ -1658,7 +1668,7 @@ export function ResourceScreen({
                         onChange={(rows) => setDraft((d) => ({ ...d, [spec.field]: rows }))}
                       />
                       {spec.hint && (
-                        <span className="mt-1 block text-xs leading-relaxed text-zinc-400">{t(spec.hint)}</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-zinc-500">{t(spec.hint)}</span>
                       )}
                     </div>
                   ) : spec.type === "switch" ? (
@@ -1676,11 +1686,28 @@ export function ResourceScreen({
                         />
                       </div>
                       {spec.hint && (
-                        <span className="mt-1 block text-xs leading-relaxed text-zinc-400">
+                        <span className="mt-1 block text-xs leading-relaxed text-zinc-500">
                           {t(spec.hint)}
                         </span>
                       )}
                     </div>
+                  ) : look && spec.type === "check" ? (
+                    <label className="flex cursor-pointer items-start gap-2.5 sm:col-span-2">
+                      <span className="flex h-5 items-center">
+                        <FieldInput
+                          spec={spec}
+                          value={draft[spec.field]}
+                          onChange={(v) => setDraft((d) => ({ ...d, [spec.field]: v }))}
+                          linkOptions={linkOptions}
+                          masterOptions={masterOptions}
+                          t={t}
+                        />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-medium text-zinc-600">{t(spec.label)}</span>
+                        {spec.hint && <span className="block text-xs leading-relaxed text-zinc-500">{t(spec.hint)}</span>}
+                      </span>
+                    </label>
                   ) : (
                     // a field of several inputs cannot sit inside one <label>
                     <FieldWrap
@@ -1694,7 +1721,7 @@ export function ResourceScreen({
                     >
                       <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                         {t(spec.label)}
-                        {spec.required && <span className="text-rose-500"> *</span>}
+                        {spec.required && <span className="text-rose-600"> *</span>}
                       </span>
                       <FieldInput
                         spec={spec}
@@ -1713,7 +1740,7 @@ export function ResourceScreen({
                         recordName={editing === "new" ? undefined : String(editing.name)}
                       />
                       {spec.hint && spec.type !== "image" && (
-                        <span className="mt-1 block text-xs leading-relaxed text-zinc-400">
+                        <span className="mt-1 block text-xs leading-relaxed text-zinc-500">
                           {t(spec.hint)}
                         </span>
                       )}
@@ -1748,11 +1775,7 @@ export function ResourceScreen({
                   <config.extra row={editing} reload={load} />
                 </Suspense>
               )}
-              {error && (
-                <div ref={formErrorRef} className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                  {translate(error)}
-                </div>
-              )}
+              {!look && problem}
             </div>
           )}
         </Sheet>

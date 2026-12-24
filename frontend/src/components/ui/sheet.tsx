@@ -31,6 +31,19 @@ export function Sheet(props: {
   useEffect(() => {
     body.current?.scrollTo(0, 0)
   }, [props.scrollKey])
+  // the keyboard starts in the sheet, and goes back to what opened it
+  const panel = useRef<HTMLDivElement>(null)
+  const opener = useRef(document.activeElement)
+  useEffect(() => {
+    const el = panel.current
+    const from = opener.current
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true })
+    return () => {
+      const now = document.activeElement
+      if (from instanceof HTMLElement && from.isConnected && (!now || now === document.body || el?.contains(now)))
+        from.focus({ preventScroll: true })
+    }
+  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current()
@@ -51,7 +64,9 @@ export function Sheet(props: {
         aria-hidden
       />
       <div
-        className={
+        ref={panel}
+        tabIndex={-1}
+        className={"outline-none " + (
           props.centered
             ? "absolute left-1/2 top-1/2 flex max-h-[90vh] w-[min(720px,94%)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl animate-fade-in"
             : props.wide
@@ -59,7 +74,7 @@ export function Sheet(props: {
             : props.medium
               ? "absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col bg-white shadow-2xl animate-sheet-in"
               : "absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl animate-sheet-in"
-        }
+        )}
       >
         <div className="flex items-start justify-between border-b border-zinc-100 px-6 py-4">
           <div>
