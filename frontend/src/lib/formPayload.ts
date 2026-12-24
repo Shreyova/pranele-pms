@@ -31,7 +31,10 @@ export function formPayload(
     if (f.type === "password" && !draft[f.field]) continue
     if (!(f.field in draft)) continue
     if (f.onlyIfChanged && loaded && same(draft[f.field], loaded[f.field])) continue
-    payload[f.field] = draft[f.field]
+    // a recipe line without an ingredient or an amount is not a line yet
+    payload[f.field] = f.type === "dish_recipe"
+      ? ((draft[f.field] ?? []) as { ingredient?: string; qty?: unknown }[]).filter((l) => l.ingredient && Number(l.qty) > 0)
+      : draft[f.field]
   }
   return payload
 }

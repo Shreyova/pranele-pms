@@ -1,66 +1,92 @@
-import { useState } from "react"
-import { Upload, CookingPot, SlidersHorizontal } from "lucide-react"
-import { ResourceScreen } from "../components/ResourceScreen"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { SlidersHorizontal, Upload } from "lucide-react"
+import { MENU_WRITE_ROLES } from "../components/DishRecipe"
+import { menuLook, type DishCost } from "../components/menuLook"
+import { ResourceScreen, type ScreenConfig } from "../components/ResourceScreen"
 import { Button } from "../components/ui/button"
+import { call, getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
+import { useT } from "../lib/i18n"
+import { listResource } from "../lib/resource"
 import { menuItemsConfig } from "./configs"
 import MenuImport from "./MenuImport"
-import RecipeManager from "./RecipeManager"
 import ModifierManager from "./ModifierManager"
-import { t as translate, useUILanguage } from "../lib/i18n"
 
-/** The Menu screen: the generic resource list plus bulk upload. Menu Item is
- * writable by Finance / F&B Manager / Hotel Admin / System Manager (Front Desk is read-only
- * on the doctype), so the import button follows the same line. */
+interface Outlet { name: string; outlet_name: string }
 
-const MENU_WRITE_ROLES = [
-  "Finance",
-  "F&B Manager",
-  "Hotel Admin",
-  "System Manager",
-  "Administrator",
-]
-
+/** The menu of every outlet, by category. Finance, F&B Manager and Hotel Admin
+ *  write it; Front Desk reads it, so it gets no buttons and no Save. */
 export default function MenuItems() {
-  useUILanguage()
+  const { t } = useT()
   const { allowed } = useAuth()
-  const canImport = allowed("Menu Item", "edit_menu", MENU_WRITE_ROLES)
+  const canEdit = allowed("Menu Item", "edit_menu", MENU_WRITE_ROLES)
+  const [outlets, setOutlets] = useState<Outlet[] | null>(null)
+  const [costs, setCosts] = useState<DishCost[] | null>(null)
   const [importing, setImporting] = useState(false)
-  const [recipes, setRecipes] = useState(false)
   const [choices, setChoices] = useState(false)
-  // bumping the key remounts the list so imported rows show up
-  const [reloadKey, setReloadKey] = useState(0)
+  // a new number reads the list again, so imported rows show up
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    listResource("POS Outlet", {
+      fields: ["name", "outlet_name"], filters: [["property", "=", getCurrentProperty()]],
+      orderBy: "outlet_name asc", limit: 100,
+    })
+      .then((r) => setOutlets(r as unknown as Outlet[]))
+      .catch(() => setOutlets([]))
+  }, [])
+
+  // refused for someone who may not see stock: the list then has no costs
+  const loadCosts = useCallback(() => {
+    call<DishCost[]>("kamra.inventory.recipe_overview", { property: getCurrentProperty() })
+      .then(setCosts).catch(() => setCosts(null))
+  }, [])
+  useEffect(loadCosts, [loadCosts, refreshKey])
+
+  const look = useMemo(() => menuLook(
+    costs && new Map(costs.map((d) => [d.name, d])),
+    new Map((outlets ?? []).map((o) => [o.name, o.outlet_name])),
+  ), [costs, outlets])
+
+  const config = useMemo<ScreenConfig>(() => {
+    const only = outlets?.length === 1 ? outlets[0].name : undefined
+    return {
+      ...menuItemsConfig,
+      allowCreate: canEdit,
+      filters: [{
+        field: "outlet", label: "Outlet", linkDoctype: "POS Outlet", labelField: "outlet_name",
+        propertyScoped: true, start: only,
+      }],
+      form: menuItemsConfig.form.map((f) => f.field === "outlet"
+        ? { ...f, defaultValue: only, labels: Object.fromEntries((outlets ?? []).map((o) => [o.name, o.outlet_name])) }
+        : f),
+    }
+  }, [canEdit, outlets])
+
+  // the outlets decide what the list opens on
+  if (!outlets) return <p className="text-sm text-zinc-500">{t("Loading…")}</p>
 
   return (
     <>
       <ResourceScreen
-        key={reloadKey}
-        config={menuItemsConfig}
-        headerAction={
-          canImport ? (
-            <>
-              {/* Recipes live behind the Menu, not the Inventory screen: you
-                  edit what a dish is made of while you are thinking about the
-                  dish. ResourceScreen is flat-field CRUD with no child-table
-                  support, so this opens its own editor. */}
-              <Button variant="outline" className="whitespace-nowrap" onClick={() => setRecipes(true)}>
-                <CookingPot className="mr-1 size-4" aria-hidden />{translate("Recipes")}</Button>
-              {/* milk, ice, extras: the groups a captain is asked about, set per outlet */}
-              <Button variant="outline" className="whitespace-nowrap" onClick={() => setChoices(true)}>
-                <SlidersHorizontal className="mr-1 size-4" aria-hidden />{translate("Choices")}</Button>
-              <Button variant="outline" className="whitespace-nowrap" onClick={() => setImporting(true)}>
-                <Upload className="mr-1 size-4" aria-hidden />{translate("Bulk upload")}</Button>
-            </>
-          ) : undefined
-        }
+        config={config}
+        look={look}
+        readOnly={!canEdit}
+        refreshKey={refreshKey}
+        onSaved={loadCosts}
+        headerAction={canEdit && (
+          <>
+            {/* milk, ice, extras: the groups a captain is asked about, set per outlet */}
+            <Button variant="outline" className="whitespace-nowrap" onClick={() => setChoices(true)}>
+              <SlidersHorizontal className="me-1 size-4" aria-hidden />{t("Choices")}</Button>
+            <Button variant="outline" className="whitespace-nowrap" onClick={() => setImporting(true)}>
+              <Upload className="me-1 size-4" aria-hidden />{t("Bulk upload menu")}</Button>
+          </>
+        )}
       />
       {importing && (
-        <MenuImport
-          onClose={() => setImporting(false)}
-          onDone={() => setReloadKey((k) => k + 1)}
-        />
+        <MenuImport onClose={() => setImporting(false)} onDone={() => setRefreshKey((k) => k + 1)} />
       )}
-      {recipes && <RecipeManager onClose={() => setRecipes(false)} />}
       {choices && <ModifierManager onClose={() => setChoices(false)} />}
     </>
   )

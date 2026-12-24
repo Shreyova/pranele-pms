@@ -4160,6 +4160,7 @@ Menu categories,Menu categories,فئات القائمة,Categorías del menú,Ca
 menu chosen · edit dishes,menu chosen · edit dishes,تم اختيار القائمة · تعديل الأطباق,menú seleccionado: editar platos,menu escolhido · editar pratos,已选菜单 · 编辑菜品,screens/BanquetFunction.tsx,,translated
 Menu imported,Menu imported,تم استيراد القائمة,Menú importado,Cardápio importado,菜单已导入,screens/MenuImport.tsx,,translated
 Menu Item,Menu Item,صنف القائمة,Artículo del menú,Item de menu,菜单项,,,translated
+Menu item,Menu item,صنف في القائمة,Plato del menú,Item do menu,菜单项,,,translated
 Menu master lists,Menu master lists,القوائم الرئيسية للقائمة,Listas del menú,Listas mestres de menu,菜单主列表,,,translated
 Menu name,Menu name,اسم القائمة,Nombre del menú,Nome do cardápio,菜单名称,screens/BanquetCatalogue.tsx,,translated
 Menu price,Menu price,سعر القائمة,Precio de carta,Preço no cardápio,菜单价,screens/RecipeManager.tsx,,translated

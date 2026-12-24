@@ -108,6 +108,10 @@ class TestTracking(TrackCase):
 			(made, "UT Water", "bottle", 48))
 		row = next(d for d in inventory.recipe_overview(PROP_A) if d["name"] == water)
 		self.assertTrue(row["tracked"])
+		self.assertEqual(row["own_stock"], {"name": "UT Water", "uom": "bottle", "qty": 48})
+		plain = self.dish("UT Plain Dish")
+		row = next(d for d in inventory.recipe_overview(PROP_A) if d["name"] == plain)
+		self.assertIsNone(row["own_stock"])
 
 	def test_it_needs_menu_and_stock_rights(self):
 		water = self.dish()

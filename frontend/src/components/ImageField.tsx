@@ -95,7 +95,7 @@ export default function ImageField(props: {
         />
       </div>
       {props.hint && (
-        <p className="mt-1 text-xs text-zinc-400">{translate(props.hint)}</p>
+        <p className="mt-1 text-xs text-zinc-500">{translate(props.hint)}</p>
       )}
       {err && <p className="mt-1 text-xs text-rose-600">{translate(err)}</p>}
     </div>

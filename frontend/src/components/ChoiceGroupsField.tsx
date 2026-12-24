@@ -75,10 +75,10 @@ export default function ChoiceGroupsField({
     else onChange([...rows, { modifier_group: g.name }])
   }
 
-  if (!outlet) return <p className="text-xs text-zinc-400">{t("Pick the outlet first, then its choice groups show here.")}</p>
-  if (groups === null) return <p className="text-xs text-zinc-400">{t("Loading…")}</p>
+  if (!outlet) return <p className="text-xs text-zinc-500">{t("Pick the outlet first, then its choice groups show here.")}</p>
+  if (groups === null) return <p className="text-xs text-zinc-500">{t("Loading…")}</p>
   if (mine.length === 0) {
-    return <p className="text-xs text-zinc-400">{t("This outlet has no choice groups yet. Make them under Menu → Choices.")}</p>
+    return <p className="text-xs text-zinc-500">{t("This outlet has no choice groups yet. Make them under Menu → Choices.")}</p>
   }
 
   // the same pills as Allergens & dietary tags (components/TagPills): picked ones first with a x, the rest as "+ Name"

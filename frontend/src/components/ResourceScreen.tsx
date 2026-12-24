@@ -30,6 +30,7 @@ import { Switch } from "./ui/switch"
 import ImageField from "./ImageField"
 import ChoiceGroupsField from "./ChoiceGroupsField"
 import TagPills from "./TagPills"
+import DishRecipe from "./DishRecipe"
 import MadeRecipe from "./MadeRecipe"
 import { cur, fmtAmount } from "../lib/money"
 import { fmtUnitCost } from "../lib/stockCost"
@@ -118,6 +119,8 @@ export type FilterSpec = {
   multi?: boolean
   /** what each static option shows, when its value is a code (e.g. "1") */
   optionLabels?: Record<string, string>
+  /** what it is set to when the list opens */
+  start?: string
 } & Partial<Omit<OptionSource, "linkDoctype">> & { linkDoctype?: string; optionsFrom?: "Floor" }
 
 type Opt = { value: string; label: string }
@@ -162,6 +165,7 @@ export interface FieldSpec {
     // the dish's choice groups (milk, ice, extras) as ticks; the rows live in the `modifier_groups` child table
     | "choice_groups"
     | "recipe" // an ingredient made here: its batch recipe, a child table
+    | "dish_recipe" // what a dish is made from, with its cost, margin and own stock
   options?: string[] // for select / tags (static fallback)
   /** Load options from Settings → F&B → Menu master lists */
   optionsFrom?: MenuMasterKey
@@ -298,6 +302,9 @@ export interface ScreenConfig {
 export interface ListLook {
   /** the field that names a row, for its tick box */
   nameField: string
+  /** one heading per value of this field; the list stays in its order, and a
+   *  click on a column sorts inside each. `none` heads the rows without one. */
+  group?: { field: string; none: string }
   /** what the cells need beyond the columns ("room.room_number as room_number") */
   fields: string[]
   cells: {
@@ -490,6 +497,11 @@ function FieldInput(props: {
     case "recipe":
       return (
         <MadeRecipe value={value} onChange={onChange}
+          draft={props.draft ?? {}} recordName={props.recordName} />
+      )
+    case "dish_recipe":
+      return (
+        <DishRecipe value={value} onChange={onChange} readOnly={props.locked}
           draft={props.draft ?? {}} recordName={props.recordName} />
       )
     case "tags":
@@ -701,6 +713,8 @@ export function ResourceScreen({
   refreshKey = 0,
   viewActions,
   rental = false,
+  readOnly = false,
+  onSaved,
 }: {
   config: ScreenConfig
   /** Extra control rendered in the header before Export (e.g. a bulk import). */
@@ -722,6 +736,10 @@ export function ResourceScreen({
   /** Buttons for the rows in view, before Export. */
   viewActions?: (rows: Row[]) => ReactNode
   rental?: boolean
+  /** Records open to be read: no Save, no Delete, and nothing to type in. */
+  readOnly?: boolean
+  /** Called after the form saved a record. */
+  onSaved?: () => void
 }) {
   const { t, tn, lang } = useT()
   const { roles, allowed } = useAuth()
@@ -773,8 +791,8 @@ export function ResourceScreen({
   const [urlQ] = useState(() => new URLSearchParams(window.location.search))
   const [filterVals, setFilterVals] = useState<Record<string, string>>(() =>
     Object.fromEntries((config.filters ?? [])
-      .filter((f) => urlQ.get(f.field))
-      .map((f) => [f.field, urlQ.get(f.field) as string])))
+      .filter((f) => urlQ.get(f.field) ?? f.start)
+      .map((f) => [f.field, (urlQ.get(f.field) ?? f.start) as string])))
   const [onDay, setOnDay] = useState(() => urlQ.get("on") ?? "")
   const onFilters = (): (string | number)[][] => {
     const [field, day] = onDay.split(":")
@@ -795,7 +813,8 @@ export function ResourceScreen({
   const [dateTo, setDateTo] = useState(() => urlQ.get("to") ?? "")
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState(() => (look ? sortOf(config.orderBy) : null))
-  const orderBy = sort ? orderOf(sort) : config.orderBy
+  const orderBy = [look?.group && `${look.group.field} asc`, sort ? orderOf(sort) : config.orderBy]
+    .filter(Boolean).join(", ") || undefined
 
   const pageSize = config.pageSize ?? 0
 
@@ -1126,6 +1145,7 @@ export function ResourceScreen({
       if (words.saved) pushDone(t(words.saved))
       setEditing(null)
       load()
+      onSaved?.()
     } catch (e) {
       setError(serverError(e))
     } finally {
@@ -1159,6 +1179,14 @@ export function ResourceScreen({
   const heading = (c: ListLook["cells"][number]) =>
     `${t((rental && c.rentalLabel) || c.label)}${c.money ? ` ${cur()}` : ""}`
   const span = (look ? lookCells.length : visibleCols.length) + (selectable ? 1 : 0)
+
+  /** The heading a row starts, when its group is not the one of the row above. */
+  const startsGroup = (i: number): string | null => {
+    const g = look?.group
+    if (!g || !shows(g.field)) return null
+    const of = (row: Row) => String(row[g.field] ?? "")
+    return i > 0 && of(rows[i - 1]) === of(rows[i]) ? null : t(of(rows[i]) || g.none)
+  }
 
   const openRecord = (row: Row) => (onOpen ? onOpen(row.name) : void openEdit(row))
   // Up and Down go through the rows while the list has the focus
@@ -1348,8 +1376,12 @@ export function ResourceScreen({
           </div>
         {look && rows.length > 0 && (
           <ul className="divide-y divide-zinc-100 border-y border-zinc-100 text-sm sm:hidden">
-            {rows.map((row) => (
-              <li key={row.name} data-row={row.name}
+            {rows.map((row, i) => (
+              <Fragment key={row.name}>
+              {startsGroup(i) && (
+                <li className="pb-1.5 pt-4 text-xs font-semibold text-zinc-600">{startsGroup(i)}</li>
+              )}
+              <li data-row={row.name}
                 className={cn("flex cursor-pointer gap-3 py-3", row.name === openRow && "bg-brand-50")}
                 onClick={() => openRecord(row)}>
                 {selectable && (
@@ -1357,6 +1389,7 @@ export function ResourceScreen({
                 )}
                 <div className="min-w-0 flex-1">{look.phone(row, shows)}</div>
               </li>
+              </Fragment>
             ))}
           </ul>
         )}
@@ -1402,9 +1435,16 @@ export function ResourceScreen({
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {rows.map((row) => (
+              {rows.map((row, i) => (
+                <Fragment key={row.name}>
+                {startsGroup(i) && (
+                  <tr>
+                    <th colSpan={span} scope="rowgroup" className="px-2.5 pb-1.5 pt-5 text-start text-xs font-semibold text-zinc-600">
+                      {startsGroup(i)}
+                    </th>
+                  </tr>
+                )}
                 <tr
-                  key={row.name}
                   data-row={row.name}
                   aria-selected={onOpen ? row.name === openRow : undefined}
                   className={cn("cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600", row.name === openRow ? "bg-brand-50" : "hover:bg-zinc-50",
@@ -1465,6 +1505,7 @@ export function ResourceScreen({
                     </td>
                   ))}
                 </tr>
+                </Fragment>
               ))}
               {rows.length === 0 && loading
                 ? [0, 1, 2, 3, 4].map((i) => (
@@ -1548,7 +1589,7 @@ export function ResourceScreen({
           footer={
             useDetail ? undefined : (
             <div className="flex items-center justify-between">
-              {editing !== "new" && config.allowDelete !== false ? (
+              {editing !== "new" && config.allowDelete !== false && !readOnly ? (
                 <Button
                   variant="ghost"
                   disabled={busy}
@@ -1563,11 +1604,13 @@ export function ResourceScreen({
               )}
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setEditing(null)}>
-                  {t("Cancel")}
+                  {t(readOnly ? "Close" : "Cancel")}
                 </Button>
-                <Button disabled={busy} onClick={save}>
-                  {busy ? t("Saving…") : t("Save")}
-                </Button>
+                {!readOnly && (
+                  <Button disabled={busy} onClick={save}>
+                    {busy ? t("Saving…") : t("Save")}
+                  </Button>
+                )}
               </div>
             </div>
             )
@@ -1582,10 +1625,12 @@ export function ResourceScreen({
               />
             </Suspense>
           ) : (
-            <div className="space-y-4">
+            <fieldset disabled={readOnly} className="min-w-0 space-y-4">
               {look && problem}
               {(config.formGroups ?? [null]).map((group) => {
               const specs = config.form.filter((spec) =>
+                // the groups can't be read by someone who can't edit the menu
+                !(readOnly && spec.type === "choice_groups") &&
                 (!group || (spec.group ?? config.formGroups![0].id) === group.id) &&
                 (spec.dependsOn ? spec.dependsOn(draft) : true))
               // a card with every field hidden by dependsOn is left out
@@ -1595,8 +1640,9 @@ export function ResourceScreen({
                 {specs.map((spec) => {
                   const node = spec.type === "choice_groups" ? (
                     // a row of ticks, not one input: no <label> around it, or a click on any pill would hit the first
-                    <div className="block sm:col-span-2">
-                      <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t(spec.label)}</span>
+                    <div className={cn("block sm:col-span-2", look && "mt-2 border-t border-zinc-100 pt-5")}>
+                      {look ? <h3 className="mb-2 text-sm font-semibold text-zinc-900">{t(spec.label)}</h3>
+                        : <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t(spec.label)}</span>}
                       <ChoiceGroupsField
                         outlet={typeof draft.outlet === "string" ? draft.outlet : undefined}
                         value={draft[spec.field]}
@@ -1605,6 +1651,24 @@ export function ResourceScreen({
                       {spec.hint && (
                         <span className="mt-1 block text-xs leading-relaxed text-zinc-500">{t(spec.hint)}</span>
                       )}
+                    </div>
+                  ) : spec.type === "dish_recipe" ? (
+                    <div className="mt-2 block border-t border-zinc-100 pt-5 sm:col-span-2">
+                      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
+                        {t(spec.label)}
+                        {spec.hint && <InfoTip label={spec.label}>{t(spec.hint)}</InfoTip>}
+                      </h3>
+                      <FieldInput
+                        spec={spec}
+                        value={draft[spec.field] ?? (editing === "new" ? [] : undefined)}
+                        onChange={(v) => setDraft((d) => ({ ...d, [spec.field]: v }))}
+                        linkOptions={linkOptions}
+                        masterOptions={masterOptions}
+                        t={t}
+                        locked={readOnly}
+                        draft={draft}
+                        recordName={editing === "new" ? undefined : String(editing.name)}
+                      />
                     </div>
                   ) : spec.type === "switch" ? (
                     <div className="block">
@@ -1711,7 +1775,7 @@ export function ResourceScreen({
                 </Suspense>
               )}
               {!look && problem}
-            </div>
+            </fieldset>
           )}
         </Sheet>
         )

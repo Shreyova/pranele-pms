@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button"
 import { Badge } from "../components/ui/badge"
 import { cn } from "../lib/utils"
 import { cur, sellsAlcohol } from "../lib/money"
+import { pushDone } from "../lib/notifications"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
 /** Bulk menu upload: paste or drop a spreadsheet export, see exactly how the
@@ -157,9 +158,13 @@ export default function MenuImport({
         outlet: outlet || null,
         update_existing: 1,
       })
-      setReport(r)
-      setPreview(null)
       onDone()
+      pushDone(translate("Menu imported"))
+      // the rows left out stay to be read; otherwise there is nothing more to do here
+      if (r.errors.length) {
+        setReport(r)
+        setPreview(null)
+      } else onClose()
     } catch (e) {
       setError(serverError(e))
     } finally {
@@ -199,7 +204,7 @@ export default function MenuImport({
     >
       <div className="space-y-4">
         {error && (
-          <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
             {translate(error)}
           </p>
         )}
@@ -234,7 +239,7 @@ export default function MenuImport({
             </div>
 
             <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-zinc-400">{translate("Column mapping")}</p>
+              <p className="mb-1 text-xs font-medium text-zinc-600">{translate("Column mapping")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(preview.mapping).map(([canon, header]) => (
                   <span
@@ -242,27 +247,27 @@ export default function MenuImport({
                     className="rounded-lg bg-zinc-100 px-2 py-1 text-xs"
                   >
                     <span className="text-zinc-500">{header}</span>
-                    <span className="mx-1 text-zinc-300">→</span>
+                    <span className="mx-1 text-zinc-500">→</span>
                     <span className="font-medium">{canon}</span>
                   </span>
                 ))}
               </div>
               {preview.unmapped.length > 0 && (
-                <p className="mt-1.5 text-xs text-zinc-400">{translate("Ignored: ")}{preview.unmapped.join(", ")}
+                <p className="mt-1.5 text-xs text-zinc-500">{translate("Ignored: ")}{preview.unmapped.join(", ")}
                 </p>
               )}
             </div>
 
             {preview.sample.length > 0 && (
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-zinc-400">{translate("First ")}{preview.sample.length}{translate(" row(s)")}</p>
+                <p className="mb-1 text-xs font-medium text-zinc-600">{translate("First ")}{preview.sample.length}{translate(" row(s)")}</p>
                 <div className="overflow-x-auto rounded-lg border border-zinc-200">
                   <table className="w-full text-sm">
                     <thead className="bg-zinc-50">
-                      <tr className="text-left text-xs text-zinc-500">
+                      <tr className="text-xs text-zinc-500 [&_th]:font-medium [&_th:not(.text-end)]:text-start">
                         <th className="px-2 py-1.5">{translate("Item")}</th>
                         <th className="px-2">{translate("Category")}</th>
-                        <th className="px-2 text-right">{translate("Price")}</th>
+                        <th className="px-2 text-end">{translate("Price")}</th>
                         <th className="px-2">{translate("Type")}</th>
                         <th className="px-2">{translate("Station")}</th>
                         <th className="px-2" />
@@ -277,14 +282,14 @@ export default function MenuImport({
                           <td className="px-2 text-zinc-500">
                             {translate(s.category) || "-"}
                           </td>
-                          <td className="px-2 text-right tabular-nums">
+                          <td className="px-2 text-end tabular-nums">
                             {cur()}{s.price}
                           </td>
                           <td className="px-2">
                             <span
                               className={cn(
                                 "text-xs font-medium",
-                                s.is_veg ? "text-emerald-700" : "text-rose-600",
+                                s.is_veg ? "text-emerald-700" : "text-rose-700",
                               )}
                             >
                               {s.is_alcohol && sellsAlcohol()
@@ -336,15 +341,15 @@ export default function MenuImport({
                   </option>
                 ))}
               </select>
-              <span className="mt-1 block text-xs text-zinc-400">{translate("Used for every row - unless your file has its own")}{" "}
+              <span className="mt-1 block text-xs text-zinc-500">{translate("Used for every row - unless your file has its own")}{" "}
                 <code>outlet</code>{translate(" column.")}</span>
             </label>
 
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={downloadTemplate}>
-                <Download className="mr-1 size-4" aria-hidden />{translate("Download template")}</Button>
+                <Download className="me-1 size-4" aria-hidden />{translate("Download template")}</Button>
               <Button variant="outline" onClick={() => fileRef.current?.click()}>
-                <Upload className="mr-1 size-4" aria-hidden />{translate("Upload .csv")}</Button>
+                <Upload className="me-1 size-4" aria-hidden />{translate("Upload .csv")}</Button>
               <input
                 ref={fileRef}
                 type="file"
@@ -373,7 +378,7 @@ export default function MenuImport({
                 }}
               />
             </label>
-            <p className="text-xs text-zinc-400">{translate("Headers are matched loosely - ")}<em>{translate("Dish / Item / Product")}</em>,{" "}
+            <p className="text-xs text-zinc-500">{translate("Headers are matched loosely - ")}<em>{translate("Dish / Item / Product")}</em>,{" "}
               <em>{translate("Rate / Price / MRP")}</em>, <em>{translate("Veg / Non-Veg")}</em>{translate(" all work. Only ")}<strong>{translate("item name")}</strong>{translate(" and ")}<strong>{translate("price")}</strong>{translate(" are required. Re-importing updates existing dishes instead of duplicating them.")}</p>
           </div>
         )}
@@ -392,7 +397,7 @@ function IssueList({
   useUILanguage()
   return (
     <div>
-      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-rose-500">
+      <p className="mb-1 text-xs font-medium text-rose-700">
         {translate(title)}
       </p>
       <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-rose-100 bg-rose-50/50 p-2">
