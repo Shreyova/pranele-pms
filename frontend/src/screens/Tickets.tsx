@@ -1,23 +1,16 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { useRealtime } from "../lib/realtime"
-import { AlertTriangle, Hand, X } from "lucide-react"
-import { Sheet } from "../components/ui/sheet"
-import { call, getCurrentProperty } from "../lib/api"
-import { listResource, serverError } from "../lib/resource"
+import { Hand } from "lucide-react"
+
+import { useBulkAssign } from "../components/BulkAssign"
+import { InfoTip } from "../components/InfoTip"
+import NewTicketSheet from "../components/NewTicketSheet"
+import TicketSheet from "../components/TicketSheet"
+import { TicketPriority, TicketStatus, TicketTime } from "../components/ticketSigns"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../components/ui/card"
-import { cn } from "../lib/utils"
-import { useT, t as translate } from "../lib/i18n"
-import { downloadCsv } from "../lib/csv"
-import { useAuth } from "../lib/auth"
-import { useBulkAssign } from "../components/BulkAssign"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
 import {
   PrimaryAction,
   SelectBox,
@@ -27,7 +20,15 @@ import {
   useRowSelection,
   type BulkAction,
 } from "../components/ui/row-selection"
-
+import { Problem } from "../components/ui/section-card"
+import { call, getCurrentProperty } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { downloadCsv } from "../lib/csv"
+import { useT } from "../lib/i18n"
+import { useRealtime } from "../lib/realtime"
+import { listResource, serverError } from "../lib/resource"
+import { roomNo, span, TICKET_CATEGORIES, TICKET_PRIORITIES, ticketHolder, ticketOpen, type Staff, type Ticket } from "../lib/tickets"
+import { cn } from "../lib/utils"
 
 type View = "open" | "mine" | "unassigned" | "overdue" | "resolved" | "all"
 
@@ -40,36 +41,6 @@ interface Counts {
   all: number
 }
 
-interface TicketEvent {
-  kind: string
-  by: string | null
-  by_name: string | null
-  at: string
-  from_value: string | null
-  to_value: string | null
-  from_name?: string | null
-  to_name?: string | null
-  note: string | null
-}
-
-interface TicketDetail extends Ticket {
-  description: string | null
-  resolution_note: string | null
-  assigned_by_name: string | null
-  assigned_at: string | null
-  first_response_at: string | null
-  response_minutes: number | null
-  resolve_minutes: number | null
-  resolved_on: string | null
-  events: TicketEvent[]
-  linked: { name: string; room: string | null; status: string; assigned_to_user: string | null }[]
-}
-
-interface Staff {
-  user: string
-  name: string
-}
-
 const VIEWS: { id: View; label: string }[] = [
   { id: "open", label: "Open" },
   { id: "mine", label: "Mine" },
@@ -79,292 +50,15 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "all", label: "All" },
 ]
 
-function human(mins: number | null | undefined): string {
-  if (mins == null) return "-"
-  const a = Math.abs(mins)
-  if (a < 60) return `${a} min`
-  if (a < 1440) return `${(a / 60).toFixed(1)} h`
-  return `${(a / 1440).toFixed(1)} d`
-}
+const inputCls = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
-interface Ticket {
-  name: string
-  subject: string
-  category: string
-  priority: string
-  status: string
-  source: string
-  room: string | null
-  /** the first ticket of a problem raised for several rooms at once */
-  linked_to?: string | null
-  /** how many other tickets share this problem */
-  linked_count?: number
-  guest_name: string | null
-  due_by: string
-  breached: 0 | 1
-  overdue: boolean
-  creation: string
-  assigned_to_user: string | null
-  assigned_to_name: string | null
-  resolved_by: string | null
-  resolved_by_name: string | null
-  age_hours: number
-  minutes_left: number | null
-  reopened_count?: number
-}
-
-const CATEGORIES = [
-  "Housekeeping", "Room Service", "Maintenance", "Front Desk",
-  "Concierge", "Complaint", "Other",
-]
-
-const prioTone: Record<string, "zinc" | "sky" | "amber" | "rose"> = {
-  Low: "zinc",
-  Medium: "sky",
-  High: "amber",
-  Urgent: "rose",
-}
-
-const roomNo = (r: string) => r.split("-").pop() ?? ""
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
-/** One ticket in full: SLA, who has it, who solved it, the timeline. */
-function TicketSheet({
-  name,
-  staff,
-  onClose,
-  onChanged,
-  onOpen,
-}: {
-  name: string
-  staff: Staff[]
-  onClose: () => void
-  onChanged: () => void
-  onOpen: (ticket: string) => void
-}) {
-  const { t } = useT()
-  const [d, setD] = useState<TicketDetail | null>(null)
-  const [note, setNote] = useState("")
-  const [resolution, setResolution] = useState("")
-  const [reason, setReason] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-
-  const load = useCallback(() => {
-    call<TicketDetail>("kamra.tickets.ticket_detail", { ticket: name })
-      .then(setD)
-      .catch((e) => setErr(serverError(e)))
-  }, [name])
-  useEffect(load, [load])
-
-  async function act(method: string, args: Record<string, unknown>, after?: () => void) {
-    setBusy(true)
-    setErr(null)
-    try {
-      setD(await call<TicketDetail>(`kamra.tickets.${method}`, { ticket: name, ...args }))
-      after?.()
-      onChanged()
-    } catch (e) {
-      setErr(serverError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const isOpen = d?.status === "Open" || d?.status === "In Progress"
-  const eventText = (e: TicketEvent) => {
-    const who = e.by_name || e.by || t("Someone")
-    switch (e.kind) {
-      case "Created":
-        return t("{who} raised it ({source})", { who, source: e.to_value || t("Manual") })
-      case "Assigned":
-        return e.to_value
-          ? t("{who} assigned it to {to}", { who, to: e.to_name || e.to_value })
-          : t("{who} took the assignee off", { who })
-      case "Status":
-        return t("{who} moved it from {a} to {b}", { who, a: t(e.from_value || "-"), b: t(e.to_value || "-") })
-      case "Reopened":
-        return t("{who} reopened it", { who })
-      case "Priority":
-        return t("{who} changed priority {a} to {b}", { who, a: t(e.from_value || "-"), b: t(e.to_value || "-") })
-      default:
-        return t("{who} added a note", { who })
-    }
-  }
-
-  return (
-    <Sheet
-      wide
-      title={translate(d ? d.subject : name)}
-      description={(d ? `${d.name} · ${t(d.category)}` : undefined)}
-      onClose={onClose}
-    >
-      {err && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</div>
-      )}
-      {!d ? (
-        <p className="text-sm text-zinc-400">{t("Loading…")}</p>
-      ) : (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={prioTone[d.priority] ?? "zinc"}>{t(d.priority)}</Badge>
-            <Badge tone={isOpen ? "amber" : "green"}>{t(d.status)}</Badge>
-            {d.source !== "Manual" && <Badge tone="brand">{t(d.source)}</Badge>}
-            {d.reopened_count ? <Badge tone="rose">{t("Reopened {n}x", { n: d.reopened_count })}</Badge> : null}
-            {d.room && <span className="text-xs text-zinc-500">{t("Room {n}", { n: roomNo(d.room) })}</span>}
-            {d.guest_name && <span className="text-xs text-zinc-500">{d.guest_name}</span>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            {[
-              [t("Age"), human(Math.round(d.age_hours * 60))],
-              [
-                isOpen ? (d.overdue ? t("Overdue by") : t("Time left")) : t("Solved in"),
-                isOpen ? human(d.minutes_left) : human(d.resolve_minutes),
-              ],
-              [t("First response"), d.response_minutes == null ? t("None yet") : human(d.response_minutes)],
-              [t("SLA"), d.breached || d.overdue ? t("Breached") : t("Within")],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-lg border border-zinc-200 px-3 py-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{translate(k)}</p>
-                <p className={cn("mt-0.5 font-semibold tabular-nums", !!(d.overdue || d.breached) && k === t("SLA") && "text-rose-600")}>{v}</p>
-              </div>
-            ))}
-          </div>
-
-          {d.description && <p className="whitespace-pre-wrap text-sm text-zinc-700">{d.description}</p>}
-
-          {d.linked.length > 0 && (
-            <div className="rounded-lg border border-zinc-200 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Same problem in other rooms")}</p>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {d.linked.map((l) => (
-                  <li key={l.name}>
-                    <button
-                      type="button"
-                      onClick={() => onOpen(l.name)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-0.5 text-sm hover:bg-zinc-50"
-                    >
-                      {l.room ? t("Room {n}", { n: roomNo(l.room) }) : l.name}
-                      <Badge tone={l.status === "Open" || l.status === "In Progress" ? "amber" : "green"}>{t(l.status)}</Badge>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="rounded-lg border border-zinc-200 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Who has it")}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <select
-                className={cn(inputCls, "max-w-xs")}
-                disabled={busy || !isOpen}
-                value={d.assigned_to_user ?? ""}
-                onChange={(e) => act("assign_ticket", { user: e.target.value || null })}
-              >
-                <option value="">{t("Unassigned")}</option>
-                {staff.map((u) => (
-                  <option key={u.user} value={u.user}>{u.name}</option>
-                ))}
-              </select>
-              {isOpen && (
-                <Button variant="outline" disabled={busy} onClick={() => act("claim_ticket", {})}>
-                  {t("Assign to me")}
-                </Button>
-              )}
-            </div>
-            {d.assigned_to_user && d.assigned_at && (
-              <p className="mt-1.5 text-xs text-zinc-500">
-                {t("Assigned by {who} on {when}", { who: d.assigned_by_name || "-", when: String(d.assigned_at).slice(0, 16) })}
-              </p>
-            )}
-            {!isOpen && (
-              <p className="mt-2 text-sm text-zinc-700">
-                {t("Solved by")}{" "}
-                <span className="font-medium">{d.resolved_by_name || t("not recorded (before tracking)")}</span>
-                {d.resolved_on ? ` · ${String(d.resolved_on).slice(0, 16)}` : ""}
-                {d.resolution_note ? ` · ${d.resolution_note}` : ""}
-              </p>
-            )}
-          </div>
-
-          {isOpen ? (
-            <div className="rounded-lg border border-zinc-200 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Move it on")}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {d.status === "Open" && (
-                  <Button variant="outline" disabled={busy} onClick={() => act("start_ticket", {})}>
-                    {t("Start work")}
-                  </Button>
-                )}
-                <input
-                  className={cn(inputCls, "min-w-0 flex-1")}
-                  placeholder={t("What was done? (kept with the ticket)")}
-                  value={resolution}
-                  onChange={(e) => setResolution(e.target.value)}
-                />
-                <Button disabled={busy} onClick={() => act("resolve_ticket", { resolution_note: resolution }, () => setResolution(""))}>
-                  {t("Mark solved")}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-lg border border-zinc-200 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Came back?")}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <input
-                  className={cn(inputCls, "min-w-0 flex-1")}
-                  placeholder={t("Why is it being reopened?")}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-                <Button variant="outline" disabled={busy || reason.trim().length < 3} onClick={() => act("reopen_ticket", { reason }, () => setReason(""))}>
-                  {t("Reopen")}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Timeline")}</p>
-            <ol className="mt-2 space-y-3 border-s border-zinc-200 ps-4">
-              {d.events.map((e, i) => (
-                <li key={i} className="relative text-sm">
-                  <span className="absolute -start-[21px] top-1.5 size-2 rounded-full bg-zinc-300" aria-hidden />
-                  <p className="text-zinc-800">{eventText(e)}</p>
-                  {e.note && e.kind !== "Created" && <p className="text-zinc-600">{e.note}</p>}
-                  <p className="text-xs text-zinc-400">{String(e.at).slice(0, 16)}</p>
-                </li>
-              ))}
-            </ol>
-            <div className="mt-3 flex gap-2">
-              <input
-                className={cn(inputCls, "min-w-0 flex-1")}
-                placeholder={t("Add a note: who was called, what was tried")}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-              <Button variant="outline" disabled={busy || !note.trim()} onClick={() => act("add_ticket_note", { note }, () => setNote(""))}>
-                {t("Add note")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-    </Sheet>
-  )
-}
-
+/** Guest requests, the most urgent deadline first. */
 export default function Tickets() {
   const { t } = useT()
   const [params, setParams] = useSearchParams()
-  const [rows, setRows] = useState<Ticket[]>([])
+  const [loaded, setLoaded] = useState<Ticket[] | null>(null)
   const [counts, setCounts] = useState<Counts | null>(null)
-  const [view, setView] = useState<View>((params.get("view") as View) || "open")
+  const [view, setView] = useState<View>(() => VIEWS.find((v) => v.id === params.get("view"))?.id ?? "open")
   const [category, setCategory] = useState("")
   const [priority, setPriority] = useState("")
   const [q, setQ] = useState("")
@@ -374,13 +68,17 @@ export default function Tickets() {
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
   const [rooms, setRooms] = useState<string[]>([])
-  const [form, setForm] = useState({
-    subject: "", category: "Housekeeping", priority: "Medium",
-    rooms: [] as string[], description: "",
-  })
+  const rows = useMemo(() => loaded ?? [], [loaded])
+  const latest = useRef(0)
+  /** the tab and filters the rows shown are for */
+  const shownFor = useRef("")
 
   const load = useCallback(() => {
+    // an answer for the filters before these comes too late
+    const mine = ++latest.current
+    const asked = [view, category, priority, q, older].join("|")
     call<{ tickets: Ticket[]; counts: Counts }>("kamra.tickets.tickets_search", {
       property: getCurrentProperty(),
       view,
@@ -390,10 +88,18 @@ export default function Tickets() {
       older_than_days: older || undefined,
     })
       .then((r) => {
-        setRows(r.tickets)
+        if (mine !== latest.current) return
+        shownFor.current = asked
+        setLoaded(r.tickets)
         setCounts(r.counts)
+        setFailed(null)
       })
-      .catch((e) => setError(serverError(e)))
+      .catch((e) => {
+        if (mine !== latest.current) return
+        setFailed(serverError(e))
+        // rows of another tab would pass for this one's
+        if (shownFor.current !== asked) setLoaded(null)
+      })
   }, [view, category, priority, q, older])
 
   useEffect(() => {
@@ -409,6 +115,7 @@ export default function Tickets() {
       limit: 1000,
     })
       .then((r) => setRooms(r.map((x) => x.name)))
+      .catch(() => {}) // a ticket needs no room
     call<Staff[]>("kamra.tickets.ticket_assignees", { property: getCurrentProperty() })
       .then(setStaff)
       .catch(() => setStaff([]))
@@ -438,6 +145,8 @@ export default function Tickets() {
   // tick tickets and act on them together, each through its one-at-a-time call
   const { allowed } = useAuth()
   const mayWork = allowed("Service Ticket", "work_requests", ["Front Desk", "Housekeeping", "Housekeeping Supervisor", "Hotel Admin", "System Manager"])
+  // housekeepers work requests; the desk raises them
+  const mayCreate = allowed("Service Ticket", "handle_requests", ["Front Desk", "Hotel Admin", "System Manager"])
   const selection = useRowSelection<Ticket>(rows, (r) => r.name, [view, category, priority, q, older])
   const headState = selection.state(rows)
   const describe = (r: Ticket) => ({ key: r.name, label: `${r.name} · ${r.subject}` })
@@ -475,85 +184,77 @@ export default function Tickets() {
     },
   ]
 
-  async function create() {
-    setBusy("new")
-    setError(null)
-    try {
-      await call("kamra.api.create_ticket", {
-        property: getCurrentProperty(),
-        subject: form.subject,
-        category: form.category,
-        priority: form.priority,
-        rooms: form.rooms.length ? JSON.stringify(form.rooms) : undefined,
-        description: form.description || undefined,
-      })
-      setCreating(false)
-      setForm({ subject: "", category: "Housekeeping", priority: "Medium", rooms: [], description: "" })
-      load()
-    } catch (e) {
-      setError(serverError(e))
-    } finally {
-      setBusy(null)
-    }
-  }
+  const filtered = !!(category || priority || q.trim() || older)
+  const take = (row: Ticket) => ticketOpen(row.status) && !row.assigned_to_user ? (
+    <Button variant="outline" disabled={busy === row.name} onClick={(e) => { e.stopPropagation(); claim(row.name) }}>{t("Take it")}</Button>
+  ) : null
+  const box = (row: Ticket) => (
+    <SelectBox checked={selection.isSelected(row)} onChange={() => selection.toggle(row)} label={t("Select {name}", { name: row.subject })} />
+  )
+  const all = (
+    <SelectBox checked={headState === "all"} indeterminate={headState === "some"} onChange={() => selection.toggleAll(rows)} label={t("Select all")} />
+  )
+  /** its name, which opens it, and what tells two alike apart */
+  const subject = (row: Ticket) => (
+    <>
+      <button type="button" onClick={(e) => { e.stopPropagation(); openTicket(row.name) }}
+        className="break-words rounded text-start font-medium text-zinc-900 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+        {row.subject}
+      </button>
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+        <span>{row.name}</span>
+        {row.guest_name ? <span>{row.guest_name}</span> : null}
+        <span>{t("Age")}: {span(Math.round(row.age_hours * 60))}</span>
+        {row.source !== "Manual" ? <Badge tone="brand">{t(row.source)}</Badge> : null}
+        {row.linked_count ? <Badge tone="sky">{t("Linked: {n} more", { n: row.linked_count })}</Badge> : null}
+      </span>
+    </>
+  )
+  const holder = (row: Ticket) => (
+    <span className={ticketOpen(row.status) && !row.assigned_to_user ? "text-zinc-500" : undefined}>{ticketHolder(row)}</span>
+  )
+  const th = "whitespace-nowrap py-2 pe-3 font-medium"
+  const td = "py-2.5 pe-3 align-top"
 
   return (
-    <Card>
-      <CardHeader className="items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <CardTitle>{t("Service Tickets")}</CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-500">
-            {t("Guest requests with deadlines by priority - set them in Settings → Operations")}
-          </p>
-        </div>
-        <PrimaryAction
-          selected={selection.selected}
-          onClear={selection.clear}
-          actions={ticketActions}
-          add={{ label: t("New ticket"), onClick: () => setCreating(true) }}
-          topBar
-        />
-      </CardHeader>
-      <CardContent>
-        {error && (
-          <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-            {translate(error)}
-          </div>
-        )}
+    <>
+      <PageTitle>{t("Service Tickets")}</PageTitle>
+      <PrimaryAction
+        selected={selection.selected}
+        onClear={selection.clear}
+        actions={ticketActions}
+        add={mayCreate ? { label: t("New ticket"), short: t("Ticket"), onClick: () => setCreating(true) } : undefined}
+        topBar
+      />
+      <div className="@container space-y-3">
+        <Problem text={error} />
+        {failed ? <LoadFailedBanner error={failed} onRetry={load} /> : null}
 
-        <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              role="tab"
-              aria-selected={view === v.id}
-              onClick={() => setView(v.id)}
-              className={cn(
-                "rounded-full border px-3 py-1 text-sm",
-                view === v.id ? "border-brand-600 bg-brand-50 text-brand-700" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50",
-              )}
-            >
-              {t(v.label)}
-              {counts && <span className="ms-1.5 text-xs tabular-nums text-zinc-400">{counts[v.id]}</span>}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="flex max-w-full overflow-x-auto rounded-xl bg-zinc-100 p-1" role="tablist" aria-label={t("Status")}>
+            {VIEWS.map((v) => (
+              <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}
+                className={cn("h-8 whitespace-nowrap rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
+                  view === v.id ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900")}>
+                {t(v.label)}
+                {counts ? <span className="ms-1.5 text-xs font-normal tabular-nums text-zinc-600">{counts[v.id]}</span> : null}
+              </button>
+            ))}
+          </div>
+          <InfoTip label={t("Service Tickets")}>{t("Guest requests with deadlines by priority - set them in Settings → Operations")}</InfoTip>
         </div>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <input
-            className={cn(inputCls, "w-56")}
-            placeholder={t("Search subject, room, guest, id")}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <select className={cn(inputCls, "w-40")} value={category} onChange={(e) => setCategory(e.target.value)}>
+        <div className="flex flex-wrap items-center gap-2">
+          <input type="search" className={cn(inputCls, "w-full @[44rem]:w-60")} aria-label={t("Search subject, room, guest, id")}
+            placeholder={t("Search subject, room, guest, id")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <select className={inputCls} aria-label={t("Category")} value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">{t("All categories")}</option>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+            {TICKET_CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
           </select>
-          <select className={cn(inputCls, "w-36")} value={priority} onChange={(e) => setPriority(e.target.value)}>
+          <select className={inputCls} aria-label={t("Priority")} value={priority} onChange={(e) => setPriority(e.target.value)}>
             <option value="">{t("Any priority")}</option>
-            {["Low", "Medium", "High", "Urgent"].map((p) => <option key={p} value={p}>{t(p)}</option>)}
+            {TICKET_PRIORITIES.map((p) => <option key={p} value={p}>{t(p)}</option>)}
           </select>
-          <select className={cn(inputCls, "w-48")} value={older} onChange={(e) => setOlder(Number(e.target.value))}>
+          <select className={inputCls} aria-label={t("Age")} value={older} onChange={(e) => setOlder(Number(e.target.value))}>
             <option value={0}>{t("Any age")}</option>
             <option value={1}>{t("Open for over 1 day")}</option>
             <option value={3}>{t("Open for over 3 days")}</option>
@@ -562,206 +263,77 @@ export default function Tickets() {
           </select>
         </div>
 
-        {rows.length > 0 && (
-          <label className="flex items-center gap-2 border-b border-zinc-100 pb-2 text-xs text-zinc-500">
-            <SelectBox checked={headState === "all"} indeterminate={headState === "some"}
-              onChange={() => selection.toggleAll(rows)} label={t("Select all")} />
-            {t("Select all")}
-          </label>
+        {!loaded ? (failed ? null : (
+          <div className="h-72 animate-pulse rounded-xl bg-zinc-100" aria-busy="true" aria-label={t("Loading…")} />
+        )) : rows.length === 0 ? (
+          <p className="py-10 text-center text-sm text-zinc-500">
+            {view === "open" && !filtered ? t("No open tickets - a quiet day at the desk.") : t("No tickets match.")}
+          </p>
+        ) : (
+          <>
+            <table className="w-full text-sm text-zinc-700 @max-[48rem]:hidden">
+              <thead>
+                <tr className="border-b border-zinc-200 text-start text-xs text-zinc-600 [&>th]:text-start">
+                  <th className="py-2 pe-3 ps-2.5">{all}</th>
+                  <th className={cn(th, "w-2/5")}>{t("Ticket")}</th>
+                  <th className={th}>{t("Room")}</th>
+                  <th className={th}>{t("Category")}</th>
+                  <th className={th}>{t("Priority")}</th>
+                  <th className={th}>{t("Who has it")}</th>
+                  <th className={th}>{t("Time left")}</th>
+                  <th className={th}>{t("Status")}</th>
+                  <th className="py-2"><span className="sr-only">{t("Take it")}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.name} onClick={() => openTicket(row.name)} className="cursor-pointer border-b border-zinc-100 hover:bg-zinc-50">
+                    <td className="py-2.5 pe-3 ps-2.5 align-top" onClick={(e) => e.stopPropagation()}>{box(row)}</td>
+                    <td className={td}>{subject(row)}</td>
+                    <td className={td}>{row.room ? roomNo(row.room) : "-"}</td>
+                    <td className={td}>{t(row.category)}</td>
+                    <td className={td}><TicketPriority priority={row.priority} /></td>
+                    <td className={td}>{holder(row)}</td>
+                    <td className={td}><TicketTime ticket={row} /></td>
+                    <td className={td}><TicketStatus status={row.status} /></td>
+                    <td className="whitespace-nowrap py-1.5 text-end align-top">{take(row)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="@[48rem]:hidden">
+              <label className="flex items-center gap-3 border-b border-zinc-200 pb-2 text-xs text-zinc-600">{all}{t("Select all")}</label>
+              <ul>
+                {rows.map((row) => (
+                  <li key={row.name} onClick={() => openTicket(row.name)} className="flex cursor-pointer gap-3 border-b border-zinc-100 py-3 text-sm text-zinc-700">
+                    <span onClick={(e) => e.stopPropagation()}>{box(row)}</span>
+                    <div className="min-w-0 flex-1">
+                      {subject(row)}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <TicketPriority priority={row.priority} />
+                        <TicketTime ticket={row} />
+                        <span>{t(row.category)}</span>
+                        {row.room ? <span>{t("Room {n}", { n: roomNo(row.room) })}</span> : null}
+                        <TicketStatus status={row.status} />
+                        {holder(row)}
+                      </div>
+                    </div>
+                    <span className="whitespace-nowrap">{take(row)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
         )}
-        <ul className="divide-y divide-zinc-100">
-          {rows.map((row) => {
-            const isOpen = row.status === "Open" || row.status === "In Progress"
-            return (
-              <li key={row.name} className="flex flex-wrap items-center gap-3 py-3">
-                <SelectBox checked={selection.isSelected(row)} onChange={() => selection.toggle(row)}
-                  label={t("Select {name}", { name: row.subject })} />
-                <button
-                  type="button"
-                  onClick={() => openTicket(row.name)}
-                  className={cn("min-w-0 flex-1 text-start", !isOpen && "opacity-70")}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium">{row.subject}</span>
-                    <Badge tone={prioTone[row.priority] ?? "zinc"}>{t(row.priority)}</Badge>
-                    <Badge tone="zinc">{t(row.category)}</Badge>
-                    {row.source !== "Manual" && <Badge tone="brand">{t(row.source)}</Badge>}
-                    {row.linked_count ? <Badge tone="sky">{t("Linked: {n} more", { n: row.linked_count })}</Badge> : null}
-                    {row.overdue && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-600">
-                        <AlertTriangle className="size-3.5" aria-hidden />
-                        {t("overdue by {t}", { t: human(row.minutes_left) })}
-                      </span>
-                    )}
-                    {!row.overdue && isOpen && row.minutes_left != null && (
-                      <span className="text-xs text-zinc-500">{t("{t} left", { t: human(row.minutes_left) })}</span>
-                    )}
-                    {Boolean(row.breached) && !isOpen && <span className="text-xs text-rose-400">{t("SLA breached")}</span>}
-                  </div>
-                  <div className="mt-0.5 text-xs text-zinc-500">
-                    {row.name}
-                    {row.room && ` · ${t("Room {n}", { n: roomNo(row.room) })}`}
-                    {row.guest_name && ` · ${row.guest_name}`}
-                    {" · "}{t("open {t}", { t: human(Math.round(row.age_hours * 60)) })}
-                    {" · "}
-                    {isOpen
-                      ? row.assigned_to_name || row.assigned_to_user
-                        ? t("with {who}", { who: row.assigned_to_name || row.assigned_to_user || "" })
-                        : t("unassigned")
-                      : t("solved by {who}", { who: row.resolved_by_name || t("not recorded") })}
-                  </div>
-                </button>
-                <div className="flex gap-2">
-                  {isOpen && !row.assigned_to_user && (
-                    <Button variant="outline" disabled={busy === row.name} onClick={() => claim(row.name)}>
-                      {t("Take it")}
-                    </Button>
-                  )}
-                  <Button variant="ghost" onClick={() => openTicket(row.name)}>
-                    {t("action|Open")}
-                  </Button>
-                </div>
-              </li>
-            )
-          })}
-          {rows.length === 0 && (
-            <li className="py-10 text-center text-sm text-zinc-500">
-              {view === "open" ? t("No open tickets - a quiet day at the desk.") : t("No tickets match.")}
-            </li>
-          )}
-        </ul>
-      </CardContent>
+      </div>
 
       {assign.form}
-      {selected && (
+      {selected ? (
         <TicketSheet key={selected} name={selected} staff={staff} onClose={() => openTicket(null)} onChanged={load} onOpen={openTicket} />
-      )}
-
-      {creating && (
-        <Sheet
-          title={t("New ticket")}
-          description={t("Guest request - SLA starts from priority at creation")}
-          onClose={() => setCreating(false)}
-          footer={
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setCreating(false)}>
-                {t("Cancel")}
-              </Button>
-              <Button
-                disabled={busy === "new" || !form.subject}
-                onClick={create}
-              >
-                {t("Create ticket")}
-              </Button>
-            </div>
-          }
-        >
-          <div className="space-y-4">
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                {t("Subject")}
-              </span>
-              <input
-                className={inputCls}
-                placeholder={t("What does the guest need?")}
-                value={form.subject}
-                onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                autoFocus
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                  {t("Category")}
-                </span>
-                <select
-                  className={inputCls}
-                  value={form.category}
-                  onChange={(e) =>
-                    setForm({ ...form, category: e.target.value })
-                  }
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{t(c)}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                  {t("Priority")}
-                </span>
-                <select
-                  className={inputCls}
-                  value={form.priority}
-                  onChange={(e) =>
-                    setForm({ ...form, priority: e.target.value })
-                  }
-                >
-                  {["Low", "Medium", "High", "Urgent"].map((p) => (
-                    <option key={p} value={p}>{t(p)}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                  {t("Rooms")}
-                </span>
-                <select
-                  className={inputCls}
-                  value=""
-                  onChange={(e) => {
-                    const r = e.target.value
-                    if (r && !form.rooms.includes(r)) setForm({ ...form, rooms: [...form.rooms, r] })
-                  }}
-                >
-                  <option value="">{form.rooms.length ? t("Add another room") : t("No room")}</option>
-                  {rooms.filter((r) => !form.rooms.includes(r)).map((r) => (
-                    <option key={r} value={r}>
-                      {t("Room {n}", { n: roomNo(r) })}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {form.rooms.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {form.rooms.map((r) => (
-                    <span key={r} className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 py-0.5 ps-2.5 pe-1 text-sm">
-                      {roomNo(r)}
-                      <button
-                        type="button"
-                        className="rounded-full p-0.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700"
-                        aria-label={t("Remove room {n}", { n: roomNo(r) })}
-                        onClick={() => setForm({ ...form, rooms: form.rooms.filter((x) => x !== r) })}
-                      >
-                        <X className="size-3.5" aria-hidden />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <p className="mt-1.5 text-xs text-zinc-500">
-                {t("Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.")}
-              </p>
-            </div>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                {t("Details")}
-              </span>
-              <textarea
-                className={inputCls}
-                rows={3}
-                placeholder={t("Anything the staff should know (optional)")}
-                value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
-              />
-            </label>
-          </div>
-        </Sheet>
-      )}
-    </Card>
+      ) : null}
+      {creating ? (
+        <NewTicketSheet rooms={rooms} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); load() }} />
+      ) : null}
+    </>
   )
 }
