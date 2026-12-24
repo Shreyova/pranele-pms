@@ -3,17 +3,19 @@
  *  complimentary guest access, memberships expiring and one customer's
  *  visits. Each money line opens its receipt or the guest folio. */
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Link } from "react-router-dom"
-import { call, serverError } from "../lib/api"
-import { fmtMoney } from "../lib/money"
-import { todayPlus } from "../lib/stay"
-import { useT } from "../lib/i18n"
-import { DataTable, type Column } from "../components/ui/data-table"
+
+import { DataTable, type Column } from "../../components/ui/data-table"
+import { LoadFailedBanner } from "../../components/ui/load-failed"
+import { SectionCard } from "../../components/ui/section-card"
+import { useT } from "../../lib/i18n"
+import { fmtMoney } from "../../lib/money"
+import { shortDay } from "../../lib/shortDay"
+import { PersonPicker, Picked, controlCls, useCall, type Found } from "./shared"
 
 type Row = Record<string, string | number | boolean | null>
 interface Result { rows: Row[]; lines?: Row[]; totals: Record<string, number | null> }
-interface Found { kind: string; customer?: string; label: string; detail: string | null }
 
 const REPORTS = [
   "attendance", "utilisation", "revenue_facility", "revenue_treatment", "revenue_therapist",
@@ -21,41 +23,23 @@ const REPORTS = [
 ] as const
 type Report = typeof REPORTS[number]
 
-const inputCls = "rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
-
-export default function RecreationReports({ property, facilities, onError, onReceipt }: {
+/** `facilities` is null for Finance: they read the reports, not one customer's visits. */
+export function ReportTables({ property, facilities, from, to, onReceipt }: {
   property: string
-  facilities: { name: string; facility_name: string }[]
-  onError: (e: string) => void
+  facilities: { name: string; facility_name: string }[] | null
+  from: string
+  to: string
   onReceipt: (name: string) => void
 }) {
   const { t } = useT()
-  const today = todayPlus(0)
   const [report, setReport] = useState<Report>("attendance")
-  const [from, setFrom] = useState(today.slice(0, 8) + "01")
-  const [to, setTo] = useState(today)
   const [facility, setFacility] = useState("")
   const [customer, setCustomer] = useState<Found | null>(null)
-  const [q, setQ] = useState("")
-  const [found, setFound] = useState<Found[]>([])
-  const [data, setData] = useState<Result | null>(null)
-
-  useEffect(() => {
-    setData(null)
-    if (report === "history" && !customer) return
-    let live = true  // a slower answer for the previous report must not land here
-    call<Result>("kamra.recreation_reports.get_report", {
-      property, report, from_date: from, to_date: to,
-      facility: facility || undefined, customer: customer?.customer,
-    }).then((d) => { if (live) setData(d) }).catch((e) => { if (live) onError(serverError(e)) })
-    return () => { live = false }
-  }, [property, report, from, to, facility, customer, onError])
-
-  useEffect(() => {
-    if (report !== "history" || q.trim().length < 2) { setFound([]); return }
-    call<Found[]>("kamra.recreation.find", { property, q })
-      .then((rows) => setFound(rows.filter((r) => r.kind === "customer"))).catch(() => setFound([]))
-  }, [property, q, report])
+  const { data, error, reload } = useCall<Result>(
+    report === "history" && !customer ? null : "kamra.recreation_reports.get_report", {
+      property, report, from_date: from, to_date: to, facility: facility || undefined,
+      customer: report === "history" ? customer?.customer : undefined,
+    })
 
   const titles: Record<Report, string> = {
     attendance: t("Daily attendance"),
@@ -72,6 +56,9 @@ export default function RecreationReports({ property, facilities, onError, onRec
   const money = (key: string, label: string): Column<Row> => ({
     key, label, align: "right", value: (r) => Number(r[key] ?? 0), render: (r) => fmtMoney(r[key]),
   })
+  const day = (key: string, label: string): Column<Row> => ({
+    key, label, value: (r) => (r[key] == null ? null : String(r[key])), render: (r) => shortDay(r[key]) || "-",
+  })
   const col = (key: string, label: string, align?: "right"): Column<Row> => ({ key, label, align })
   const yes = (key: string, label: string): Column<Row> => ({
     key, label, value: (r) => (r[key] ? t("Yes") : t("No")),
@@ -84,17 +71,17 @@ export default function RecreationReports({ property, facilities, onError, onRec
     key: "record", label: t("Record"),
     value: (r) => String(r.receipt || r.folio || r.ref || ""),
     render: (r) => r.receipt ? (
-      <button type="button" className="underline" onClick={() => onReceipt(String(r.receipt))}>
+      <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => onReceipt(String(r.receipt))}>
         {t("Receipt")} {String(r.receipt)}
       </button>
     ) : r.folio ? (
-      <Link className="underline" to={`/billing/${encodeURIComponent(String(r.folio))}`}>
+      <Link className="font-medium text-brand-700 hover:underline" to={`/billing/${encodeURIComponent(String(r.folio))}`}>
         {t("Folio")} {String(r.folio)}
       </Link>
     ) : String(r.ref ?? ""),
   }
   const lineCols: Column<Row>[] = [
-    col("date", t("Date")), col("facility_name", t("Facility")),
+    day("date", t("Date")), col("facility_name", t("Facility")),
     { key: "item", label: t("Treatment"), value: (r) => String(r.treatment || r.item || "") },
     col("therapist", t("Therapist")), col("who", t("Who")),
     { key: "mode", label: t("Payment"), value: (r) => t(String(r.paid_by || r.mode || "")) },
@@ -106,7 +93,7 @@ export default function RecreationReports({ property, facilities, onError, onRec
     money("amount", t("Amount")),
   ]
   const columns: Record<Report, Column<Row>[]> = {
-    attendance: [col("date", t("Date")), col("facility_name", t("Facility")),
+    attendance: [day("date", t("Date")), col("facility_name", t("Facility")),
       col("visits", t("Visits"), "right"), col("guests", t("Hotel guests"), "right"),
       col("external", t("Outside customers"), "right"), mins("avg_minutes", t("Average minutes"))],
     utilisation: [col("facility_name", t("Facility")), col("capacity", t("Capacity"), "right"),
@@ -118,19 +105,19 @@ export default function RecreationReports({ property, facilities, onError, onRec
     revenue_facility: groupCols(t("Facility")),
     revenue_treatment: groupCols(t("Treatment")),
     revenue_therapist: groupCols(t("Therapist")),
-    memberships: [col("starts_on", t("Starts")), col("ends_on", t("Ends")), col("sold_on", t("Sold on")),
+    memberships: [day("starts_on", t("Starts")), day("ends_on", t("Ends")), day("sold_on", t("Sold on")),
       col("who", t("Who")), col("plan_name", t("Plan")),
       { key: "kind", label: t("Kind"), value: (r) => t(String(r.kind)) },
       { key: "status", label: t("Status"), value: (r) => t(String(r.status)) },
       money("amount", t("Amount")), yes("paid", t("Paid")), record],
     walk_in: lineCols,
-    complimentary: [col("date", t("Date")), col("facility_name", t("Facility")), col("who", t("Who")),
+    complimentary: [day("date", t("Date")), col("facility_name", t("Facility")), col("who", t("Who")),
       col("room", t("Room")), mins("minutes", t("Minutes")), money("list_price", t("Price not charged")),
       { ...record, value: (r) => String(r.folio || r.reservation || "") }],
-    expiring: [col("ends_on", t("Ends")), col("who", t("Who")), col("plan_name", t("Plan")),
+    expiring: [day("ends_on", t("Ends")), col("who", t("Who")), col("plan_name", t("Plan")),
       { key: "status", label: t("Status"), value: (r) => t(String(r.status)) },
       mins("visits_left", t("Visits left")), yes("renewed", t("Renewed")), col("ref", t("Membership"))],
-    history: [col("date", t("Date")), col("ended_at", t("Left at")), mins("minutes", t("Minutes")),
+    history: [day("date", t("Date")), col("ended_at", t("Left at")), mins("minutes", t("Minutes")),
       col("facility_name", t("Facility")), col("treatment", t("Treatment")), col("therapist", t("Therapist")),
       { key: "mode", label: t("Payment"), value: (r) => t(String(r.mode)) },
       money("amount", t("Amount")), record],
@@ -149,60 +136,50 @@ export default function RecreationReports({ property, facilities, onError, onRec
   const slug = `recreation-${report}-${from}-${to}`
 
   return (
-    <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm">
-      <div className="flex flex-wrap gap-2">
-        <select className={inputCls} value={report} aria-label={t("Report")}
-          onChange={(e) => setReport(e.target.value as Report)}>
-          {REPORTS.map((r) => <option key={r} value={r}>{titles[r]}</option>)}
-        </select>
-        <input type="date" className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} />
-        <input type="date" className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} />
-        <select className={inputCls} value={facility} aria-label={t("Facility")}
-          onChange={(e) => setFacility(e.target.value)}>
-          <option value="">{t("All facilities")}</option>
-          {facilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
-        </select>
-      </div>
-      {report === "history" && (
-        <div className="space-y-1">
-          {customer ? (
-            <p>{customer.label} <button type="button" className="underline" onClick={() => setCustomer(null)}>{t("Change")}</button></p>
-          ) : (
-            <input className={inputCls + " w-full"} value={q} onChange={(e) => setQ(e.target.value)}
-              placeholder={t("Search customer by name or phone")} aria-label={t("Customer")} />
-          )}
-          {!customer && found.map((f) => (
-            <button key={f.customer} type="button" className="block underline"
-              onClick={() => { setCustomer(f); setQ("") }}>
-              {f.label}{f.detail ? ` (${f.detail})` : ""}
-            </button>
-          ))}
+    <SectionCard title={titles[report]} tint="bg-indigo-50">
+      <div className="space-y-4 py-2 text-sm">
+        <div className="flex flex-wrap gap-2">
+          <select className={controlCls} value={report} aria-label={t("Report")} onChange={(e) => setReport(e.target.value as Report)}>
+            {REPORTS.filter((r) => facilities || r !== "history").map((r) => <option key={r} value={r}>{titles[r]}</option>)}
+          </select>
+          {facilities ? (
+            <select className={controlCls} value={facility} aria-label={t("Facility")} onChange={(e) => setFacility(e.target.value)}>
+              <option value="">{t("All facilities")}</option>
+              {facilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
+            </select>
+          ) : null}
         </div>
-      )}
-      {data && (
-        <>
-          {totals.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {totals.map(([k, v]) => (
-                <div key={k} className="rounded-lg border border-zinc-200 px-3 py-2">
-                  <div className="text-xs text-zinc-400">{totalLabel[k] ?? k}</div>
-                  <div className="font-semibold tabular-nums">{isMoney(k) ? fmtMoney(v) : v}</div>
-                </div>
-              ))}
-            </div>
-          )}
-          <DataTable id={`recreation-${report}`} columns={columns[report]} rows={data.rows}
-            rowKey={(r) => String(r.ref ?? r.label ?? r.facility ?? `${r.date}-${r.facility_name}`)}
-            exportName={slug} empty={t("Nothing in this range.")} />
-          {data.lines && (
-            <>
-              <h3 className="font-semibold text-zinc-900">{t("Where the money came from")}</h3>
-              <DataTable id="recreation-money-lines" columns={lineCols} rows={data.lines}
-                rowKey={(r) => String(r.ref)} exportName={`${slug}-lines`} />
-            </>
-          )}
-        </>
-      )}
-    </div>
+        {report !== "history" ? null : customer ? (
+          <Picked label={t("Customer")} person={customer} onChange={() => setCustomer(null)} />
+        ) : (
+          <PersonPicker property={property} label={t("Customer")} placeholder={t("Search customer by name or phone")} recent={[]} onlyCustomers onPick={setCustomer} />
+        )}
+        {error ? <LoadFailedBanner error={error} onRetry={reload} /> : null}
+        {data ? (
+          <>
+            {totals.length ? (
+              <dl className="flex flex-wrap gap-x-8 gap-y-2">
+                {totals.map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-[13px] text-zinc-600">{totalLabel[k] ?? k}</dt>
+                    <dd className="font-semibold tabular-nums text-zinc-900">{isMoney(k) ? fmtMoney(v) : v}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            <DataTable id={`recreation-${report}`} columns={columns[report]} rows={data.rows}
+              rowKey={(r) => String(r.ref ?? r.label ?? r.facility ?? `${r.date}-${r.facility_name}`)}
+              exportName={slug} empty={t("Nothing in this range.")} />
+            {data.lines ? (
+              <>
+                <h3 className="font-semibold text-zinc-900">{t("Where the money came from")}</h3>
+                <DataTable id="recreation-money-lines" columns={lineCols} rows={data.lines}
+                  rowKey={(r) => String(r.ref)} exportName={`${slug}-lines`} />
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </SectionCard>
   )
 }
