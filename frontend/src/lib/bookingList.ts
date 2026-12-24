@@ -28,9 +28,10 @@ export const nextSort = (now: Sort | null, field: string): Sort =>
   now?.field === field ? { field, dir: now.dir === "asc" ? "desc" : "asc" } : { field, dir: "asc" }
 
 /** The sort for the server. Records that tie keep one order from page to
- *  page, so none is shown twice or skipped. */
-export const orderOf = ({ field, dir }: Sort) =>
-  field === "name" ? `name ${dir}` : `${field} ${dir}, name desc`
+ *  page, so none is shown twice or skipped; `then` orders them first. */
+export const orderOf = ({ field, dir }: Sort, then?: string) =>
+  field === "name" ? `name ${dir}`
+    : [`${field} ${dir}`, then && !then.startsWith(`${field} `) ? then : null, "name desc"].filter(Boolean).join(", ")
 
 /** One choice of a filter, or several ("Confirmed,Checked In"), as the
  *  server takes them. */

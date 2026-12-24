@@ -55,10 +55,10 @@ export default function MadeRecipe({ value, onChange, draft, recordName }: {
             <input type="number" min="0" step="any" inputMode="decimal" className={`${box} w-28 tabular-nums`}
               aria-label={`${picked?.ingredient_name ?? translate("Ingredient")} · ${translate("Quantity")}`}
               value={line.qty} onChange={(e) => edit(i, { qty: e.target.value })} />
-            <span className="w-12 truncate text-sm text-zinc-400">{picked?.uom}</span>
+            <span className="w-12 truncate text-sm text-zinc-500">{picked?.uom}</span>
             <button type="button" aria-label={translate("Remove")}
               onClick={() => onChange(lines.filter((_, n) => n !== i))}
-              className="grid size-8 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-rose-600">
+              className="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-rose-600">
               <X className="size-4" />
             </button>
           </div>
@@ -71,10 +71,10 @@ export default function MadeRecipe({ value, onChange, draft, recordName }: {
         <p className="text-sm text-zinc-600">
           {translate("Cost / {uom}", { uom: String(draft.uom ?? "") })}{" "}
           <b className="tabular-nums text-zinc-900">{cur()}{fmtUnitCost(unitCost)}</b>
-          <span className="ms-2 text-xs text-zinc-400">{translate("worked out from the recipe")}</span>
+          <span className="ms-2 text-xs text-zinc-500">{translate("worked out from the recipe")}</span>
         </p>
       ) : totals.missing.length > 0 && (
-        <p className="text-xs text-amber-700">
+        <p className="text-xs text-amber-700 dark:text-amber-300">
           {translate("Add a cost for: {names}", { names: totals.missing.join(", ") })}
         </p>
       )}

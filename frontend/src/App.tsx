@@ -90,6 +90,7 @@ const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
 const MenuItems = lazy(() => import("./screens/MenuItems"))
+const Ingredients = lazy(() => import("./screens/Ingredients"))
 const Outlets = lazy(() => import("./screens/Outlets"))
 const RoomsSetup = lazy(() => import("./screens/RoomsSetup"))
 const Groups = lazy(() => import("./screens/Groups"))
@@ -423,7 +424,7 @@ export default function App() {
           <Route path="inventory" element={<Inventory />} />
           <Route path="menu" element={<Navigate to="/menu-items" replace />} />
           <Route path="menu-items" element={<MenuItems />} />
-          <Route path="ingredients" element={<ConfiguredScreen config="ingredientsConfig" />} />
+          <Route path="ingredients" element={<Ingredients />} />
           <Route path="printers" element={<KitchenPrinters />} />
           <Route path="outlets" element={<Outlets />} />
           <Route path="accounting-export" element={<AccountingExport />} />

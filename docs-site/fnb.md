@@ -587,6 +587,9 @@ print waiting on a dialog.
 **F&B → Ingredients** is the store cupboard master: name, unit, category,
 cost per unit and whether it is active. Add ingredients here before you
 stock them or put them on a recipe.
+The list goes by category, then name. It says **no cost** where a cost is
+missing, and **Made here** on what your kitchen makes. Someone who may only
+read ingredients, such as the front desk, can open one but not change it.
 
 - **Unit** is the one unit stock, recipes, counts and wastage use: kg, g, L,
   ml, pc, or any short word such as *shot* or *slice*. It locks once the

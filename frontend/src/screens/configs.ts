@@ -960,9 +960,10 @@ export const ingredientsConfig: ScreenConfig = {
     "The kitchen store cupboard - name, unit, category and cost. Stock movements live under Kitchen Inventory; recipes under Menu → Recipes.",
   searchFields: ["ingredient_name", "category"],
   filters: [
-    { field: "is_active", label: "Active", options: ["1", "0"] },
+    { field: "is_active", label: "Active", options: ["1", "0"], optionLabels: { "1": "Yes", "0": "No" } },
   ],
   pageSize: 50,
+  countPages: true,
   propertyScoped: true,
   orderBy: "category, ingredient_name",
   columns: [

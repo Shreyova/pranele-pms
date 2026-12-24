@@ -31,6 +31,8 @@ assert.deepEqual(nextSort(nextSort(start, "guest_name"), "guest_name"), { field:
 // ties keep one order from page to page
 assert.equal(orderOf(start), "check_in_date desc, name desc")
 assert.equal(orderOf({ field: "name", dir: "asc" }), "name asc")
+assert.equal(orderOf({ field: "category", dir: "asc" }, "ingredient_name asc"), "category asc, ingredient_name asc, name desc")
+assert.equal(orderOf({ field: "ingredient_name", dir: "desc" }, "ingredient_name asc"), "ingredient_name desc, name desc")
 
 // one status, or several
 assert.deepEqual(choiceFilter("status", "No Show"), ["status", "=", "No Show"])
