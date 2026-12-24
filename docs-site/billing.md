@@ -822,10 +822,11 @@ Press **Change amount** to correct it, or **Post anyway** if it is right.
    the expected cash as you type.
 2. Press **Close session**.
 
-Finance and the night auditor can also close someone else's till, in the
-open tills check of [Night Audit](/night-audit). **Finance →
-Sessions** lists every session with its float, expected and counted cash
-and variance.
+**Money → Till sessions** lists every session of a business date with its
+float, expected and counted cash and variance. **Open a till** opens one there
+too, and **Close** on an open session counts and closes it. Finance, Hotel
+Admin and the night auditor can close someone else's till there, or in the open
+tills check of [Night Audit](/night-audit).
 
 **All tills** shows every till at once: the ones that closed over or short and
 wait for **Approve**, who has each till open and the cash it should hold, and
