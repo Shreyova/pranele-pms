@@ -270,7 +270,7 @@ export interface ScreenConfig {
   /** Date-range filter on this date field (adds From/To pickers). */
   dateFilter?: { field: string; label: string }
   /** Custom section rendered in the drawer below the form (existing rows only). */
-  extra?: ComponentType<{ row: Row; reload: () => void }>
+  extra?: ComponentType<{ row: Row; reload: () => void; readOnly?: boolean }>
   /** Replace the generic edit form with a bespoke detail panel (existing rows).
    *  When set, the drawer opens wide and the panel owns its own actions. */
   detailPanel?: ComponentType<{
@@ -1625,6 +1625,7 @@ export function ResourceScreen({
               />
             </Suspense>
           ) : (
+            <div className="space-y-4">
             <fieldset disabled={readOnly} className="min-w-0 space-y-4">
               {look && problem}
               {(config.formGroups ?? [null]).map((group) => {
@@ -1769,13 +1770,14 @@ export function ResourceScreen({
                 <Fragment key="fields">{fields}</Fragment>
               )
               })}
-              {editing !== "new" && config.extra && (
-                <Suspense fallback={null}>
-                  <config.extra row={editing} reload={load} />
-                </Suspense>
-              )}
               {!look && problem}
             </fieldset>
+            {editing !== "new" && config.extra && (
+              <Suspense fallback={null}>
+                <config.extra row={editing} reload={load} readOnly={readOnly} />
+              </Suspense>
+            )}
+            </div>
           )}
         </Sheet>
         )

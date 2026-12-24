@@ -69,27 +69,30 @@ function BillPreview({ design, bits }: { design: Design; bits: Bits }) {
     <div className="mx-auto mt-3 overflow-hidden border border-zinc-300 bg-white shadow-sm"
       style={{ width: 302 * SCALE, height: height * SCALE }}>
       <iframe ref={ref} title={t("Receipt design")} srcDoc={doc} sandbox="allow-same-origin" tabIndex={-1}
+        // a click on the sample picks its design
+        className="pointer-events-none"
         style={{ width: "80mm", height, border: 0, background: "#fff", transform: `scale(${SCALE})`, transformOrigin: "0 0" }} />
     </div>
   )
 }
 
-function DesignCard({ design, bits, selected, onPick }: {
-  design: Design; bits: Bits; selected: boolean; onPick: () => void
+function DesignCard({ design, bits, selected, onPick, readOnly }: {
+  design: Design; bits: Bits; selected: boolean; onPick: () => void; readOnly?: boolean
 }) {
   const a = design === "Columns"   // Design A is the original columns layout, Design B the stacked one
   return (
-    <div role="radio" aria-checked={selected} tabIndex={0} onClick={onPick}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick() } }}
+    <div role="radio" aria-checked={selected} aria-disabled={readOnly} tabIndex={readOnly ? -1 : 0} onClick={readOnly ? undefined : onPick}
+      onKeyDown={(e) => { if (!readOnly && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onPick() } }}
       className={cn(
-        "flex cursor-pointer flex-col rounded-2xl border-2 p-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-600",
+        "flex flex-col rounded-2xl border-2 p-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-600",
+        !readOnly && "cursor-pointer",
         selected ? "border-brand-600 bg-brand-50/60" : "border-zinc-200 bg-white hover:border-zinc-300",
       )}>
       <div className="flex items-center gap-2">
         <span className={cn("size-5 shrink-0 rounded-full border-2", selected ? "border-brand-600 bg-brand-600 ring-2 ring-inset ring-white" : "border-zinc-400")} />
         <span className="text-base font-semibold text-zinc-900">{a ? t("Design A") : t("Design B")}</span>
         <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600">{a ? t("Columns") : t("Stacked")}</span>
-        {selected && <Check className="ml-auto size-5 rounded-full bg-brand-600 p-1 text-white" aria-hidden />}
+        {selected && <Check className="ms-auto size-5 rounded-full bg-brand-600 p-1 text-white" aria-hidden />}
       </div>
       <p className="mt-2 min-h-10 text-sm leading-relaxed text-zinc-600">
         {a ? t("Item, Qty, Rate and Amount in columns. Easy to scan when prices are short.")
@@ -101,7 +104,9 @@ function DesignCard({ design, bits, selected, onPick }: {
 }
 
 /** Receipt logo, Receipt design, then Waiters: the outlet's extra sections, under its form. */
-export default function OutletExtras({ row, reload }: { row: Row; reload: () => void }) {
+export default function OutletExtras({ row, reload, readOnly }: {
+  row: Row; reload: () => void; readOnly?: boolean
+}) {
   useUILanguage()
   const outlet = String(row.name)
   const [bits, setBits] = useState<Bits | null>(null)
@@ -170,11 +175,14 @@ export default function OutletExtras({ row, reload }: { row: Row; reload: () => 
 
   return (
     <div className="space-y-5">
+      {!readOnly && (
+        <p className="mt-6 border-t border-zinc-200 pt-4 text-sm text-zinc-500">{t("Changes below are saved straight away.")}</p>
+      )}
       {bits && (
-        <>
-          <div className="grid gap-x-8 gap-y-2 border-t border-zinc-200 pt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <fieldset disabled={readOnly} className="min-w-0 space-y-5">
+          <div className="grid gap-x-8 gap-y-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="min-w-0">
-              <div className="text-sm font-medium text-zinc-800">{t("Receipt logo")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("Receipt logo")}</div>
               <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">
                 {t("Printed at the top of this outlet's bills, at a fixed small size to save paper. Upload a PNG or paste an https link; black on white, 512px or wider looks best. No logo: the outlet and hotel name print instead.")}
               </p>
@@ -183,12 +191,12 @@ export default function OutletExtras({ row, reload }: { row: Row; reload: () => 
               <ImageField hint="" value={bits.logo} onChange={(v) => setLogo(v, false)} onUploaded={(v) => setLogo(v, true)}
                 accept="image/png,image/jpeg,image/webp" placeholder={t("Upload a PNG, or paste an https link")}
                 attach={{ doctype: "POS Outlet", docname: outlet, fieldname: "logo" }} />
-              {logoError && <p role="alert" className="mt-1 text-xs text-rose-600">{t(logoError)}</p>}
+              {logoError && <p role="alert" className="mt-1 text-xs text-rose-700">{t(logoError)}</p>}
             </div>
           </div>
 
-          <div className="space-y-1 border-t border-zinc-200 pt-4">
-            <div className="text-sm font-medium text-zinc-800">{t("Receipt design")}</div>
+          <div className="space-y-1 border-t border-zinc-100 pt-5">
+            <div className="text-sm font-semibold text-zinc-900">{t("Receipt design")}</div>
             <p className="max-w-2xl text-xs leading-relaxed text-zinc-500">
               {t("How the items print on this outlet's bills. Everything else on the receipt is the same in both. Pick one. The samples use example food and plain numbers; your real bills use your own currency.")}
             </p>
@@ -203,15 +211,15 @@ export default function OutletExtras({ row, reload }: { row: Row; reload: () => 
               <Switch id="outlet-print-barcode" on={bits.barcode} onToggle={toggleBarcode} />
             </div>
             <div role="radiogroup" aria-label={t("Receipt design")} className="grid gap-4 pt-1 sm:grid-cols-2">
-              <DesignCard design="Columns" bits={bits} selected={bits.design === "Columns"} onPick={() => pick("Columns")} />
-              <DesignCard design="Stacked" bits={bits} selected={bits.design === "Stacked"} onPick={() => pick("Stacked")} />
+              <DesignCard design="Columns" bits={bits} selected={bits.design === "Columns"} readOnly={readOnly} onPick={() => pick("Columns")} />
+              <DesignCard design="Stacked" bits={bits} selected={bits.design === "Stacked"} readOnly={readOnly} onPick={() => pick("Stacked")} />
             </div>
           </div>
-        </>
+        </fieldset>
       )}
-      {error && <p className="text-xs text-rose-600">{t(error)}</p>}
+      {error && <p className="text-xs text-rose-700">{t(error)}</p>}
       <OutletWaiters row={row} reload={reload} />
-      <GuestOrderingQr row={row} />
+      <GuestOrderingQr row={row} readOnly={readOnly} />
     </div>
   )
 }

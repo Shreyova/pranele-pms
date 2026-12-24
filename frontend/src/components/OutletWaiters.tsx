@@ -35,8 +35,8 @@ export default function OutletWaiters({ row }: { row: Row; reload: () => void })
   }
 
   return (
-    <div className="space-y-2 border-t border-zinc-200 pt-4">
-      <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{t("Waiters")}</div>
+    <div className="space-y-2 border-t border-zinc-100 pt-5">
+      <div className="text-sm font-semibold text-zinc-900">{t("Waiters")}</div>
       <p className="text-xs text-zinc-500">{t("Names the till offers in its Waiter box. No login needed.")}</p>
       {list?.waiters.length === 0 && <p className="text-xs text-zinc-500">{t("No waiters on the list yet.")}</p>}
       <ul className="space-y-1">
@@ -45,9 +45,9 @@ export default function OutletWaiters({ row }: { row: Row; reload: () => void })
             <label className="flex flex-1 items-center gap-2">
               <input type="checkbox" checked={!!w.active} disabled={!list.can_edit}
                 onChange={(e) => { void save(w.waiter_name, e.target.checked ? 1 : 0) }} />
-              <span className={w.active ? "" : "text-zinc-400 line-through"}>{w.waiter_name}</span>
+              <span className={w.active ? "" : "text-zinc-500 line-through"}>{w.waiter_name}</span>
             </label>
-            {!w.active && <span className="text-xs text-zinc-400">{t("Inactive")}</span>}
+            {!w.active && <span className="text-xs text-zinc-500">{t("Inactive")}</span>}
           </li>
         ))}
       </ul>
@@ -58,7 +58,7 @@ export default function OutletWaiters({ row }: { row: Row; reload: () => void })
           <Button type="submit" variant="outline" disabled={!name.trim()}>{t("Add")}</Button>
         </form>
       )}
-      {error && <p className="text-xs text-rose-600">{t(error)}</p>}
+      {error && <p className="text-xs text-rose-700">{t(error)}</p>}
     </div>
   )
 }
