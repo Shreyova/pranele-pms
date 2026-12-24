@@ -1,32 +1,35 @@
-import { useCallback, useEffect, useState } from "react"
+/** Management books: profit and loss for a period (/profit-and-loss) and what
+ *  is owed on a date (/balance-sheet). Every figure, totals included, comes
+ *  from kamra.books. Not statutory accounts: the page says so. */
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Info } from "lucide-react"
+
+import { InfoTip } from "../components/InfoTip"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
+import { SectionCard } from "../components/ui/section-card"
 import { call, getCurrentProperty } from "../lib/api"
-import { serverError } from "../lib/resource"
-import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { useT } from "../lib/i18n"
 import { fmtMoney, taxLabel, useLocale } from "../lib/money"
-import { t as translate, useUILanguage } from "../lib/i18n"
+import { serverError } from "../lib/resource"
+import { shortDay } from "../lib/shortDay"
+import { isoDate, todayPlus } from "../lib/stay"
+import { cn } from "../lib/utils"
 
-// Management P&L (/profit-and-loss) and balance sheet (/balance-sheet),
-// from kamra.books. Not statutory accounts: the screen says so.
-
-type Line = { key?: string; category?: string; amount: number | null; count?: number }
+type Line = { key: string; amount: number | null }
+type Spent = { category: string; amount: number }
 type PnL = {
-  from_date: string
-  to_date: string
   revenue: Line[]
   revenue_total: number
-  supplier_bills: Line[]
-  petty_cash: Line[]
-  paid_outs: { amount: number; count: number }
+  supplier_bills: Spent[]
+  petty_cash: Spent[]
+  paid_outs: { amount: number }
   expense_total: number
   net: number
   tax_collected: number
   tax_on_bills: number
 }
-type BS = {
-  as_of: string
+type Balance = {
   assets: Line[]
   assets_total: number
   liabilities: Line[]
@@ -50,173 +53,258 @@ const LABEL: Record<string, string> = {
   payables: "Owed to suppliers",
 }
 
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+type Period = readonly [from: string, to: string]
 
-function monthRange(offset: number): [string, string] {
+/** This month up to today, or a whole month before it. */
+function month(offset: number): Period {
   const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth() + offset, 1)
-  const end = offset === 0 ? now : new Date(now.getFullYear(), now.getMonth() + offset + 1, 0)
-  return [iso(start), iso(end)]
+  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1)
+  const last = new Date(now.getFullYear(), now.getMonth() + offset + 1, 0)
+  return [isoDate(first), offset === 0 ? todayPlus(0) : isoDate(last)]
 }
 
-const input = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+const PERIODS: [label: string, period: () => Period][] = [
+  ["Today", () => [todayPlus(0), todayPlus(0)]],
+  ["This month", () => month(0)],
+  ["Last month", () => month(-1)],
+]
+
+const box = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+const choice = "inline-flex h-8 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition"
+const chosen = "bg-white text-zinc-900 shadow-sm"
+const other = "text-zinc-600 hover:text-zinc-900"
+
+/** What the server answers for `args`; an answer that comes too late is dropped. */
+function useBooks<T>(method: string, args: Record<string, string>) {
+  const property = getCurrentProperty()
+  const [data, setData] = useState<T | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [asked, setAsked] = useState(0)
+  const query = JSON.stringify({ property, ...args })
+  // a date being typed is empty until it is whole
+  const ready = Object.values(args).every(Boolean)
+  useEffect(() => {
+    if (!ready) return
+    let live = true
+    call<T>(method, JSON.parse(query)).then(
+      (d) => {
+        if (!live) return
+        setData(d)
+        setError(null)
+      },
+      (e) => {
+        if (!live) return
+        // the last figures are for other dates
+        setData(null)
+        setError(serverError(e))
+      },
+    )
+    return () => { live = false }
+  }, [method, query, ready, asked])
+  const retry = useCallback(() => setAsked((n) => n + 1), [])
+  return { data, error, retry }
+}
 
 export default function ManagementBooks({ view }: { view: "pnl" | "balance" }) {
-  useUILanguage()
-  useLocale()
+  useLocale() // draws again once the currency is known
+  return view === "pnl" ? <ProfitAndLoss /> : <BalanceSheet />
+}
+
+/** The title, the way to the other page, and the dates. */
+function Page({ view, about, dates, error, onRetry, children }: {
+  view: "pnl" | "balance"
+  about: string
+  dates: ReactNode
+  error: string | null
+  onRetry: () => void
+  /** nothing yet while it loads */
+  children: ReactNode
+}) {
+  const { t } = useT()
   return (
-    <div className="w-full space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
-          <h1 className="text-2xl font-semibold">{translate(view === "pnl" ? "Profit and loss" : "Balance sheet")}</h1>
-          <p className="text-sm text-zinc-500">{translate("Management view from what Kamra records. Not statutory accounts.")}</p>
+    <>
+      <PageTitle>{t(view === "pnl" ? "Profit and loss" : "Balance sheet")}</PageTitle>
+      <div className="@container space-y-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="flex items-center gap-2">
+            <nav className="flex rounded-xl bg-zinc-100 p-1" aria-label={t("Books")}>
+              {([["pnl", "/profit-and-loss", "Profit and loss"], ["balance", "/balance-sheet", "Balance sheet"]] as const).map(([id, to, label]) => (
+                <Link key={id} to={to} aria-current={view === id ? "page" : undefined}
+                  className={cn(choice, view === id ? chosen : other)}>
+                  {t(label)}
+                </Link>
+              ))}
+            </nav>
+            <InfoTip>{about}</InfoTip>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-600 @[56rem]:ms-auto">{dates}</div>
         </div>
-        <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm">
-          <Link to="/profit-and-loss" className={`rounded-md px-3 py-1 ${view === "pnl" ? "bg-zinc-900 text-white" : "text-zinc-600"}`}>{translate("Profit and loss")}</Link>
-          <Link to="/balance-sheet" className={`rounded-md px-3 py-1 ${view === "balance" ? "bg-zinc-900 text-white" : "text-zinc-600"}`}>{translate("Balance sheet")}</Link>
-        </div>
+        {error ? <LoadFailedBanner error={error} onRetry={onRetry} /> : null}
+        {children || error ? children : (
+          <div className="h-72 animate-pulse rounded-xl bg-zinc-100" aria-busy="true" aria-label={t("Loading…")} />
+        )}
       </div>
-      {view === "pnl" ? <ProfitAndLoss /> : <BalanceSheet />}
-    </div>
+    </>
   )
 }
 
-function Note({ children }: { children: React.ReactNode }) {
+function Statement({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <p className="flex gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2 text-xs text-zinc-600">
-      <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-      <span>{children}</span>
-    </p>
+    <table className="w-full text-sm" aria-label={label}>
+      <tbody>{children}</tbody>
+    </table>
   )
 }
 
-function Row({ label, amount, strong, muted, indent }: { label: string; amount: number | null; strong?: boolean; muted?: boolean; indent?: boolean }) {
+function Row({ label, amount, none, total, indent }: {
+  label: string
+  amount?: number | null
+  /** said in place of a figure */
+  none?: string
+  total?: boolean
+  indent?: boolean
+}) {
   return (
-    <div className={`flex justify-between gap-3 py-1.5 ${strong ? "border-t border-zinc-200 font-semibold" : ""} ${muted ? "text-zinc-500" : ""}`}>
-      <span className={indent ? "pl-4" : ""}>{label}</span>
-      <span className={`tabular-nums ${amount != null && amount < 0 ? "text-rose-700" : ""}`}>
-        {amount == null ? translate("Today only") : fmtMoney(amount)}
-      </span>
-    </div>
+    <tr className={total ? "border-t border-zinc-300 font-semibold text-zinc-900" : "text-zinc-700"}>
+      <th scope="row" className={cn("py-1.5 pe-3 text-start align-top", total ? "font-semibold" : "font-normal", indent && "ps-4")}>{label}</th>
+      <td className={cn("whitespace-nowrap py-1.5 text-end align-top tabular-nums", none && "text-zinc-500", !none && Number(amount) < 0 && "text-rose-700")}>
+        {/* || 0: the server's -0 is nothing */}
+        {none ?? <bdi>{fmtMoney(amount || 0)}</bdi>}
+      </td>
+    </tr>
+  )
+}
+
+/** The result, last, with the tax beside it for reference. */
+function Result({ label, amount, tax, children }: { label: string; amount: number; tax: [string, number][]; children: ReactNode }) {
+  return (
+    <section className="rounded-xl bg-brand-50 px-4 py-3">
+      <dl>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold text-zinc-900">
+          <dt>{label}</dt>
+          <dd className={cn("text-xl tabular-nums", amount < 0 && "text-rose-700")}><bdi>{fmtMoney(amount)}</bdi></dd>
+        </div>
+        {tax.map(([name, value]) => (
+          <div key={name} className="mt-1 flex justify-between gap-4 text-sm text-zinc-600">
+            <dt>{name}</dt>
+            <dd className="whitespace-nowrap tabular-nums"><bdi>{fmtMoney(value)}</bdi></dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 border-t border-zinc-300 pt-2 text-xs text-zinc-600">{children}</p>
+    </section>
   )
 }
 
 function ProfitAndLoss() {
-  useUILanguage()
-  const [range, setRange] = useState<[string, string]>(() => monthRange(0))
-  const [data, setData] = useState<PnL | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-
-  const load = useCallback(() => {
-    setErr(null)
-    call<PnL>("kamra.books.profit_and_loss", {
-      property: getCurrentProperty(), from_date: range[0], to_date: range[1],
-    })
-      .then(setData)
-      .catch((e) => setErr(serverError(e)))
-  }, [range])
-  useEffect(load, [load])
+  const { t } = useT()
+  const [period, setPeriod] = useState<Period>(() => month(0))
+  const [from, to] = period
+  const { data, error, retry } = useBooks<PnL>("kamra.books.profit_and_loss", { from_date: from, to_date: to })
+  const nothing = t("None in this period.")
+  const spent = (title: string, lines: Spent[]) => lines.length ? (
+    <>
+      <tr>
+        <th scope="rowgroup" colSpan={2} className="pb-0.5 pt-2 text-start text-xs font-medium text-zinc-500">{title}</th>
+      </tr>
+      {lines.map((x) => <Row key={x.category} label={t(x.category)} amount={x.amount} indent />)}
+    </>
+  ) : <Row label={title} none={nothing} />
 
   return (
-    <>
-      <div className="flex flex-wrap items-end gap-2">
-        <Button variant="outline" onClick={() => setRange(monthRange(0))}>{translate("This month")}</Button>
-        <Button variant="outline" onClick={() => setRange(monthRange(-1))}>{translate("Last month")}</Button>
-        <input type="date" className={input} value={range[0]} onChange={(e) => setRange([e.target.value, range[1]])} />
-        <span className="pb-2 text-zinc-400">{translate("to")}</span>
-        <input type="date" className={input} value={range[1]} onChange={(e) => setRange([range[0], e.target.value])} />
-      </div>
-      {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
+    <Page view="pnl" error={error} onRetry={retry}
+      about={`${t("Management view from what Kamra records. Not statutory accounts.")} ${t("This is a management P&L. It counts what Kamra records: guest and company bills, restaurant bills, banquets, supplier bills and petty cash. Payroll, depreciation, loans and anything paid outside Kamra are not in it. Your accountant keeps the statutory books from the Accounting Export.")}`}
+      dates={
+        <>
+          <div className="flex rounded-xl bg-zinc-100 p-1">
+            {PERIODS.map(([label, get]) => {
+              const on = get().join() === period.join()
+              return (
+                <button key={label} type="button" aria-pressed={on} onClick={() => setPeriod(get())}
+                  className={cn(choice, on ? chosen : other)}>
+                  {t(label)}
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex items-center gap-2">
+            <input type="date" className={box} aria-label={t("From")} value={from} onChange={(e) => setPeriod([e.target.value, to])} />
+            {t("to")}
+            <input type="date" className={box} aria-label={t("To")} value={to} onChange={(e) => setPeriod([from, e.target.value])} />
+          </div>
+        </>
+      }>
       {data ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader><CardTitle className="text-base">{translate("Revenue")}</CardTitle></CardHeader>
-            <CardContent className="text-sm">
-              {data.revenue.map((r) => <Row key={r.key} label={translate(LABEL[r.key ?? ""] ?? r.key ?? "")} amount={r.amount} />)}
-              <Row label={translate("Total revenue")} amount={data.revenue_total} strong />
-              <p className="mt-2 text-xs text-zinc-500">{translate("Before tax. Room levy and go-live balances are not revenue.")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle className="text-base">{translate("Expenses")}</CardTitle></CardHeader>
-            <CardContent className="text-sm">
-              <p className="text-xs font-medium uppercase text-zinc-400">{translate("Supplier bills")}</p>
-              {data.supplier_bills.map((r) => <Row key={`b-${r.category}`} label={translate(r.category ?? "")} amount={r.amount} indent />)}
-              {!data.supplier_bills.length ? <p className="py-1.5 pl-4 text-zinc-400">{translate("None in this period.")}</p> : null}
-              <p className="mt-2 text-xs font-medium uppercase text-zinc-400">{translate("Petty cash")}</p>
-              {data.petty_cash.map((r) => <Row key={`p-${r.category}`} label={translate(r.category ?? "")} amount={r.amount} indent />)}
-              {!data.petty_cash.length ? <p className="py-1.5 pl-4 text-zinc-400">{translate("None in this period.")}</p> : null}
-              {data.paid_outs.amount ? <Row label={translate("Paid outs")} amount={data.paid_outs.amount} /> : null}
-              <Row label={translate("Total expenses")} amount={data.expense_total} strong />
-            </CardContent>
-          </Card>
-          <Card className="lg:col-span-2">
-            <CardContent className="pt-4 text-sm">
-              <Row label={translate("Profit for the period")} amount={data.net} strong />
-              <Row label={translate("{v0} collected on bills (owed to the government)", { v0: taxLabel() })} amount={data.tax_collected} muted />
-              <Row label={translate("{v0} paid on supplier bills", { v0: taxLabel() })} amount={data.tax_on_bills} muted />
-            </CardContent>
-          </Card>
-        </div>
+        <>
+          <div className="grid gap-4 @[48rem]:grid-cols-2">
+            <SectionCard title={t("Revenue")} tint="bg-emerald-50">
+              <Statement label={t("Revenue")}>
+                {data.revenue.map((x) => (
+                  <Row key={x.key} label={t(LABEL[x.key] ?? x.key)} amount={x.amount} none={x.amount ? undefined : nothing} />
+                ))}
+                <Row label={t("Total revenue")} amount={data.revenue_total} total />
+              </Statement>
+            </SectionCard>
+            <SectionCard title={t("Expenses")} tint="bg-amber-50">
+              <Statement label={t("Expenses")}>
+                {spent(t("Supplier bills"), data.supplier_bills)}
+                {spent(t("Petty cash"), data.petty_cash)}
+                <Row label={t("Paid outs")} amount={data.paid_outs.amount} none={data.paid_outs.amount ? undefined : nothing} />
+                <Row label={t("Total expenses")} amount={data.expense_total} total />
+              </Statement>
+            </SectionCard>
+          </div>
+          <Result label={t("Profit for the period")} amount={data.net} tax={[
+            [t("{v0} collected on bills (owed to the government)", { v0: taxLabel() }), data.tax_collected],
+            [t("{v0} paid on supplier bills", { v0: taxLabel() }), data.tax_on_bills],
+          ]}>
+            {t("Before tax. Room levy and go-live balances are not revenue.")}
+          </Result>
+        </>
       ) : null}
-      <Note>
-        {translate("This is a management P&L. It counts what Kamra records: guest and company bills, restaurant bills, banquets, supplier bills and petty cash. Payroll, depreciation, loans and anything paid outside Kamra are not in it. Your accountant keeps the statutory books from the Accounting Export.")}
-      </Note>
-    </>
+    </Page>
   )
 }
 
 function BalanceSheet() {
-  useUILanguage()
-  const [asOf, setAsOf] = useState(() => iso(new Date()))
-  const [data, setData] = useState<BS | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-
-  const load = useCallback(() => {
-    setErr(null)
-    call<BS>("kamra.books.balance_sheet", { property: getCurrentProperty(), as_of: asOf })
-      .then(setData)
-      .catch((e) => setErr(serverError(e)))
-  }, [asOf])
-  useEffect(load, [load])
+  const { t } = useT()
+  const [asOf, setAsOf] = useState(() => todayPlus(0))
+  const { data, error, retry } = useBooks<Balance>("kamra.books.balance_sheet", { as_of: asOf })
+  const side = (title: string, tint: string, lines: Line[], total: number) => (
+    <SectionCard title={title} tint={tint}>
+      <Statement label={title}>
+        {lines.map((x) => (
+          // the tills hold cash now; what they held on another day isn't kept
+          <Row key={x.key} label={t(LABEL[x.key] ?? x.key)} amount={x.amount} none={x.amount === null ? t("Today only") : undefined} />
+        ))}
+        <Row label={t("Total")} amount={total} total />
+      </Statement>
+    </SectionCard>
+  )
 
   return (
-    <>
-      <label className="flex items-center gap-2 text-sm text-zinc-600">
-        {translate("As of")}
-        <input type="date" className={input} value={asOf} max={iso(new Date())} onChange={(e) => setAsOf(e.target.value)} />
-      </label>
-      {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
+    <Page view="balance" error={error} onRetry={retry}
+      about={t("Management view from what Kamra records. Not statutory accounts.")}
+      dates={
+        <label className="flex items-center gap-2">
+          {t("As of")}
+          <input type="date" className={box} value={asOf} max={todayPlus(0)} onChange={(e) => setAsOf(e.target.value)} />
+        </label>
+      }>
       {data ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader><CardTitle className="text-base">{translate("Owed to the hotel")}</CardTitle></CardHeader>
-            <CardContent className="text-sm">
-              {data.assets.map((r) => <Row key={r.key} label={translate(LABEL[r.key ?? ""] ?? r.key ?? "")} amount={r.amount} />)}
-              <Row label={translate("Total")} amount={data.assets_total} strong />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle className="text-base">{translate("Owed by the hotel")}</CardTitle></CardHeader>
-            <CardContent className="text-sm">
-              {data.liabilities.map((r) => <Row key={r.key} label={translate(LABEL[r.key ?? ""] ?? r.key ?? "")} amount={r.amount} />)}
-              <Row label={translate("Total")} amount={data.liabilities_total} strong />
-            </CardContent>
-          </Card>
-          <Card className="lg:col-span-2">
-            <CardContent className="pt-4 text-sm">
-              <Row label={translate("Owed to the hotel, less owed by it")} amount={data.net} strong />
-              <Row label={translate("{v0} collected since {v1}", { v0: taxLabel(), v1: data.tax_month_from })} amount={data.tax_collected_month} muted />
-              <Row label={translate("{v0} paid on supplier bills since {v1}", { v0: taxLabel(), v1: data.tax_month_from })} amount={data.tax_on_bills_month} muted />
-            </CardContent>
-          </Card>
-        </div>
+        <>
+          <div className="grid gap-4 @[48rem]:grid-cols-2">
+            {side(t("Owed to the hotel"), "bg-emerald-50", data.assets, data.assets_total)}
+            {side(t("Owed by the hotel"), "bg-amber-50", data.liabilities, data.liabilities_total)}
+          </div>
+          <Result label={t("Owed to the hotel, less owed by it")} amount={data.net} tax={[
+            [t("{v0} collected since {v1}", { v0: taxLabel(), v1: shortDay(data.tax_month_from) }), data.tax_collected_month],
+            [t("{v0} paid on supplier bills since {v1}", { v0: taxLabel(), v1: shortDay(data.tax_month_from) }), data.tax_on_bills_month],
+          ]}>
+            {t("Only what Kamra can see. Your bank balance, fixed assets, loans and equity are not in Kamra, so this is not a full balance sheet. Tax is shown for reference: Kamra does not record what you have paid to the government.")}
+          </Result>
+        </>
       ) : null}
-      <Note>
-        {translate("Only what Kamra can see. Your bank balance, fixed assets, loans and equity are not in Kamra, so this is not a full balance sheet. Tax is shown for reference: Kamra does not record what you have paid to the government.")}
-      </Note>
-    </>
+    </Page>
   )
 }
