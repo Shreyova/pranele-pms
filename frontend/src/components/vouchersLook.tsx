@@ -5,6 +5,7 @@ import { t } from "../lib/i18n"
 import { cur, fmtAmount, moneyLocale } from "../lib/money"
 import type { Row } from "../lib/resource"
 import { shortDay } from "../lib/shortDay"
+import { todayPlus } from "../lib/stay"
 
 const text = (v: unknown) => (v == null ? "" : String(v))
 const num = (v: unknown) => Number(v) || 0
@@ -13,6 +14,11 @@ const percent = (row: Row) => row.discount_type !== "Amount"
 const amount = (n: number) => (Number.isInteger(n) ? n.toLocaleString(moneyLocale()) : fmtAmount(n))
 const value = (row: Row) => (percent(row) ? `${num(row.value)}%` : `${cur()}${amount(num(row.value))}`)
 const code = (row: Row) => <Badge>{text(row.voucher_code)}</Badge>
+/** Why a code no longer works, in the order kamra.pricing.validate_voucher checks. */
+const ended = (row: Row) =>
+  row.valid_to && text(row.valid_to).slice(0, 10) < todayPlus(0) ? "Expired"
+    : num(row.max_uses) > 0 && num(row.times_used) >= num(row.max_uses) ? "Used up" : null
+const status = (row: Row) => <ActiveStatus disabled={row.disabled} ended={ended(row)} />
 
 const WIDE = "hidden whitespace-nowrap @[45rem]:table-cell"
 
@@ -28,7 +34,7 @@ export const vouchersLook: ListLook = {
     { key: "min", label: "Min nights", fields: ["min_nights"], sort: "min_nights", end: true, className: WIDE, tone: "text-zinc-600", render: (row) => num(row.min_nights) },
     { key: "used", label: "Used", fields: ["times_used"], sort: "times_used", end: true, className: "whitespace-nowrap", tone: "text-zinc-600", render: (row) => num(row.times_used) },
     { key: "max", label: "Max uses", fields: ["max_uses"], sort: "max_uses", end: true, className: "whitespace-nowrap", tone: "text-zinc-600", render: (row) => num(row.max_uses) },
-    { key: "status", label: "Status", fields: ["disabled"], sort: "disabled", className: "ps-6", render: (row) => <ActiveStatus disabled={row.disabled} /> },
+    { key: "status", label: "Status", fields: ["disabled"], sort: "disabled", className: "ps-6", render: status },
   ],
   phone: (row, shows) => (
     <>
@@ -37,7 +43,7 @@ export const vouchersLook: ListLook = {
           {code(row)}
           {shows("value") ? <span className="font-medium text-zinc-900">{value(row)}</span> : null}
         </div>
-        {shows("disabled") ? <ActiveStatus disabled={row.disabled} /> : null}
+        {shows("disabled") ? status(row) : null}
       </div>
       <div className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-zinc-500">
         {shows("valid_to") && row.valid_to ? <span>{t("Valid until")} {shortDay(row.valid_to)}</span> : null}
