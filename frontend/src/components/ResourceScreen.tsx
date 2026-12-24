@@ -726,7 +726,7 @@ export function ResourceScreen({
   bulkActions?: BulkAction<Row>[] | ((reload: () => void) => BulkAction<Row>[])
   /** The primary "+ Add" button's own label and action, in place of the
    *  generic form (e.g. a booking dialog). */
-  add?: { label: string; onClick: () => void }
+  add?: { label: string; short?: string; onClick: () => void }
   /** Draws the rows its own way instead of one plain cell per column. */
   look?: ListLook
   /** Shows a record in a panel of its own instead of the drawer here; the
