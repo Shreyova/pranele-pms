@@ -10,13 +10,12 @@ import { PageTitle } from "../components/ui/page-title"
 import { call, getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { useCashierAuth } from "../lib/cashierAuth"
-import { uiDateLocale, useT } from "../lib/i18n"
+import { useT } from "../lib/i18n"
 import { cur, fmtAmount, fmtMoney, useLocale } from "../lib/money"
 import { pushDone } from "../lib/notifications"
 import { useRental } from "../lib/rental"
 import { serverError } from "../lib/resource"
-import { shortDay } from "../lib/shortDay"
-import { todayPlus } from "../lib/stay"
+import { clock, shortDay } from "../lib/shortDay"
 import { cn } from "../lib/utils"
 
 type Terminal = {
@@ -64,14 +63,6 @@ const box = "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm
 const SHORT = 10
 
 const round = (n: number) => Math.round(n * 100) / 100
-
-/** "2:05 PM" today, "22 Dec, 11:40 PM" on another day. */
-function clock(at?: string) {
-  if (!at) return ""
-  const time = new Date(at.replace(" ", "T").slice(0, 19))
-    .toLocaleTimeString(uiDateLocale(undefined), { hour: "numeric", minute: "2-digit" })
-  return at.slice(0, 10) === todayPlus(0) ? time : `${shortDay(at)}, ${time}`
-}
 
 function Problem({ text }: { text: string | null }) {
   const { t } = useT()
