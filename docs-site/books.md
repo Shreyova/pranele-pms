@@ -96,19 +96,19 @@ to see only those. A bill past its due date is marked **Overdue**.
 - **Deposits**: advance deposits due from guests arriving that day.
 - **Supplier bills**: bills falling due. Draft bills still awaiting
   approval count too, marked **draft** when you open a day, and the total
-  in drafts is shown above the table.
+  in drafts is shown under **Money out**.
 
 Anything already overdue is counted today. The position starts from the
 cash in open tills. Kamra does not know your bank balance, so type your
-cash and bank into **Cash and bank today** and press **Update** for a
-full picture. Click a day to see each item. The 15 and 30 day views add
-a subtotal after each week. On a phone the table shows each day's net and
-position; open a day for the detail.
+cash and bank into **Starting position** and press **Update** for a full
+picture. Each day says what is expected, the money in and out, and the
+position after it. Click a day to see each item. The 15 and 30 day views
+group the days by week, with the week's totals on top.
 
 Payroll, rent and other costs that you don't enter as supplier bills are
 not in it, and neither are extras guests may still spend.
 
-![Cash outlook for 5 days: the starting position, money in and out, the position after 5 days, and each day's company bills, guests leaving, deposits, supplier bills, net and position](/img/books/cash-outlook.png)
+![Cash outlook for 5 days: the starting position, money in and out, the position after 5 days, and what is expected each day, with the position after it](/img/books/cash-outlook.png)
 
 ## Profit and loss
 
