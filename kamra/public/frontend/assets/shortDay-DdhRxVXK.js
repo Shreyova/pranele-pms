@@ -1,1 +1,0 @@
-import{d as e}from"./bookingList-DH3SeL1V.js";import{aw as t,d as o}from"./index-Clc_Pg79.js";const n=a=>a?e(String(a).slice(0,10),t()==="en"?"en-GB":o(void 0),new Date().getFullYear()):"";export{n as s};
