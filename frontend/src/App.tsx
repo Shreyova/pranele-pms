@@ -98,6 +98,7 @@ const Groups = lazy(() => import("./screens/Groups"))
 const KitchenPrinters = lazy(() => import("./screens/KitchenPrinters"))
 const Today = lazy(() => import("./screens/Today"))
 const ConfiguredScreen = lazy(() => import("./screens/ConfiguredScreen"))
+const ShiftHandover = lazy(() => import("./screens/ShiftHandover"))
 const CalendarView = lazy(() =>
   import("./components/CalendarView").then((m) => ({ default: m.CalendarView })),
 )
@@ -374,7 +375,7 @@ export default function App() {
           />
           <Route
             path="shifts"
-            element={<ConfiguredScreen config="shiftsConfig" />}
+            element={<ShiftHandover />}
           />
           <Route path="setup" element={<Setup />} />
           <Route path="go-live" element={<GoLiveImport />} />
