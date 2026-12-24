@@ -68,7 +68,7 @@ currencies** for money.
 ## Check the hotel on your phone
 
 **Reports → Owner view** (also under **Revenue** and **Finance**, or
-search for "owner") is one column made for a phone. Pick **Today**,
+search for "owner") fits a phone and a computer. Pick **Today**,
 **Yesterday** or **Month to date** and it shows:
 
 - **Revenue** for the period, with occupancy, rooms sold, ADR and RevPAR,
