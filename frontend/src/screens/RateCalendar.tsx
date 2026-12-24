@@ -23,23 +23,10 @@ import {
 } from "../lib/nightPrices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { shortDay } from "../lib/shortDay"
+import { ruleParts, ruleText } from "../lib/stayRule"
 import { cn } from "../lib/utils"
-import type { NightRate, Restriction } from "../components/RateOptions"
+import type { NightRate } from "../components/RateOptions"
 import RateSheet from "../components/RateSheet"
-
-/** What one Rate Restriction asks, in short: "Min 2 nights", "No arrival". */
-function restrictionParts(r: Restriction, t: typeof translate): string[] {
-  return [
-    r.stop_sell && t("Stop-sell"),
-    r.closed_to_arrival && t("No arrival"),
-    r.closed_to_departure && t("No departure"),
-    r.min_nights > 0 && t("Min {n} nights", { n: r.min_nights }),
-    r.max_nights > 0 && t("Max {n} nights", { n: r.max_nights }),
-    (r.cut_off_hours ?? 0) > 0 && t("Cut-off {n} h", { n: r.cut_off_hours ?? 0 }),
-    (r.max_advance_days ?? 0) > 0 && t("Max {n} days ahead", { n: r.max_advance_days ?? 0 }),
-  ].filter((x): x is string => !!x)
-}
-const restrictionText = (r: Restriction, t: typeof translate) => restrictionParts(r, t).join(" · ")
 
 /** Where each layer of a price is changed. A rental's menu has no page for
  *  the ones marked `hotel`. */
@@ -708,7 +695,7 @@ export default function RateCalendar() {
             {(picked?.restrictions ?? []).map((z) => (
               <p key={`${z.name}-${z.rate_plan}`} className="text-rose-700">
                 {t("Restriction")}: <span className="font-medium">{z.name}</span>
-                {" "}({z.rate_plan || t("all rate plans")}) {restrictionText(z, t)}
+                {" "}({z.rate_plan || t("all rate plans")}) {ruleText(z, t)}
               </p>
             ))}
           </CardContent>
@@ -752,7 +739,7 @@ function Night({ night: x, at, name, base, price, on, tabStop, onFocus, onPress,
   const up = x.rate > base
   const down = x.rate < base
   const rules = x.restrictions ?? []
-  const parts = [...new Set(rules.flatMap((z) => restrictionParts(z, t)))]
+  const parts = [...new Set(rules.flatMap((z) => ruleParts(z, t)))]
   const closed = rules.some((z) => z.stop_sell && !z.rate_plan)
   const typed = x.calendar_price ? t("Priced in the calendar") : ""
   return (
@@ -773,7 +760,7 @@ function Night({ night: x, at, name, base, price, on, tabStop, onFocus, onPress,
           up ? t("Above BAR") : down ? t("Below BAR") : "", typed,
           parts.length ? `${t("Restricted")}: ${parts.join(", ")}` : "",
         ].filter(Boolean).join(", ")}
-        title={[typed, ...rules.map((z) => restrictionText(z, t))].filter(Boolean).join("\n") || undefined}
+        title={[typed, ...rules.map((z) => ruleText(z, t))].filter(Boolean).join("\n") || undefined}
         className={cn(
           "block w-full min-w-16 rounded-md px-2 py-2 text-end tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
           up ? "bg-amber-50 text-amber-900" : down ? "bg-sky-50 text-sky-900" : "text-zinc-700 hover:bg-zinc-50",

@@ -7052,6 +7052,8 @@
   "Members": "الأعضاء",
   "Membership fees": "رسوم العضوية",
   "Min {n} nights": "الحد الأدنى {n} ليالٍ",
+  "Min": "الأدنى",
+  "Max": "الأقصى",
   "Minutes": "الدقائق",
   "Minutes from creation until the task counts as overdue.": "الدقائق من الإنشاء حتى تُعتبر المهمة متأخرة.",
   "More options: deposit, rooms they can give back free": "خيارات إضافية: العربون، الغرف التي يمكن إرجاعها مجاناً",

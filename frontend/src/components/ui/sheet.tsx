@@ -22,6 +22,19 @@ export function Sheet(props: {
   // Escape does what the X does now, not what it did when the sheet opened
   const close = useRef(props.onClose)
   close.current = props.onClose
+  // the keyboard starts in the sheet, and goes back to what opened it
+  const panel = useRef<HTMLDivElement>(null)
+  const opener = useRef(document.activeElement)
+  useEffect(() => {
+    const el = panel.current
+    const from = opener.current
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true })
+    return () => {
+      const now = document.activeElement
+      if (from instanceof HTMLElement && from.isConnected && (!now || now === document.body || el?.contains(now)))
+        from.focus({ preventScroll: true })
+    }
+  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current()
@@ -42,13 +55,15 @@ export function Sheet(props: {
         aria-hidden
       />
       <div
-        className={
+        ref={panel}
+        tabIndex={-1}
+        className={"outline-none " + (
           props.wide
             ? "absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
             : props.medium
               ? "absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col bg-white shadow-2xl animate-sheet-in"
               : "absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl animate-sheet-in"
-        }
+        )}
       >
         <div className="flex items-start justify-between border-b border-zinc-100 px-6 py-4">
           <div>

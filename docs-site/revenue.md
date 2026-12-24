@@ -310,13 +310,12 @@ type and dates. Use it for a minimum stay over a festival, a maximum stay
 on a promotional plan, no arrivals on a Saturday, or to stop selling a
 plan for a few days.
 
-1. Open **Revenue → Stay restrictions → New**.
+1. Open **Revenue → Stay restrictions** and click **Add Restriction**.
 2. Give it a **Name**, a **Start date** and an **End date (inclusive)**.
 3. Pick a **Rate plan (blank = all)** and a **Room type (blank = all)**.
    A blank rate plan also covers the standard rate and the booking page.
-4. Optional: **Days of week (e.g. fri, sat)** to apply it only on those
-   days. To ask for something different on other days, add a second
-   restriction for them.
+4. Optional: tick **Days of week** to apply it only on those days. To ask
+   for something different on other days, add a second restriction for them.
 5. Set one or more:
    - **Minimum nights** and **Maximum nights**, for a stay that arrives on
      these dates. `0` means no limit.
