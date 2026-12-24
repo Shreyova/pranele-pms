@@ -1,7 +1,6 @@
 /** Currency Desk: today's buy and sell rates, a calculator that posts a
  *  guest's exchange, and the exchanges of the business date. */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
-import { Link } from "react-router-dom"
 import { Plus, RefreshCw, TriangleAlert } from "lucide-react"
 
 import { Badge } from "../components/ui/badge"
@@ -414,12 +413,7 @@ function Calculator({ rates, canPost, onPosted }: { rates: Rate[]; canPost: bool
 
   return (
     <SectionCard title={t("Calculator")} tint="bg-emerald-50">
-      {error?.includes("NO_OPEN_SESSION") ? (
-        <p role="alert" className="mb-2 flex flex-wrap gap-x-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          {t("Your till is closed")}
-          <Link to="/cashier" className="font-semibold hover:underline">{t("Open my till")}</Link>
-        </p>
-      ) : <Problem text={error} />}
+      <Problem text={error} />
       <form className="flex flex-wrap items-end gap-3 px-2 pt-1 text-sm" onSubmit={(e) => {
         e.preventDefault()
         void calculate()

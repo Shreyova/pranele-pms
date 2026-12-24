@@ -4221,6 +4221,7 @@
   "Post to room {num}": "Auf Einheit {num} buchen",
   "Post to the bill": "Auf die Rechnung buchen",
   "Post voucher": "Beleg buchen",
+  "Voucher posted: {amount}": "Beleg gebucht: {amount}",
   "Post {amount}": "{amount} buchen",
   "Postal code": "Postleitzahl",
   "Posted": "Gebucht",

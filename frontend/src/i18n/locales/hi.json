@@ -4362,6 +4362,7 @@
   "post to room or settle separately": "कमरे पर पोस्ट करें या अलग से सेटल करें",
   "Post to the bill": "बिल पर पोस्ट करें",
   "Post voucher": "वाउचर पोस्ट करें",
+  "Voucher posted: {amount}": "वाउचर पोस्ट हुआ: {amount}",
   "Postal code": "पिन कोड",
   "Posted": "पोस्ट हुआ",
   "Posted {amount} {type} to room {num}.": "कमरा {num} पर {amount} {type} पोस्ट हुआ।",

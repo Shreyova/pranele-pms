@@ -4362,6 +4362,7 @@
   "post to room or settle separately": "அறைக்குப் பதிவிடவும் அல்லது தனியாக செட்டில் செய்யவும்",
   "Post to the bill": "பில்லில் பதிவிடு",
   "Post voucher": "வவுச்சரைப் பதிவிடு",
+  "Voucher posted: {amount}": "வவுச்சர் பதிவானது: {amount}",
   "Postal code": "அஞ்சல் குறியீடு",
   "Posted": "பதிவிடப்பட்டது",
   "Posted {amount} {type} to room {num}.": "அறை {num}-க்கு {amount} {type} பதிவிடப்பட்டது.",

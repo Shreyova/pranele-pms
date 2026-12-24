@@ -847,6 +847,9 @@ business dates (up to 92 days).
    and the **Reason**.
 3. Press **Post voucher**. The cash comes out of your open till.
 
+The list shows who posted each voucher. Finance and Hotel Admin change the
+property's imprest with the pencil on its card.
+
 ![The Petty Cash screen with the New voucher form and a posted voucher](/img/billing/petty-cash.png)
 
 A supplier who sends a bill and is paid later is not petty cash: enter it

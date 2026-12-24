@@ -4049,6 +4049,7 @@
   "Post to room {num}": "ลงรายการเข้าห้อง {num}",
   "Post to the bill": "ลงบิล",
   "Post voucher": "ลงรายการใบสำคัญจ่าย",
+  "Voucher posted: {amount}": "บันทึกใบสำคัญแล้ว: {amount}",
   "Post {amount}": "ลงรายการ {amount}",
   "Postal code": "รหัสไปรษณีย์",
   "Posted": "ลงรายการแล้ว",

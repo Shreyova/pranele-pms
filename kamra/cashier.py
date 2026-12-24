@@ -671,7 +671,7 @@ def petty_cash_report(property: str, limit: int = 50):
 		"Petty Cash Voucher",
 		filters={"property": property, "status": "Posted"},
 		fields=["name", "voucher_date", "payee", "category", "amount",
-		        "reason", "status", "session"],
+		        "reason", "status", "session", "approver"],
 		order_by="voucher_date desc, creation desc",
 		limit_page_length=int(limit or 50),
 	)

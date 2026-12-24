@@ -4363,6 +4363,7 @@
   "post to room or settle separately": "ingiza kwenye chumba au lipa tofauti",
   "Post to the bill": "Weka kwenye bili",
   "Post voucher": "Rekodi vocha",
+  "Voucher posted: {amount}": "Vocha imerekodiwa: {amount}",
   "Postal code": "Msimbo wa posta",
   "Posted": "Imewekwa",
   "Posted {amount} {type} to room {num}.": "Imeweka {amount} {type} kwenye chumba {num}.",

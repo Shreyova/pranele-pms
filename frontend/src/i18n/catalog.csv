@@ -5470,6 +5470,7 @@ Post to room {num},Post to room {num},ترحيل إلى غرفة {num},Cargar a 
 post to room or settle separately,post to room or settle separately,ترحيل إلى الغرفة أو التسوية بشكل منفصل,cargar a la habitación o liquidar por separado,lançar no quarto ou acertar separadamente,挂房账或单独结清,components/CheckOutDialog.tsx,,translated
 Post to the bill,Post to the bill,ترحيل إلى الفاتورة,Registrar en la cuenta,Lançar na fatura,计入账单,screens/BanquetFunction.tsx,,translated
 Post voucher,Post voucher,ترحيل السند,Registrar vale,Lançar comprovante,入账凭证,screens/PettyCash.tsx,,translated
+Voucher posted: {amount},Voucher posted: {amount},تم ترحيل القسيمة: {amount},Vale registrado: {amount},Comprovante lançado: {amount},凭单已入账：{amount},,amount,translated
 Postal code,Postal code,الرمز البريدي,Código postal,Código postal,邮政编码,,,translated
 Posted,Posted,مُرحَّل,Registrado,Lançado,已入账,screens/Laundry.tsx,,translated
 Posted {amount} {type} to room {num}.,Posted {amount} {type} to room {num}.,تم ترحيل {amount} {type} إلى غرفة {num}.,Se registró {type} por {amount} en la habitación {num}.,Lançado {amount} {type} no quarto {num}.,已向 {num} 号房账入账 {amount} {type}。,screens/HkApp.tsx,amount type num,translated
