@@ -87,6 +87,7 @@ const TapeChart = lazy(() => import("./screens/TapeChart"))
 const Tickets = lazy(() => import("./screens/Tickets"))
 const Enquiries = lazy(() => import("./screens/Enquiries"))
 const Laundry = lazy(() => import("./screens/Laundry"))
+const LostFound = lazy(() => import("./screens/LostFound"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
 const MenuItems = lazy(() => import("./screens/MenuItems"))
@@ -371,7 +372,7 @@ export default function App() {
           <Route path="groups" element={<Groups />} />
           <Route
             path="lost-found"
-            element={<ConfiguredScreen config="lostFoundConfig" />}
+            element={<LostFound />}
           />
           <Route
             path="shifts"

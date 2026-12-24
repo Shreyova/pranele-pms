@@ -427,9 +427,9 @@ From the phone:
 
 ![Logging a found grey hoodie from room 204 on the phone app](/img/housekeeping/hk-log-item.png)
 
-The item lands in **Housekeeping → Lost & Found** as **In Storage**, with
-today's date and your name. The desk can also add items there with
-**New**.
+The item lands in **Rooms → Lost & found** as **In Storage**, with
+today's date and your name. In a hotel without the resort menu, find the
+page with search. The desk can also add items there with **Add Item**.
 
 ![The Lost & Found register: found and missing items with their room, the day they were logged and In Storage](/img/housekeeping/lost-found.png)
 
