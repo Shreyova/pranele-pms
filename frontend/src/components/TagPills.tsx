@@ -20,7 +20,7 @@ export default function TagPills({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
-        {selected.length === 0 && <span className="text-xs text-zinc-400">{noneSelected}</span>}
+        {selected.length === 0 && <span className="text-xs text-zinc-500">{noneSelected}</span>}
         {selected.map((p) => (
           <button
             key={p.key}
@@ -30,7 +30,7 @@ export default function TagPills({
             className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-800 hover:bg-brand-100"
           >
             {p.label}
-            <span aria-hidden className="text-brand-500">×</span>
+            <span aria-hidden className="text-brand-700">×</span>
           </button>
         ))}
       </div>

@@ -1,4 +1,4 @@
-/* A menu item's own stock, inside the Recipes window: switching it on (a new
+/* A menu item's own stock, inside its recipe: switching it on (a new
    stock item, or one that exists), seeing what is left, and switching it off. */
 
 import { useState } from "react"
@@ -56,14 +56,14 @@ export function TrackStockForm({ menuItem, itemName, ingredients, adopt, onDone,
         buy_uom: buyUom.trim() || null, buy_size: buySize === "" ? 0 : Number(buySize),
       })
   return (
-    <div className="mt-3 rounded-xl border border-zinc-200 p-4">
-      <div className="text-sm font-bold text-zinc-800">{translate("Track stock of {name}", { name: itemName })}</div>
+    <div className="rounded-xl border border-zinc-200 p-4">
+      <div className="text-sm font-medium text-zinc-900">{translate("Track stock of {name}", { name: itemName })}</div>
       <label className="mt-3 flex items-center gap-2 text-sm text-zinc-700">
         <input type="radio" checked={how === "new"} disabled={!!adopt} onChange={() => setHow("new")} />
         {translate("New stock item")}
       </label>
       {how === "new" && (
-        <div className="mt-2 grid gap-2 pl-6 sm:grid-cols-2">
+        <div className="mt-2 grid gap-2 ps-6 sm:grid-cols-2">
           <input className={box} value={name} onChange={(e) => setName(e.target.value)}
             aria-label={translate("Name")} placeholder={translate("Name")} />
           <input className={box} value={uom} onChange={(e) => setUom(e.target.value)} maxLength={16}
@@ -83,13 +83,13 @@ export function TrackStockForm({ menuItem, itemName, ingredients, adopt, onDone,
         {translate("Use an existing one")}
       </label>
       {how === "existing" && (
-        <div className="mt-2 pl-6">
+        <div className="mt-2 ps-6">
           <select className={`${box} w-full`} value={existing} disabled={!!adopt}
             aria-label={translate("Use an existing one")} onChange={(e) => setExisting(e.target.value)}>
             <option value="">{translate("Pick…")}</option>
             {ingredients.map((x) => <option key={x.name} value={x.name}>{x.ingredient_name} ({x.uom})</option>)}
           </select>
-          <p className="mt-1 text-xs text-zinc-400">{translate("For the same bottle sold at another outlet. Each outlet keeps its own stock.")}</p>
+          <p className="mt-1 text-xs text-zinc-500">{translate("For the same bottle sold at another outlet. Each outlet keeps its own stock.")}</p>
         </div>
       )}
       <Refused error={error} />
@@ -109,8 +109,8 @@ export function TrackedStock({ menuItem, name, uom, onHand, canChange, onDone }:
   const { busy, error, run } = useAction(onDone)
   const left = Math.round(onHand * 1000) / 1000
   return (
-    <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm">
-      <div className="font-bold text-zinc-800">
+    <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm">
+      <div className="font-medium text-zinc-900">
         {translate("Tracks its own stock: {name} · {qty} {uom} at this outlet", { name, qty: String(left), uom })}
       </div>
       <p className="mt-1 text-zinc-600">{translate("Each one sold takes 1 {uom}.", { uom })}</p>

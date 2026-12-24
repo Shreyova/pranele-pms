@@ -636,7 +636,8 @@ def recipe_overview(property: str):
 	movers - but you cannot decide that without seeing the list.
 
 	A dish with a recipe also says what one portion costs today and what is
-	left of its price; `uncosted` names the ingredients that stop that."""
+	left of its price; `uncosted` names the ingredients that stop that. One that
+	tracks its own stock says how much its outlet has (`own_stock`)."""
 	dishes = frappe.get_all(
 		"Menu Item", filters={"property": property},
 		fields=["name", "item_name", "outlet", "category", "available", "price",
@@ -655,13 +656,17 @@ def recipe_overview(property: str):
 	ings = {
 		i.name: i for i in frappe.get_all(
 			"Ingredient", filters={"name": ["in", list(used) or [""]]},
-			fields=["name", "ingredient_name", "cost_per_unit"])
+			fields=["name", "ingredient_name", "uom", "cost_per_unit"])
 	}
 	outlets = {
 		o.name: o for o in frappe.get_all(
 			"POS Outlet", filters={"name": ["in", list({d.outlet for d in dishes})]},
 			fields=["name", "outlet_name", *pos_prices.OUTLET_FIELDS])
 	}
+	own = {(s.outlet, s.ingredient): float(s.qty_on_hand or 0) for s in frappe.get_all(
+		"Ingredient Stock",
+		filters={"ingredient": ["in", [d.stock_ingredient for d in dishes if d.stock_ingredient] or [""]]},
+		fields=["outlet", "ingredient", "qty_on_hand"])}
 	bare = [n for n, i in ings.items() if float(i.cost_per_unit or 0) <= 0]
 	gaps = _cost_gaps(bare)
 
@@ -673,7 +678,13 @@ def recipe_overview(property: str):
 	for d in dishes:
 		rows = lines.get(d.name, [])
 		d["lines"] = len(rows)
-		d["tracked"] = bool(d.pop("stock_ingredient"))
+		stock = d.pop("stock_ingredient")
+		d["tracked"] = bool(stock)
+		# its recipe is one of that item, so `ings` holds it
+		d["own_stock"] = {
+			"name": ings[stock].ingredient_name, "uom": ings[stock].uom,
+			"qty": own.get((d.outlet, stock), 0.0),
+		} if stock in ings else None
 		outlet = outlets.get(d.outlet)
 		d["outlet_name"] = outlet.outlet_name if outlet else None
 		d["cost"] = portion_cost(

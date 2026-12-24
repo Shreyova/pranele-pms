@@ -49,11 +49,11 @@ access**; like every role, it reaches only the properties ticked there.
    category, veg or non-veg, a photo, a **course**, a **prep station**, and
    **allergen chips** from the master list. The station decides which kitchen
    printer gets the dish and which station filter shows it on the kitchen
-   display. To load a whole menu at once, use **Bulk upload** on the Menu
+   display. To load a whole menu at once, use **Bulk upload menu** on the Menu
    screen: upload a spreadsheet, check the preview, then run it. For milk,
    size or extras on a dish, see [Choices on a dish](#choices-on-a-dish).
 
-   ![The menu list: each item with its outlet, category, price and whether it is available, with Recipes, Bulk upload and New](/img/fnb/menu.png)
+   ![The menu by category: each item with its outlet, station, price, cost, margin and whether it is available, with Choices and Bulk upload menu](/img/fnb/menu.png)
 
 5. **Decide how KOTs reach the kitchen.** See
    [Kitchen printers](#kitchen-printers) and
@@ -643,19 +643,20 @@ par level. **Needs attention** lists what is low, out or below zero. When a
 dish uses it, **Stop selling** takes that dish off sale until you switch it on
 again in the menu.
 To set that level, select the figure (or **Set**) in the **Par** column;
-0 means no warning. Recipes are set on the **Menu** screen (**Recipes**).
+0 means no warning. A dish's recipe is set on the **Menu** screen: open the
+dish, add its ingredients under **Recipes**, then **Save**.
 
-Each dish with a recipe shows there what one portion **costs** today and the
+The menu list and the dish show what one portion **costs** today and the
 **margin** left from its menu price (before tax and service charge). The cost
 is each line's quantity times that ingredient's cost, added up. If any of its
-ingredients has no cost yet, no total is shown and the screen names it. Costs
+ingredients has no cost yet, no total is shown and the dish names it. Costs
 show to people who can see stock. Nothing is saved on the dish or on bills.
 
 ### Items with their own stock
 
 Something sold as it is bought, such as bottled water, can **track its own
-stock**. In **Recipes**, pick the item and choose **Track this item's own
-stock**: make a new stock item (unit, cost, buying unit), or use one that
+stock**. On **Menu**, open the item and under **Recipes** choose **Track this
+item's own stock**: make a new stock item (unit, cost, buying unit), or use one that
 exists, such as the same bottle at another outlet. Its recipe is then fixed at
 one of that item, so receiving, stock takes, wastage and cost work on it as on
 any ingredient. A dish already made of one of something can adopt it. **Stop
