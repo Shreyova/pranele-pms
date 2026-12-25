@@ -88,6 +88,7 @@ const Tickets = lazy(() => import("./screens/Tickets"))
 const Enquiries = lazy(() => import("./screens/Enquiries"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const FinanceCodes = lazy(() => import("./screens/FinanceCodes"))
+const RateSettings = lazy(() => import("./screens/RateSettings"))
 const LostFound = lazy(() => import("./screens/LostFound"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
@@ -284,15 +285,15 @@ export default function App() {
           />
           <Route
             path="rate-plans"
-            element={<ConfiguredScreen config="ratePlansConfig" />}
+            element={<RateSettings list="rate-plans" />}
           />
           <Route
             path="guardrails"
-            element={<ConfiguredScreen config="guardrailsConfig" />}
+            element={<RateSettings list="guardrails" />}
           />
           <Route
             path="seasons"
-            element={<ConfiguredScreen config="seasonsConfig" />}
+            element={<RateSettings list="seasons" />}
           />
           <Route
             path="rate-restrictions"
@@ -300,11 +301,11 @@ export default function App() {
           />
           <Route
             path="packages"
-            element={<ConfiguredScreen config="holidayPackagesConfig" />}
+            element={<RateSettings list="packages" />}
           />
           <Route
             path="long-stay"
-            element={<ConfiguredScreen config="longStayConfig" />}
+            element={<RateSettings list="long-stay" />}
           />
           <Route
             path="booking-window"
@@ -316,11 +317,11 @@ export default function App() {
           />
           <Route
             path="meal-plans"
-            element={<ConfiguredScreen config="mealPlansConfig" />}
+            element={<RateSettings list="meal-plans" />}
           />
           <Route
             path="experiences"
-            element={<ConfiguredScreen config="experiencesConfig" />}
+            element={<RateSettings list="experiences" />}
           />
           <Route path="billing" element={<Billing />} />
           <Route path="end-of-day" element={<EndOfDay />} />
