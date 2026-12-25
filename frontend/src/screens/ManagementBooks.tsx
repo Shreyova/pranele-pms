@@ -1,17 +1,16 @@
 /** Management books: profit and loss for a period (/profit-and-loss) and what
  *  is owed on a date (/balance-sheet). Every figure, totals included, comes
  *  from kamra.books. Not statutory accounts: the page says so. */
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 
 import { InfoTip } from "../components/InfoTip"
 import { LoadFailedBanner } from "../components/ui/load-failed"
 import { PageTitle } from "../components/ui/page-title"
 import { SectionCard } from "../components/ui/section-card"
-import { call, getCurrentProperty } from "../lib/api"
+import { useBooks } from "../lib/books"
 import { useT } from "../lib/i18n"
 import { fmtMoney, taxLabel, useLocale } from "../lib/money"
-import { serverError } from "../lib/resource"
 import { shortDay } from "../lib/shortDay"
 import { isoDate, todayPlus } from "../lib/stay"
 import { cn } from "../lib/utils"
@@ -73,37 +72,6 @@ const box = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text
 const choice = "inline-flex h-8 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition"
 const chosen = "bg-white text-zinc-900 shadow-sm"
 const other = "text-zinc-600 hover:text-zinc-900"
-
-/** What the server answers for `args`; an answer that comes too late is dropped. */
-function useBooks<T>(method: string, args: Record<string, string>) {
-  const property = getCurrentProperty()
-  const [data, setData] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [asked, setAsked] = useState(0)
-  const query = JSON.stringify({ property, ...args })
-  // a date being typed is empty until it is whole
-  const ready = Object.values(args).every(Boolean)
-  useEffect(() => {
-    if (!ready) return
-    let live = true
-    call<T>(method, JSON.parse(query)).then(
-      (d) => {
-        if (!live) return
-        setData(d)
-        setError(null)
-      },
-      (e) => {
-        if (!live) return
-        // the last figures are for other dates
-        setData(null)
-        setError(serverError(e))
-      },
-    )
-    return () => { live = false }
-  }, [method, query, ready, asked])
-  const retry = useCallback(() => setAsked((n) => n + 1), [])
-  return { data, error, retry }
-}
 
 export default function ManagementBooks({ view }: { view: "pnl" | "balance" }) {
   useLocale() // draws again once the currency is known
