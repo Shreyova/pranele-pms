@@ -230,7 +230,7 @@ Rate calendar shows **Follows STD +20%** under the room type.
 
 A season moves the nightly price between two dates.
 
-1. Open **Revenue → Seasons → New**.
+1. Open **Revenue → Seasons** and click **Add Season**.
 2. Give it a **Name**, a **Start date** and an **End date (inclusive)**.
 3. Pick a **Room type (blank = all)**, or leave it blank for the whole
    house.
@@ -239,9 +239,8 @@ A season moves the nightly price between two dates.
    - **Amount** - adds (or, if negative, takes off) a fixed amount per
      night.
    - **Absolute** - sets the nightly price to this value.
-5. Optional: **Days of week (e.g. fri, sat)** to apply it only on those
-   days. `weekend` means Saturday and Sunday; `weekday` means Monday to
-   Friday.
+5. Optional: tick **Days of week** to apply it only on those days. With
+   none ticked, it applies every day.
 6. Optional: **Minimum nights** (shortest stay on these dates) and
    **Non-refundable** (a stay touching these dates can't be cancelled
    free of charge).
@@ -263,7 +262,7 @@ A season moves the nightly price between two dates.
 A rate plan changes the whole stay's room total: Best Available Rate,
 non-refundable, corporate.
 
-1. Open **Revenue → Rate Plans → New**.
+1. Open **Revenue → Rate Plans** and click **Add Rate Plan**.
 2. Enter a **Name** and a **Code**.
 3. Pick a **Modifier type** and a **Modifier value**: **Percent** with
    `-10` is 10% off; **Amount** adds a fixed amount to the stay;
@@ -381,7 +380,7 @@ the same right as typing a price in the Rate calendar.
 
 ## Add meal plans
 
-1. Open **Revenue → Meal Plans → New**.
+1. Open **Revenue → Meal Plans** and click **Add Meal Plan**.
 2. Pick a **Code**: EP, CP, MAP or AP.
 3. Give it a **Label** guests understand, such as "Bed & breakfast".
 4. Enter **Price per adult / night** and **Price per child / night**.
@@ -415,7 +414,7 @@ its **Max uses**, and **Expired** after its **Valid to** date.
 
 Long stays can pay less per night without anyone typing a code.
 
-1. Open **Revenue → Long-stay Discounts → New**.
+1. Open **Revenue → Long-stay Discounts** and click **Add Discount**.
 2. Enter **Stays of at least (nights)** and the **Discount % off the room
    rate**, for example `7` and `10`.
 3. Optional: a **Room type**. Blank applies to every room type.
@@ -463,7 +462,7 @@ changed later: the days count from the day it was booked.
 Experiences are add-ons sold with a stay: a spa ritual, a tour, a
 candlelit dinner, an airport transfer.
 
-1. Open **Revenue → Experiences → New**.
+1. Open **Revenue → Experiences** and click **Add Experience**.
 2. Enter the **Name**, pick a **Category** (Spa, Tour, Dining, Activity,
    Transport, Other), and enter the **Price** and **Tax %**.
 3. Optional: **Duration (e.g. 90 min, half day)**, **Description (shown
@@ -471,7 +470,7 @@ candlelit dinner, an airport transfer.
 4. Tick **Show on the public booking page** to offer it on `/book`.
 5. Click **Save**.
 
-![The Experiences list: spa, tour, dining, activity and transport add-ons with their price, duration, and a 1 where each shows on the booking page](/img/revenue/experiences.png)
+![The Experiences list: spa, tour, dining, activity and transport add-ons with their price, duration, and a tick where each shows on the booking page](/img/revenue/experiences.png)
 
 Tick **Disabled** to stop selling one without deleting it. See
 [Booking engine](/booking-engine#offer-experiences) for what guests see.
@@ -489,11 +488,12 @@ page or the booking screen: the desk gives it on the folio (see
 
 Guardrails are the owner's limits on rate changes.
 
-1. Open **Revenue → Guardrails → New**.
+1. Open **Revenue → Guardrails** and click **Add Rate
+   Guardrail**.
 2. Pick a **Room type (blank = all)**.
 3. Enter **Floor price / night** and **Ceiling price / night**.
-4. Optional: **Days of week (e.g. fri, sat)**, so a weekend floor can sit
-   above the midweek one.
+4. Optional: tick **Days of week**, so a weekend floor can sit above the
+   midweek one.
 5. Click **Save**.
 
 ![Three guardrails: a house-wide 2,200 to 15,000, Deluxe 3,500 to 9,000, and Deluxe on Friday and Saturday 4,500 to 11,000](/img/revenue/guardrails.png)
