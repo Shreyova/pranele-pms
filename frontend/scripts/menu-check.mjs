@@ -120,4 +120,12 @@ for (const role of ROLES)
     for (const a of railApps(after)) assert.ok(firstPage(a) || a.items.some((i) => i.href), `${a.name} leads somewhere`)
   }
 
+// 6. a unit owner's login holds the Owner role and no app permission: it opens
+// My units (/unit-owners) and nothing else, whatever the property is or runs
+for (const [mode, modules] of [["rental", RENTAL], ["hotel", PLAIN], ["hotel", undefined], ["resort", ALL]]) {
+  const laid = menuApps(visibleApps(["Owner"], modules, { Property: ["read"] }), mode)
+  assert.deepEqual(laid.flatMap((a) => a.items.map((i) => i.to)), ["/unit-owners"], `Owner at a ${mode}`)
+  assert.equal(firstPage(laid[0]), "/unit-owners")
+}
+
 console.log(`menu-check: ok - rental ${names(rental).length}, hotel ${names(hotel).length}, resort ${names(resort).length} modules; ${ROLES.length} roles`)
