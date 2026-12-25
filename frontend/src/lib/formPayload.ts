@@ -12,7 +12,9 @@ export interface PayloadField {
 
 /** Whether the record says this field can no longer change. `loaded` is null for a new record. */
 export function isLocked(field: PayloadField, loaded: Record<string, unknown> | null): boolean {
-  return !!field.lockedBy && !!Number(loaded?.[field.lockedBy] ?? 0)
+  const by = field.lockedBy ? loaded?.[field.lockedBy] : null
+  // a 0/1 field, or text such as the record's name
+  return !!by && Number(by) !== 0
 }
 
 const same = (a: unknown, b: unknown) =>

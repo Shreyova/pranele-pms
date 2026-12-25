@@ -87,6 +87,7 @@ const TapeChart = lazy(() => import("./screens/TapeChart"))
 const Tickets = lazy(() => import("./screens/Tickets"))
 const Enquiries = lazy(() => import("./screens/Enquiries"))
 const Laundry = lazy(() => import("./screens/Laundry"))
+const FinanceCodes = lazy(() => import("./screens/FinanceCodes"))
 const LostFound = lazy(() => import("./screens/LostFound"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
@@ -437,11 +438,11 @@ export default function App() {
           <Route path="balance-sheet" element={<ManagementBooks view="balance" />} />
           <Route
             path="reason-codes"
-            element={<ConfiguredScreen config="reasonCodesConfig" />}
+            element={<FinanceCodes list="reason" />}
           />
           <Route
             path="transaction-codes"
-            element={<ConfiguredScreen config="transactionCodesConfig" />}
+            element={<FinanceCodes list="transaction" />}
           />
           <Route path="tickets" element={<Tickets />} />
           <Route path="enquiries" element={<Enquiries />} />
