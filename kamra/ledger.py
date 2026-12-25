@@ -2035,21 +2035,23 @@ def folio_history(property: str, query: str | None = None,
 
 		to = report_range_end(from_date, to_date)
 		filters.append(["closed_on", "between", [from_date, f"{to} 23:59:59"]])
+	# in the query, not on the rows it returned: those are only the latest 200
+	or_filters = None
+	if query and query.strip():
+		# % and _ are letters of the search, not wildcards
+		like = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+		or_filters = [[field, "like", f"%{like}%"]
+		              for field in ("guest_name", "invoice_number", "name", "reservation")]
 	rows = frappe.get_all(
 		"Folio",
 		filters=filters,
+		or_filters=or_filters,
 		fields=["name", "guest_name", "reservation", "status", "invoice_number",
 		        "grand_total", "payments_total", "balance", "closed_on",
 		        "modified"],
 		order_by="modified desc",
 		limit_page_length=200,
 	)
-	if query:
-		q = query.lower()
-		rows = [r for r in rows if q in (r.guest_name or "").lower()
-		        or q in (r.invoice_number or "").lower()
-		        or q in (r.name or "").lower()
-		        or q in (r.reservation or "").lower()]
 	# Attach reprint counts
 	for r in rows:
 		r["reprints"] = frappe.db.count("Folio Reprint", {"folio": r.name})
