@@ -2,37 +2,45 @@
     off, waiting for a manager, and what was approved or rejected. The
     approver is set in Settings -> Finance -> Cashier controls. */
 
-import { useState } from "react"
-import { getCurrentProperty } from "../lib/api"
+import { useCallback, useState } from "react"
+import { Link } from "react-router-dom"
 import AllowanceRequests from "../components/AllowanceRequests"
+import { InfoTip } from "../components/InfoTip"
+import { PageTitle } from "../components/ui/page-title"
+import { getCurrentProperty } from "../lib/api"
 import { useT } from "../lib/i18n"
+import { useLocale } from "../lib/money"
+import { Segments } from "./recreation/shared"
 
-const TABS = ["Pending", "Approved", "Rejected"] as const
+type Tab = "Pending" | "Approved" | "Rejected"
 
 export default function AllowanceApprovals() {
   const { t } = useT()
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Pending")
-  const label = { Pending: t("Waiting"), Approved: t("Approved"), Rejected: t("Rejected") }
+  useLocale() // draws again once the currency is known
+  const [tab, setTab] = useState<Tab>("Pending")
+  const [waiting, setWaiting] = useState<number | null>(null)
+  const counted = useCallback((n: number) => { if (tab === "Pending") setWaiting(n) }, [tab])
   return (
-    <div className="w-full max-w-3xl space-y-4">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{t("Billing")}</p>
-        <h1 className="text-2xl font-semibold">{t("Allowances to approve")}</h1>
-        <p className="text-sm text-zinc-500">
-          {t("Nothing is taken off a bill until a manager approves it. A rejection is kept with who and why.")}
-        </p>
+    <>
+      <PageTitle>{t("Allowances to approve")}</PageTitle>
+      <div className="max-w-3xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Segments value={tab} onChange={setTab} options={[
+              ["Pending", waiting ? `${t("Waiting")} (${waiting})` : t("Waiting")],
+              ["Approved", t("Approved")],
+              ["Rejected", t("Rejected")],
+            ]} />
+            <InfoTip label={t("Allowances to approve")}>
+              {t("Nothing is taken off a bill until a manager approves it. A rejection is kept with who and why.")}
+            </InfoTip>
+          </div>
+          <Link to="/billing" className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-600 hover:bg-zinc-50">
+            {t("Billing")}
+          </Link>
+        </div>
+        <AllowanceRequests key={tab} property={getCurrentProperty()} status={tab} onLoaded={counted} showStay />
       </div>
-      <div className="flex gap-2">
-        {TABS.map((k) => (
-          <button key={k} type="button" onClick={() => setTab(k)}
-            className={`rounded-full border px-3 py-1 text-xs ${tab === k
-              ? "border-brand-600 bg-brand-50 text-brand-800"
-              : "border-zinc-200 text-zinc-600 hover:bg-zinc-50"}`}>
-            {label[k]}
-          </button>
-        ))}
-      </div>
-      <AllowanceRequests key={tab} property={getCurrentProperty()} status={tab} showStay />
-    </div>
+    </>
   )
 }

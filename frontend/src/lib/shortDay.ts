@@ -7,10 +7,14 @@ import { todayPlus } from "./stay"
 export const shortDay = (v: unknown) =>
   v ? dayMonth(String(v).slice(0, 10), getLang() === "en" ? "en-GB" : uiDateLocale(undefined), new Date().getFullYear()) : ""
 
+const time = (at: string) =>
+  new Date(at.replace(" ", "T").slice(0, 19)).toLocaleTimeString(uiDateLocale(undefined), { hour: "numeric", minute: "2-digit" })
+
+/** "22 Dec, 11:40 PM", on any day. */
+export const dayTime = (at?: string | null) => (at ? `${shortDay(at)}, ${time(at)}` : "")
+
 /** "2:05 PM" today, "22 Dec, 11:40 PM" on another day. */
 export function clock(at?: string) {
   if (!at) return ""
-  const time = new Date(at.replace(" ", "T").slice(0, 19))
-    .toLocaleTimeString(uiDateLocale(undefined), { hour: "numeric", minute: "2-digit" })
-  return at.slice(0, 10) === todayPlus(0) ? time : `${shortDay(at)}, ${time}`
+  return at.slice(0, 10) === todayPlus(0) ? time(at) : dayTime(at)
 }
