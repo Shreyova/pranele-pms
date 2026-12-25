@@ -1,7 +1,7 @@
 import type { ScreenConfig } from "../components/ResourceScreen"
 import { floorSource } from "../components/ResourceScreen"
 import { lazy } from "react"
-import { BedDouble, CalendarDays, Clock, Globe, Package, ShieldCheck, Tag, Users, UsersRound, Wallet } from "lucide-react"
+import { BedDouble, CalendarDays, Clock, Globe, KeyRound, MessageSquareText, Package, Phone, Power, ShieldCheck, Tag, Users, UsersRound, Wallet } from "lucide-react"
 
 // Drawer panels load when a row is opened, not with the app shell
 const CompanyExtras = lazy(() => import("../components/CompanyExtras"))
@@ -609,8 +609,8 @@ export const roomBlocksConfig: ScreenConfig = {
     { field: "note", label: "Note" },
   ],
   form: [
-    { field: "room", label: "Room", type: "link", linkDoctype: "Room", linkPropertyScoped: true, required: true },
-    { field: "reason", label: "Reason", type: "select", options: ["House Use", "VIP Hold", "Owner", "Maintenance", "Other"], required: true },
+    { field: "room", label: "Room", type: "link", linkDoctype: "Room", linkPropertyScoped: true, required: true, missing: "Choose a room" },
+    { field: "reason", label: "Reason", type: "select", options: ["House Use", "VIP Hold", "Owner", "Maintenance", "Other"], required: true, missing: "Choose a reason" },
     { field: "from_date", label: "From date", type: "date", required: true },
     { field: "to_date", label: "To date (exclusive)", type: "date", required: true },
     { field: "block_status", label: "Status", type: "select", options: ["Active", "Released"] },
@@ -1103,7 +1103,7 @@ export const channelConnectionsConfig: ScreenConfig = {
   searchFields: ["phone_number", "provider"],
   filters: [
     { field: "channel", label: "Channel", options: ["WhatsApp", "Voice", "SMS"] },
-    { field: "active", label: "Active", options: ["1", "0"] },
+    { field: "active", label: "Active", options: ["1", "0"], optionLabels: { "1": "Yes", "0": "No" } },
   ],
   pageSize: 20,
   propertyScoped: true,
@@ -1115,24 +1115,38 @@ export const channelConnectionsConfig: ScreenConfig = {
     { field: "active", label: "Active", badge: true },
   ],
   form: [
-    { field: "channel", label: "Channel", type: "select", options: ["WhatsApp", "Voice", "SMS"], required: true },
-    { field: "provider", label: "Provider", type: "select", options: ["Meta Business", "HeyKoala", "Twilio", "Retell", "Vapi", "Custom"], required: true },
-    { field: "phone_number", label: "Phone number (display)", type: "data" },
-    { field: "external_account_id", label: "Meta phone number ID", type: "data", hint: "From Meta Business Manager > WhatsApp > API setup" },
-    { field: "credentials", label: "Access token", type: "data", hint: "Permanent Cloud API token - stored encrypted" },
-    { field: "webhook_secret", label: "Webhook verify token", type: "data", hint: "Any string; use the same one in Meta's webhook setup" },
-    { field: "app_secret", label: "Meta App Secret", type: "data", hint: "App settings > Basic. Required: inbound messages are signature-checked with it - stored encrypted" },
-    { field: "meta_language", label: "Template language code", type: "data" },
-    { field: "tpl_booking_confirmation", label: "Template: booking confirmation", type: "data", hint: "Args: guest, property, check-in, check-out" },
-    { field: "tpl_precheckin", label: "Template: self check-in link", type: "data", hint: "Args: guest, link" },
-    { field: "tpl_checkin_welcome", label: "Template: welcome at check-in", type: "data", hint: "Args: guest, property, room. Sent when Front Desk settings turn on the check-in welcome on WhatsApp" },
-    { field: "tpl_checkout_thanks", label: "Template: thank-you at check-out", type: "data", hint: "Args: guest, property, invoice number. Sent when Front Desk settings turn on the check-out thank-you on WhatsApp" },
-    { field: "tpl_payment_request", label: "Template: payment request", type: "data", hint: "Args: guest, amount, note" },
-    { field: "tpl_room_charge", label: "Template: room charge alert", type: "data", hint: "Args: guest, amount, what and where, balance. Sent only when Front Desk settings turn on room charge alerts" },
-    { field: "tpl_invoice", label: "Template: invoice", type: "data", hint: "Args: guest, invoice number, total, property. Sent by express check-out" },
-    { field: "tpl_post_stay", label: "Template: post-stay thank-you", type: "data", hint: "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing" },
-    { field: "tpl_winback", label: "Template: come-back message", type: "data", hint: "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing" },
-    { field: "active", label: "Active", type: "check", defaultValue: 1 },
+    { field: "channel", group: "line", label: "Channel", type: "select", options: ["WhatsApp", "Voice", "SMS"], required: true, missing: "Choose a channel" },
+    { field: "provider", group: "line", label: "Provider", type: "select", options: ["Meta Business", "HeyKoala", "Twilio", "Retell", "Vapi", "Custom"], required: true, missing: "Choose a provider" },
+    { field: "phone_number", group: "line", label: "Phone number (display)", type: "data" },
+    { field: "external_account_id", group: "meta", label: "Meta phone number ID", type: "data", hint: "From Meta Business Manager > WhatsApp > API setup" },
+    { field: "credentials", group: "meta", label: "Access token", type: "data", hint: "Permanent Cloud API token - stored encrypted" },
+    { field: "webhook_secret", group: "meta", label: "Webhook verify token", type: "data", hint: "Any string; use the same one in Meta's webhook setup" },
+    { field: "app_secret", group: "meta", label: "Meta App Secret", type: "data", hint: "App settings > Basic. Required: inbound messages are signature-checked with it - stored encrypted" },
+    { field: "meta_language", group: "templates", label: "Template language code", type: "data" },
+    { field: "tpl_booking_confirmation", group: "templates", label: "Template: booking confirmation", type: "data", hint: "Args: guest, property, check-in, check-out" },
+    { field: "tpl_precheckin", group: "templates", label: "Template: self check-in link", type: "data", hint: "Args: guest, link" },
+    { field: "tpl_checkin_welcome", group: "templates", label: "Template: welcome at check-in", type: "data", hint: "Args: guest, property, room. Sent when Front Desk settings turn on the check-in welcome on WhatsApp" },
+    { field: "tpl_checkout_thanks", group: "templates", label: "Template: thank-you at check-out", type: "data", hint: "Args: guest, property, invoice number. Sent when Front Desk settings turn on the check-out thank-you on WhatsApp" },
+    { field: "tpl_payment_request", group: "templates", label: "Template: payment request", type: "data", hint: "Args: guest, amount, note" },
+    { field: "tpl_room_charge", group: "templates", label: "Template: room charge alert", type: "data", hint: "Args: guest, amount, what and where, balance. Sent only when Front Desk settings turn on room charge alerts" },
+    { field: "tpl_invoice", group: "templates", label: "Template: invoice", type: "data", hint: "Args: guest, invoice number, total, property. Sent by express check-out" },
+    { field: "tpl_post_stay", group: "templates", label: "Template: post-stay thank-you", type: "data", hint: "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing" },
+    { field: "tpl_winback", group: "templates", label: "Template: come-back message", type: "data", hint: "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing" },
+    { field: "active", group: "active", label: "Active", type: "check", defaultValue: 1 },
+  ],
+  formGroups: [
+    { id: "line", name: "Line", icon: Phone,
+      tone: "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300",
+      band: "bg-blue-50/70 dark:bg-blue-500/10" },
+    { id: "meta", name: "Meta Business", icon: KeyRound,
+      tone: "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
+      band: "bg-emerald-50/70 dark:bg-emerald-500/10" },
+    { id: "templates", name: "Templates", icon: MessageSquareText,
+      tone: "bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+      band: "bg-violet-50/70 dark:bg-violet-500/10" },
+    { id: "active", name: "Active", icon: Power,
+      tone: "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+      band: "bg-amber-50/70 dark:bg-amber-500/10" },
   ],
 }
 

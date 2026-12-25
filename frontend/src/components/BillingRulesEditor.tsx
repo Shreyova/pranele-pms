@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { call, getCurrentProperty } from "../lib/api"
 import { Button } from "./ui/button"
-import type { Row } from "../lib/resource"
+import { serverError, type Row } from "../lib/resource"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { sellsAlcohol } from "../lib/money"
 
@@ -39,11 +39,12 @@ function shortLabel(d: BillingDefault) {
   return d.default.replace(/\s*\(.*\)\s*$/, "")
 }
 
-export default function BillingRulesEditor({ row }: { row: Row; reload: () => void }) {
+export default function BillingRulesEditor({ row, readOnly }: { row: Row; reload: () => void; readOnly?: boolean }) {
   useUILanguage()
   const [toCompany, setToCompany] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
   const [fallback, setFallback] = useState<BillingDefault | null>(null)
 
   function loadDefault() {
@@ -80,6 +81,7 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
 
   async function save() {
     setBusy(true)
+    setErr(null)
     try {
       await call("kamra.api.set_billing_rules", {
         company: row.name,
@@ -90,15 +92,17 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
       })
       setSaved(true)
       loadDefault()
+    } catch (e) {
+      setErr(serverError(e))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="border-t border-zinc-200 pt-4">
-      <h3 className="text-sm font-medium text-zinc-600">{translate("Billing rules")}</h3>
-      <p className="mb-2 mt-0.5 text-xs text-zinc-400">{sellsAlcohol()
+    <div className="rounded-xl border border-zinc-200 p-4">
+      <h3 className="text-sm font-semibold text-zinc-800">{translate("Billing rules")}</h3>
+      <p className="mb-2 mt-0.5 text-xs text-zinc-500">{sellsAlcohol()
         ? translate("Ticked charge types post to the Company folio on corporate stays. Everything else - and alcohol, always - bills to the guest.")
         : translate("Ticked charge types post to the Company folio on corporate stays. Everything else bills to the guest.")}</p>
       {fallback?.applies && (
@@ -110,8 +114,9 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
               : translate(" (the company pays nothing).")}{" "}{translate("Change it in Settings, Finance. Saving rules here replaces the default for this company.")}</p>
       )}
       {fallback && !fallback.credit_allowed && !fallback.has_rules && (
-        <p className="mb-2 text-xs text-zinc-400">{translate("No rules and no credit: everything bills to the guest.")}</p>
+        <p className="mb-2 text-xs text-zinc-500">{translate("No rules and no credit: everything bills to the guest.")}</p>
       )}
+      {!readOnly && (
       <div className="mb-2 flex gap-1.5">
         <button
           className="rounded-md border border-zinc-200 px-2 py-1 text-xs text-zinc-600 hover:border-brand-600"
@@ -135,6 +140,7 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
           }}
         >{translate("Nothing")}</button>
       </div>
+      )}
       <div className="grid grid-cols-2 gap-1.5">
         {ROUTABLE.map((t) => (
           <label key={t} className="flex items-center gap-2 text-sm">
@@ -142,18 +148,22 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
               type="checkbox"
               className="size-4 accent-brand-600"
               checked={toCompany.has(t)}
+              disabled={readOnly}
               onChange={() => toggle(t)}
             />
             {translate(t)}
           </label>
         ))}
       </div>
+      {err && <p className="mt-2 text-xs text-rose-600">{err}</p>}
+      {!readOnly && (
       <div className="mt-3 flex items-center gap-2">
         <Button variant="outline" disabled={busy} onClick={save}>
           {busy ? translate("Saving…") : translate("Save rules")}
         </Button>
         {saved && <span className="text-xs text-emerald-600">{translate("Saved")}</span>}
       </div>
+      )}
     </div>
   )
 }

@@ -18,7 +18,8 @@ app. Checking guests in and out is in [Front desk](/front-desk).
    booking window quotes them and cancelling applies them.
 3. **Add-ons, companies and travel agents**, if you sell them. Add-ons
    show as chips in the booking window; companies and travel agents come
-   from **Revenue → Companies** and **Travel Agents**.
+   from **Money → Company accounts** and **Settings → Connections →
+   Travel Agents**.
 
 ## Make a booking
 
@@ -541,7 +542,7 @@ house keep landing on it. Settle it when the group is done (see
 
 To keep a room free for house use, a VIP, the owner or maintenance:
 
-1. **Front Desk → Room Blocks → New**.
+1. Open **Bookings → Room blocks** and click **Add Room Block**.
 2. Pick the **Room** and the **Reason** (House Use, VIP Hold, Owner,
    Maintenance, Other).
 3. Set **From date** and **To date (exclusive)**, add a **Note**, and save.
