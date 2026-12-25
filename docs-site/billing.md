@@ -973,7 +973,7 @@ your currency.
 
 ## Check the books
 
-**Finance → Books check** shows the four folio ledgers: **Guest** (what
+**Money → Books check** shows the four folio ledgers: **Guest** (what
 in-house guests owe), **Deposit** (advances and security deposits held),
 **AR** (what companies owe) and **Package**. Pick **From** and **To** at
 the top: the ledger balances are as of the **To** date, and the journal by
@@ -993,7 +993,7 @@ For an earlier **To** date it shows the balances only.
 
 ![Books check: the line saying folios and ledgers agree, the four ledgers, and the journal by transaction code for the dates picked](/img/billing/books-check.png)
 
-Press **Who makes it up** on a ledger to list every folio with a balance
+Click a ledger's card (**Who makes it up**) to list every folio with a balance
 in it, biggest first. The (i) on each ledger explains what it holds and
 how a mistake is put right. The list and the journal both sort, choose
 columns and **Export CSV**. What each company owes, and how late, is in
