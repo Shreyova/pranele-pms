@@ -8,6 +8,8 @@ import { serverError, type Row } from "../lib/resource"
 import LinkedRecords from "./LinkedRecords"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
+import { SectionCard } from "./ui/section-card"
+import { Stat } from "./ui/stat"
 import { cur, useLocale, fmtAmount } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -17,6 +19,8 @@ import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardProblem, isCard } from "../lib/cardNetwork"
 import { changeGroupMode, groupPaymentDetails, type GroupPayment } from "../lib/groupPayment"
 import { isCash } from "../lib/splitPayment"
+import { shortDay } from "../lib/shortDay"
+import { cn } from "../lib/utils"
 
 /** One group, in the order the desk works it. A "What to do next" box
  *  follows the group's stage (quotation, before arrival, arrival day, in
@@ -151,8 +155,8 @@ const STATUS_TONE: Record<string, "green" | "amber" | "zinc"> = {
   "Checked In": "green",
   Confirmed: "amber",
 }
-const inputSm = "rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-const sectionTitle = "mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500"
+const inputSm = "rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+const linkCls = "inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-brand-600"
 
 function PaymentReference({ payment, onChange }: {
   payment: GroupPayment
@@ -204,12 +208,13 @@ export default function GroupControl({
   const [newDates, setNewDates] = useState({ check_in_date: "", check_out_date: "" })
   const [notice, setNotice] = useState<string | null>(null)
   const namesDirty = useRef(false)
+  const roomsDirty = useRef(false)
 
   const load = useCallback(() => {
     call<Detail>("kamra.api.group_detail", { group_booking: name })
       .then((r) => {
         setD(r)
-        // a live reload keeps names the desk is still typing
+        // a live reload keeps the names, rooms and terms the desk is still typing
         const fresh = Object.fromEntries(
           r.rooming_list.map((x) => [
             x.name,
@@ -217,24 +222,35 @@ export default function GroupControl({
           ]),
         )
         setNames((prev) => (namesDirty.current ? { ...fresh, ...prev } : fresh))
-        setBlocks(
-          r.pickup.map((p) => ({
-            room_type: p.room_type,
-            rooms_blocked: String(p.rooms_blocked),
-            block_rate: p.block_rate ? String(p.block_rate) : "",
-          })),
-        )
-        setCutoff(r.group.cutoff_date ?? "")
-        setTerms({
-          attrition_pct: r.group.attrition_pct ? String(r.group.attrition_pct) : "",
-          deposit_due: r.group.deposit_due ? String(r.group.deposit_due) : "",
-        })
+        if (!roomsDirty.current) {
+          setBlocks(
+            r.pickup.map((p) => ({
+              room_type: p.room_type,
+              rooms_blocked: String(p.rooms_blocked),
+              block_rate: p.block_rate ? String(p.block_rate) : "",
+            })),
+          )
+          setCutoff(r.group.cutoff_date ?? "")
+          setTerms({
+            attrition_pct: r.group.attrition_pct ? String(r.group.attrition_pct) : "",
+            deposit_due: r.group.deposit_due ? String(r.group.deposit_due) : "",
+          })
+        }
         setPick((pk) => ({ ...pk, room_type: r.pickup.find((p) => p.remaining > 0)?.room_type ?? r.pickup[0]?.room_type ?? "" }))
       })
       .catch((e) => setError(serverError(e)))
   }, [name])
   useEffect(load, [load])
   useRealtime(load)
+
+  const editBlocks = (change: (bs: BlockDraft[]) => BlockDraft[]) => {
+    roomsDirty.current = true
+    setBlocks(change)
+  }
+  const editTerms = (patch: Partial<typeof terms>) => {
+    roomsDirty.current = true
+    setTerms({ ...terms, ...patch })
+  }
 
   async function act(fn: () => Promise<unknown>, money = false) {
     setBusy(true)
@@ -268,6 +284,7 @@ export default function GroupControl({
         attrition_pct: Number(terms.attrition_pct) || 0,
         deposit_due: Number(terms.deposit_due) || 0,
       })
+      roomsDirty.current = false
       setNotice(status === "Confirmed" ? translate("Booking confirmed - the rooms are now kept for the group.") : translate("Saved."))
     })
 
@@ -288,7 +305,7 @@ export default function GroupControl({
 
   if (!d)
     return (
-      <p className="py-8 text-center text-sm text-zinc-400">
+      <p className="py-8 text-center text-sm text-zinc-500">
         {translate(error) ?? translate("Loading group…")}
       </p>
     )
@@ -423,7 +440,7 @@ export default function GroupControl({
           text: translate("This is a quotation - no rooms are kept yet. Send it to the client; when they agree, confirm it."),
           actions: (
             <>
-              <Link to={`/group-quote/${encodeURIComponent(name)}`} className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50">
+              <Link to={`/group-quote/${encodeURIComponent(name)}`} className={linkCls}>
                 {translate("Print quotation")}
               </Link>
               <Button disabled={busy} onClick={() => saveBlocks("Confirmed")}>{translate("Confirm booking")}</Button>
@@ -438,7 +455,7 @@ export default function GroupControl({
             days > 0 ? translate("Arrives in {v0} day(s).", { v0: String(days) }) : translate("Arrives today."),
             translate("{v0} of {v1} rooms have a guest name.", { v0: String(namedCount), v1: String(kept) }),
             stillFree > 0 && g.cutoff_date
-              ? translate("{v0} room(s) are kept free for the group until {v1}.", { v0: String(stillFree), v1: g.cutoff_date })
+              ? translate("{v0} room(s) are kept free for the group until {v1}.", { v0: String(stillFree), v1: shortDay(g.cutoff_date) })
               : "",
           ].filter(Boolean).join(" "),
           actions: (
@@ -447,7 +464,7 @@ export default function GroupControl({
               {d.money.deposits < d.money.deposit_due && (
                 <Button variant="outline" onClick={openDeposit}>{translate("Take deposit")}</Button>
               )}
-              <Link to={`/group-quote/${encodeURIComponent(name)}`} className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50">
+              <Link to={`/group-quote/${encodeURIComponent(name)}`} className={linkCls}>
                 {translate("Print quotation")}
               </Link>
             </>
@@ -503,13 +520,13 @@ export default function GroupControl({
   return (
     <div className="space-y-4">
       {/* header */}
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-lg font-semibold">{g.group_name}</div>
-          <div className="text-sm text-zinc-500">
-            {g.check_in_date} → {g.check_out_date}
+          <div className="text-sm text-zinc-600">
+            {shortDay(g.check_in_date)} – {shortDay(g.check_out_date)}
             {" · "}{translate("{v0} night(s)", { v0: String(daysBetween(g.check_in_date, g.check_out_date)) })}
             {g.company && <> · {g.company}</>}
+            {" · "}{g.name}
           </div>
         </div>
         <Badge tone={g.status === "Confirmed" ? "green" : g.status === "Open" ? "amber" : "zinc"}>
@@ -524,23 +541,11 @@ export default function GroupControl({
       </div>
 
       {/* at a glance */}
-      <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-        <div className="rounded-lg border border-zinc-200 px-3 py-2">
-          <div className="text-xs text-zinc-500">{translate("Rooms")}</div>
-          <div className="font-semibold">{translate("{v0} named of {v1}", { v0: String(namedCount), v1: String(kept) })}</div>
-        </div>
-        <div className="rounded-lg border border-zinc-200 px-3 py-2">
-          <div className="text-xs text-zinc-500">{translate("Room charges (with tax)")}</div>
-          <div className="font-semibold">{inr(Math.max(d.money.block_value, d.money.booked))}</div>
-        </div>
-        <div className="rounded-lg border border-zinc-200 px-3 py-2">
-          <div className="text-xs text-zinc-500">{translate("Paid so far")}</div>
-          <div className="font-semibold">{inr(d.money.paid)}</div>
-        </div>
-        <div className="rounded-lg border border-zinc-200 px-3 py-2">
-          <div className="text-xs text-zinc-500">{translate("Still to pay")}</div>
-          <div className="font-semibold text-brand-700">{inr(d.money.due)}</div>
-        </div>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Stat tint="bg-brand-50" label={translate("Rooms")}>{translate("{v0} named of {v1}", { v0: String(namedCount), v1: String(kept) })}</Stat>
+        <Stat tint="bg-zinc-100" label={translate("Room charges (with tax)")}><bdi>{inr(Math.max(d.money.block_value, d.money.booked))}</bdi></Stat>
+        <Stat tint="bg-emerald-50" label={translate("Paid so far")}><bdi>{inr(d.money.paid)}</bdi></Stat>
+        <Stat tint="bg-amber-50" label={translate("Still to pay")}><bdi>{inr(d.money.due)}</bdi></Stat>
       </div>
 
       {d.attrition.warn && (
@@ -556,20 +561,19 @@ export default function GroupControl({
         </div>
       )}
 
-      {error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>}
-      {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</div>}
+      {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>}
+      {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</div>}
 
       {/* tabs */}
-      <div className="flex gap-1 border-b border-zinc-200" role="tablist">
+      <div className="flex w-fit max-w-full rounded-xl bg-zinc-100 p-1" role="tablist">
         {tabs.map((tb) => (
           <button
             key={tb.key}
             role="tab"
             aria-selected={shownTab === tb.key}
             onClick={() => setTab(tb.key)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
-              shownTab === tb.key ? "border-brand-600 text-brand-700" : "border-transparent text-zinc-500 hover:text-zinc-800"
-            }`}
+            className={cn("h-8 rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand-600",
+              shownTab === tb.key ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900")}
           >{tb.label}</button>
         ))}
       </div>
@@ -579,7 +583,7 @@ export default function GroupControl({
         <div className="space-y-3">
           {list.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <Button disabled={busy || ciCount === 0} onClick={checkInAll}>
+              <Button variant="outline" disabled={busy || ciCount === 0} onClick={checkInAll}>
                 {translate("Check in ({v0})", { v0: String(ciCount) })}
               </Button>
               <Button
@@ -630,7 +634,7 @@ export default function GroupControl({
                   )
                 }
               >{translate("Cancel rooms")}</button>
-              <span className="text-xs text-zinc-400">
+              <span className="text-xs text-zinc-500">
                 {selected.size
                   ? translate("Only the {v0} ticked room(s)", { v0: String(selected.size) })
                   : translate("All rooms - tick rooms below to act on some")}
@@ -641,7 +645,7 @@ export default function GroupControl({
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2">
               <input type="date" aria-label={translate("New arrival")} className={inputSm}
                 value={newDates.check_in_date} onChange={(e) => setNewDates({ ...newDates, check_in_date: e.target.value })} />
-              →
+              –
               <input type="date" aria-label={translate("New departure")} className={inputSm}
                 value={newDates.check_out_date} onChange={(e) => setNewDates({ ...newDates, check_out_date: e.target.value })} />
               <Button
@@ -651,7 +655,7 @@ export default function GroupControl({
                   groupAction(
                     "kamra.api.group_amend_dates", { group_booking: name, ...newDates, confirm_price: 1 },
                     translate("Move {v0} room(s) to {v1} → {v2}? Each room's price is worked out again for the new dates.", {
-                      v0: String(amendCount), v1: newDates.check_in_date, v2: newDates.check_out_date,
+                      v0: String(amendCount), v1: shortDay(newDates.check_in_date), v2: shortDay(newDates.check_out_date),
                     }),
                     translate("moved"),
                   )
@@ -661,11 +665,11 @@ export default function GroupControl({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">{translate("Guest list")}</h3>
+            <h3 className="flex-1 text-sm font-semibold text-zinc-900">{translate("Guest list")}</h3>
             {list.some(active) && (
               <>
                 <Button variant="outline" disabled={busy} onClick={() => setPasteOpen((o) => !o)}>{translate("Paste from Excel")}</Button>
-                <Button disabled={busy || changedNames.length === 0} onClick={saveNames}>
+                <Button variant={changedNames.length ? "primary" : "outline"} disabled={busy || changedNames.length === 0} onClick={saveNames}>
                   {translate("Save names ({v0})", { v0: String(changedNames.length) })}
                 </Button>
               </>
@@ -690,11 +694,11 @@ export default function GroupControl({
           )}
 
           {list.length === 0 ? (
-            <p className="text-sm text-zinc-400">{translate("No guests yet - add them below.")}</p>
+            <p className="text-sm text-zinc-500">{translate("No guests yet - add them below.")}</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-zinc-400">
+            <table className="w-full text-sm max-sm:block">
+              <thead className="max-sm:block">
+                <tr className="max-sm:flex max-sm:items-center text-left text-xs text-zinc-500">
                   <th className="w-6 py-1 pr-2">
                     <input
                       type="checkbox"
@@ -704,15 +708,15 @@ export default function GroupControl({
                     />
                   </th>
                   <th className="py-1 pr-3 font-medium">{translate("Guest")}</th>
-                  <th className="py-1 pr-3 font-medium">{translate("Room")}</th>
-                  <th className="py-1 pr-3 font-medium">{translate("Status")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{translate("Owes")}</th>
-                  <th />
+                  <th className="py-1 pr-3 font-medium max-sm:sr-only">{translate("Room")}</th>
+                  <th className="py-1 pr-3 font-medium max-sm:sr-only">{translate("Status")}</th>
+                  <th className="py-1 pr-3 text-right font-medium max-sm:sr-only">{translate("Owes")}</th>
+                  <th className="max-sm:hidden" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100">
+              <tbody className="divide-y divide-zinc-100 max-sm:block">
                 {list.map((r) => (
-                  <tr key={r.name} className="align-top">
+                  <tr key={r.name} className="align-top max-sm:grid max-sm:grid-cols-[1.5rem_1fr_auto] max-sm:py-2">
                     <td className="py-2 pr-2">
                       <input
                         type="checkbox"
@@ -728,7 +732,7 @@ export default function GroupControl({
                         }
                       />
                     </td>
-                    <td className="py-1.5 pr-2">
+                    <td className="py-1.5 pr-2 max-sm:col-span-2 max-sm:pe-0">
                       {active(r) ? (
                         <div className="space-y-1">
                           <div className="flex items-center gap-1">
@@ -756,22 +760,22 @@ export default function GroupControl({
                         </div>
                       )}
                     </td>
-                    <td className="py-2 pr-3 text-zinc-600">
+                    <td className="py-2 pr-3 text-zinc-600 max-sm:col-start-2">
                       {r.room_type_name}
                       <div className={`text-xs ${r.room ? "text-zinc-500" : "text-amber-700"}`}>
                         {r.room ? translate("Room {v0}", { v0: String(r.room_number ?? short(r.room)) }) : translate("No room number yet")}
                       </div>
                       {(r.check_in_date !== g.check_in_date || r.check_out_date !== g.check_out_date) && (
-                        <div className="text-xs text-zinc-500">{r.check_in_date.slice(5)} → {r.check_out_date.slice(5)}</div>
+                        <div className="text-xs text-zinc-500">{shortDay(r.check_in_date)} – {shortDay(r.check_out_date)}</div>
                       )}
                     </td>
                     <td className="py-2 pr-3">
                       <Badge tone={STATUS_TONE[r.status] ?? "zinc"}>{translate(r.status)}</Badge>
                     </td>
-                    <td className={`py-2 pr-3 text-right ${r.own_balance > 0.5 ? "font-medium text-rose-700" : "text-zinc-400"}`}>
+                    <td className={`py-2 pr-3 text-right max-sm:col-start-2 max-sm:text-start ${r.own_balance > 0.5 ? "font-medium text-rose-700" : "text-zinc-500 max-sm:hidden"}`}>
                       {r.own_balance > 0.5 ? inr(r.own_balance) : "-"}
                     </td>
-                    <td className="py-1.5 text-right">
+                    <td className="py-1.5 text-right max-sm:col-start-3">
                       {r.status === "Confirmed" && (
                         <Button variant="outline" onClick={() => setCheckingIn(r.name)}>{translate("Check in")}</Button>
                       )}
@@ -830,8 +834,7 @@ export default function GroupControl({
       {/* ------------------------------ ROOMS ------------------------------ */}
       {shownTab === "rooms" && (
         <div className="space-y-4">
-          <div>
-            <h3 className={sectionTitle}>{translate("Rooms kept for this group")}</h3>
+          <SectionCard title={translate("Rooms kept for this group")} tint="bg-brand-50">
             <div className="space-y-2">
               {blocks.map((b, i) => {
                 const p = d.pickup.find((x) => x.room_type === b.room_type)
@@ -842,7 +845,7 @@ export default function GroupControl({
                       className={inputSm}
                       aria-label={translate("Room type")}
                       value={b.room_type}
-                      onChange={(e) => setBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, room_type: e.target.value } : x)))}
+                      onChange={(e) => editBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, room_type: e.target.value } : x)))}
                     >
                       <option value="">{translate("Room type…")}</option>
                       {d.room_types.map((rt) => <option key={rt.name} value={rt.name}>{rt.room_type_name}</option>)}
@@ -850,14 +853,13 @@ export default function GroupControl({
                     <label className="flex items-center gap-1 text-xs text-zinc-500">
                       {translate("Rooms")}
                       <input type="number" min={0} className={`${inputSm} w-20`} value={b.rooms_blocked}
-                        onChange={(e) => setBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, rooms_blocked: e.target.value } : x)))} />
+                        onChange={(e) => editBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, rooms_blocked: e.target.value } : x)))} />
                     </label>
                     <label className="flex items-center gap-1 text-xs text-zinc-500">
                       {translate("Group rate / night")}
                       <input type="number" min={0} className={`${inputSm} w-28`} placeholder={translate("Normal price")} value={b.block_rate}
                         disabled={!d.can_set_rate}
-                        title={d.can_set_rate ? undefined : translate("Only a Revenue Manager or Hotel Admin can set a group rate.")}
-                        onChange={(e) => setBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, block_rate: e.target.value } : x)))} />
+                        onChange={(e) => editBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, block_rate: e.target.value } : x)))} />
                     </label>
                     {p && (
                       <div className="flex min-w-40 flex-1 items-center gap-2">
@@ -868,14 +870,14 @@ export default function GroupControl({
                           {translate("{v0} with guests · {v1} free", { v0: String(p.picked_up), v1: String(p.remaining) })}
                           {Object.keys(p.nightly_counts ?? {}).length > 0 && (
                             <span className="block" title={translate("Rooms per night")}>
-                              {Object.entries(p.nightly_counts).map(([date, n]) => `${date.slice(5)}: ${n}`).join(" · ")}
+                              {Object.entries(p.nightly_counts).map(([date, n]) => `${shortDay(date)}: ${n}`).join(" · ")}
                             </span>
                           )}
                         </span>
                       </div>
                     )}
-                    <button aria-label={translate("Remove room type")} onClick={() => setBlocks((bs) => bs.filter((_, j) => j !== i))}
-                      className="text-zinc-300 hover:text-rose-500">
+                    <button aria-label={translate("Remove room type")} onClick={() => editBlocks((bs) => bs.filter((_, j) => j !== i))}
+                      className="rounded p-1.5 text-zinc-500 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-brand-600">
                       <Trash2 className="size-4" />
                     </button>
                   </div>
@@ -883,21 +885,24 @@ export default function GroupControl({
               })}
             </div>
             <Button variant="outline" className="mt-2"
-              onClick={() => setBlocks((bs) => [...bs, { room_type: "", rooms_blocked: "", block_rate: "" }])}>
+              onClick={() => editBlocks((bs) => [...bs, { room_type: "", rooms_blocked: "", block_rate: "" }])}>
               <Plus className="size-4" />{translate("Add room type")}
             </Button>
-          </div>
+            {d.can_set_rate ? null : (
+              <p className="mt-2 text-xs text-zinc-600">{translate("Only a Revenue Manager or Hotel Admin can set a group rate.")}</p>
+            )}
+          </SectionCard>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-zinc-600">{translate("Keep free rooms until")}</span>
-              <input type="date" className={`${inputSm} w-full`} value={cutoff} onChange={(e) => setCutoff(e.target.value)} />
+              <input type="date" className={`${inputSm} w-full`} value={cutoff} onChange={(e) => { roomsDirty.current = true; setCutoff(e.target.value) }} />
               <span className="mt-1 block text-xs text-zinc-500">{translate("After this date, rooms without a guest name go back on sale.")}</span>
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-zinc-600">{translate("Rooms they can give back free (%)")}</span>
               <input type="number" min={0} max={100} className={`${inputSm} w-full`} placeholder="0"
-                value={terms.attrition_pct} onChange={(e) => setTerms({ ...terms, attrition_pct: e.target.value })} />
+                value={terms.attrition_pct} onChange={(e) => editTerms({ attrition_pct: e.target.value })} />
               <span className="mt-1 block text-xs text-zinc-500">
                 {translate("Used so far: {v0}% of the kept room-nights ({v1} of {v2}).", {
                   v0: String(d.attrition.pickup_pct), v1: String(d.attrition.picked_room_nights), v2: String(d.attrition.blocked_room_nights),
@@ -916,7 +921,7 @@ export default function GroupControl({
             <div className="rounded-lg bg-zinc-50 px-4 py-2.5 text-sm">
               <span className="font-medium">{translate(d.event.event_type)}</span>
               <span className="text-zinc-500">
-                {" "}{translate("at ")}{short(d.event.venue)} · {d.event.event_date} · {d.event.attendees}{translate(" pax")}
+                {" "}{translate("at ")}{short(d.event.venue)} · {shortDay(d.event.event_date)} · {d.event.attendees}{translate(" pax")}
                 {d.event.quoted_amount ? ` · ${inr(d.event.quoted_amount)}` : ""}{" "}
               </span>
               <Badge tone={d.event.status === "Confirmed" ? "green" : "amber"}>{translate(d.event.status)}</Badge>
@@ -929,9 +934,9 @@ export default function GroupControl({
       {shownTab === "bill" && (
         <div className="space-y-4">
           {/* who pays */}
-          <div>
-            <h3 className={sectionTitle}>{translate("Who pays")}</h3>
-            <div className="space-y-2 rounded-lg border border-zinc-200 p-3 text-sm">
+          <SectionCard title={translate("Who pays")} tint="bg-brand-50"
+            tip={translate("Each guest pays their own extras (restaurant, laundry, liquor) on their own bill at check-out.")}>
+            <div className="text-sm">
               {g.company ? (
                 <p>{translate("Room charges go to {v0}; at the end they are sent to the company account.", { v0: g.company })}</p>
               ) : (
@@ -953,19 +958,15 @@ export default function GroupControl({
                   {g.master_pays && <span className="text-zinc-500">{translate("pays: {v0}", { v0: translate(g.master_pays) })}</span>}
                 </div>
               )}
-              <p className="text-xs text-zinc-500">
-                {translate("Each guest pays their own extras (restaurant, laundry, liquor) on their own bill at check-out.")}
-              </p>
             </div>
-          </div>
+          </SectionCard>
 
           {/* per guest */}
           {list.length > 0 && (
-            <div>
-              <h3 className={sectionTitle}>{translate("Each guest's own bill")}</h3>
+            <SectionCard title={translate("Each guest's own bill")} tint="bg-zinc-100">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-zinc-400">
+                  <tr className="text-left text-xs text-zinc-500">
                     <th className="py-1 pr-3 font-medium">{translate("Guest")}</th>
                     <th className="py-1 pr-3 text-right font-medium">{translate("Owes")}</th>
                     {g.master_reservation && <th className="py-1 pr-3 font-medium">{translate("Pays own room")}</th>}
@@ -978,9 +979,9 @@ export default function GroupControl({
                       <td className="py-1.5 pr-3">
                         {r.guest_name}
                         {r.is_master && <Star className="ml-1 inline size-3.5 text-amber-500" aria-label={translate("Main room")} />}
-                        <span className="ml-1 text-xs text-zinc-400">{translate(r.status)}</span>
+                        <span className="ml-1 text-xs text-zinc-500">{translate(r.status)}</span>
                       </td>
-                      <td className={`py-1.5 pr-3 text-right ${r.own_balance > 0.5 ? "font-medium text-rose-700" : "text-zinc-400"}`}>
+                      <td className={`py-1.5 pr-3 text-right ${r.own_balance > 0.5 ? "font-medium text-rose-700" : "text-zinc-500"}`}>
                         {r.own_balance > 0.5 ? inr(r.own_balance) : translate("Nothing")}
                       </td>
                       {g.master_reservation && (
@@ -1007,13 +1008,12 @@ export default function GroupControl({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </SectionCard>
           )}
 
           {/* the group bill */}
-          <div>
-            <h3 className={sectionTitle}>{translate("Group bill (room charges)")}</h3>
-            <div className="space-y-3 rounded-lg border border-zinc-200 p-3 text-sm">
+          <SectionCard title={translate("Group bill (room charges)")} tint="bg-amber-50">
+            <div className="space-y-3 text-sm">
               <div className="flex flex-wrap items-center gap-3">
                 {d.master_folio ? (
                   <Link to={`/billing/${encodeURIComponent(d.master_folio)}`} className="font-medium text-brand-700 hover:underline">
@@ -1038,7 +1038,7 @@ export default function GroupControl({
                 <label className="flex items-center gap-1 text-xs text-zinc-500">
                   {translate("asked")}
                   <input type="number" min={0} className={`${inputSm} w-24`} value={terms.deposit_due}
-                    onChange={(e) => setTerms({ ...terms, deposit_due: e.target.value })}
+                    onChange={(e) => editTerms({ deposit_due: e.target.value })}
                     onBlur={() => Number(terms.deposit_due || 0) !== g.deposit_due && saveBlocks()} />
                 </label>
                 {!deposit ? (
@@ -1137,7 +1137,7 @@ export default function GroupControl({
                 </div>
               )}
             </div>
-          </div>
+          </SectionCard>
 
           <LinkedRecords doctype="Group Booking" name={name} exclude={["group"]} />
         </div>

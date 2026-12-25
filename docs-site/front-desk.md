@@ -222,7 +222,7 @@ your register needs a copy.
 
 ### Check in a whole group
 
-Open the group under **Front Desk → Group Booking**. Under **What to do
+Open the group under **Bookings → Group bookings**. Under **What to do
 next**, press **Check in all**, or on the **Guests** tab press **Check in**
 with no rooms ticked (tick rooms to check in only those), and confirm. Every room arriving today goes in at
 once; a room not given yet gets a free room of the booked type. If no

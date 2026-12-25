@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Download, FileText, Plus, Trash2, Upload, X } from "lucide-react"
+import { Check, Download, FileText, Plus, Trash2, Upload } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import {
@@ -12,7 +12,11 @@ import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { freeCounts, type RoomSales } from "../lib/roomsToSell"
 import { useT } from "../lib/i18n"
+import { shortDay } from "../lib/shortDay"
+import { cn } from "../lib/utils"
+import { InfoTip } from "./InfoTip"
 import { Button } from "./ui/button"
+import { Sheet } from "./ui/sheet"
 import PhoneInput from "./PhoneInput"
 
 /** New group booking (corporate, wedding, event), in the order the desk
@@ -180,15 +184,19 @@ export default function GroupBookingDialog(props: {
   // what the block costs, priced by the server as the quotation will be
   useEffect(() => {
     if (!blockPayload.length || g.check_out_date <= g.check_in_date) { setPrices(null); return }
+    let live = true
     const timer = setTimeout(() => {
       call<Prices>("kamra.api.group_price_preview", {
         property: getCurrentProperty(),
         check_in_date: g.check_in_date,
         check_out_date: g.check_out_date,
         blocks: blockPayload,
-      }).then(setPrices).catch(() => setPrices(null))
+      }).then((p) => live && setPrices(p)).catch(() => live && setPrices(null))
     }, 400)
-    return () => clearTimeout(timer)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockKey])
 
@@ -381,35 +389,68 @@ export default function GroupBookingDialog(props: {
 
   const steps = [t("Group"), t("Rooms"), t("Guest names"), t("Price and confirm")]
 
-  return (
-    <div
-      className="fixed inset-0 z-50"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("New group booking")}
-      onKeyDown={(e) => e.key === "Escape" && props.onClose()}
-    >
-      <div className="absolute inset-0 bg-black/40 animate-fade-in" onClick={props.onClose} aria-hidden />
-      <div className="absolute inset-y-0 right-0 flex h-full w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3 lg:w-1/2">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4">
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight text-zinc-900">{t("New group booking")}</h2>
-            <ol className="mt-1 flex flex-wrap gap-3 text-xs">
-              {steps.map((s, i) => (
-                <li key={s} className={i + 1 === step ? "font-semibold text-brand-700" : "text-zinc-400"}>
-                  {i + 1}. {s}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <button onClick={props.onClose} aria-label={t("Close")} className="text-zinc-400 hover:text-zinc-700">
-            <X className="size-5" />
-          </button>
-        </header>
+  // a group already made shows in the list, however the sheet is closed
+  const typed = !!(g.group_name.trim() || g.guest_name.trim() || g.phone || g.company)
+  const close = () => {
+    if (result) props.onDone()
+    else if (!typed || window.confirm(t("Discard changes?"))) props.onClose()
+  }
+  // each step starts at its top
+  const top = useRef<HTMLOListElement>(null)
+  useEffect(() => { top.current?.scrollIntoView({ block: "end" }) }, [step])
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+  return (
+    <Sheet
+      medium
+      title={t("New group booking")}
+      onClose={close}
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          {result ? (
+            <>
+              <Button variant="outline" onClick={() => props.onDone()}>{t("Done")}</Button>
+              <Button onClick={() => props.onDone(result.group_booking)}>{t("Open group")}</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => (step === 1 ? close() : setStep(step - 1))}>
+                {step === 1 ? t("Cancel") : t("Back")}
+              </Button>
+              {step < 4 ? (
+                <Button disabled={!stepOk} onClick={next}>{t("Next")}</Button>
+              ) : (
+                <div className="flex gap-2">
+                  <Button variant="outline" disabled={busy} onClick={() => create(true)}>{t("Save as quotation")}</Button>
+                  <Button disabled={busy} onClick={() => create(false)}>{t("Book group")}</Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      }
+    >
+        <div className="space-y-4">
+          {!result && (
+            <ol ref={top} className="grid grid-cols-4 gap-2 text-xs">
+              {steps.map((s, i) => {
+                const n = i + 1
+                return (
+                  <li key={s}>
+                    {/* a step already done can be opened again */}
+                    <button type="button" disabled={n >= step} onClick={() => setStep(n)} aria-current={n === step ? "step" : undefined}
+                      className={cn("flex w-full items-start gap-1.5 border-t-2 pt-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+                        n <= step ? "border-brand-600" : "border-zinc-200",
+                        n === step ? "font-semibold text-brand-700" : n < step ? "text-zinc-700 hover:text-brand-700" : "text-zinc-500")}>
+                      {n < step ? <Check className="mt-px size-3.5 shrink-0 text-brand-600" aria-hidden /> : <span>{n}.</span>}
+                      <span>{s}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
+            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{t(error)}</div>
           )}
 
           {result ? (
@@ -430,7 +471,7 @@ export default function GroupBookingDialog(props: {
               {result.held > 0 && (
                 <p className="text-zinc-600">
                   {t("{n} room(s) are held for the group until {date}. Name guests into them from the group's rooming list.", {
-                    n: String(result.held), date: result.cutoff_date,
+                    n: String(result.held), date: shortDay(result.cutoff_date),
                   })}
                 </p>
               )}
@@ -452,7 +493,7 @@ export default function GroupBookingDialog(props: {
               )}
             </div>
           ) : step === 1 ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Group name")}</span>
                 <input className={inputCls} value={g.group_name} placeholder={t("e.g. Sharma Wedding")}
@@ -509,9 +550,10 @@ export default function GroupBookingDialog(props: {
             </div>
           ) : step === 2 ? (
             <div className="space-y-3">
-              <p className="text-sm text-zinc-600">
-                {t("How many rooms does the group need? These rooms are kept for the group until the guests are named.")}
-              </p>
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
+                {t("Rooms")}
+                <InfoTip label={t("Rooms")}>{t("How many rooms does the group need? These rooms are kept for the group until the guests are named.")}</InfoTip>
+              </h3>
               {blocks.map((b, i) => {
                 const over = !perNight(b) && free[b.room_type] !== undefined && (blockedByType[b.room_type] ?? 0) > free[b.room_type]
                 const price = prices?.rows.find((r) => r.room_type === b.room_type)
@@ -533,13 +575,12 @@ export default function GroupBookingDialog(props: {
                         <span className="mb-1 block text-xs text-zinc-500">{t("Group rate / night")}</span>
                         <input type="number" min={0} className={inputCls} value={b.rate} placeholder={t("Normal price")}
                           disabled={prices?.can_set_rate === false}
-                          title={prices?.can_set_rate === false ? t("Only a Revenue Manager or Hotel Admin can set a group rate.") : undefined}
                           onChange={(e) => setBlock(i, { rate: e.target.value })} />
                       </label>
                     ) : <span />}
-                    <button aria-label={t("Remove room row")} disabled={blocks.length === 1}
+                    <button aria-label={t("Remove room type")} disabled={blocks.length === 1}
                       onClick={() => setBlocks((bs) => bs.filter((_, j) => j !== i))}
-                      className="pb-2 text-zinc-300 hover:text-rose-500 disabled:opacity-30">
+                      className="rounded p-2 text-zinc-500 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-30">
                       <Trash2 className="size-4" />
                     </button>
                     <label className={`items-center gap-2 text-xs text-zinc-600 sm:col-span-4 ${nights.length > 1 && (more || b.nightly) ? "flex" : "hidden"}`}>
@@ -554,7 +595,7 @@ export default function GroupBookingDialog(props: {
                       <div className="flex flex-wrap gap-2 sm:col-span-4">
                         {nights.map((d) => (
                           <label key={d} className="block w-20">
-                            <span className="block text-xs text-zinc-500">{d.slice(5)}</span>
+                            <span className="block text-xs text-zinc-500">{shortDay(d)}</span>
                             <input type="number" min={0} className={`${inputCls} py-1`} value={b.nightly?.[d] ?? 0}
                               onChange={(e) => setBlock(i, { nightly: { ...b.nightly, [d]: Math.max(0, Number(e.target.value) || 0) } })} />
                           </label>
@@ -570,12 +611,15 @@ export default function GroupBookingDialog(props: {
                   </div>
                 )
               })}
+              {more && prices?.can_set_rate === false ? (
+                <p className="text-xs text-zinc-600">{t("Only a Revenue Manager or Hotel Admin can set a group rate.")}</p>
+              ) : null}
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="outline" onClick={() =>
                   setBlocks((bs) => [...bs, { room_type: options?.room_types[0]?.name ?? "", count: 1, rate: "", nightly: null }])}>
                   <Plus className="size-4" />{t("Add room type")}
                 </Button>
-                <button type="button" className="text-sm font-medium text-brand-700 hover:underline" onClick={() => setMore((m) => !m)}>
+                <button type="button" className="text-start text-sm font-medium text-brand-700 hover:underline" onClick={() => setMore((m) => !m)}>
                   {more ? t("Fewer options")
                     : nights.length > 1 ? t("More options: group rate, different rooms per night")
                       : t("More options: group rate")}
@@ -595,9 +639,10 @@ export default function GroupBookingDialog(props: {
             </div>
           ) : step === 3 ? (
             <div className="space-y-3 text-sm">
-              <p className="text-zinc-600">
-                {t("Name the guest for each room, one by one or from Excel. Rooms left empty stay held for the group and can be named later.")}
-              </p>
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
+                {t("Guest names")}
+                <InfoTip label={t("Guest names")}>{t("Name the guest for each room, one by one or from Excel. Rooms left empty stay held for the group and can be named later.")}</InfoTip>
+              </h3>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={() => setPasteOpen((o) => !o)}>{t("Paste from Excel")}</Button>
                 <Button variant="outline" onClick={() => fileRef.current?.click()}>
@@ -639,8 +684,8 @@ export default function GroupBookingDialog(props: {
                   onChange={(e) => setOwnDates(e.target.checked)} />
                 {t("Some guests stay fewer nights (set their own dates)")}
               </label>
-              <table className="w-full">
-                <thead>
+              <table className="w-full max-sm:block">
+                <thead className="max-sm:sr-only">
                   <tr className="text-left text-xs text-zinc-500">
                     <th className="py-1 pr-2 font-medium">#</th>
                     <th className="py-1 pr-2 font-medium">{t("Room type")}</th>
@@ -649,12 +694,12 @@ export default function GroupBookingDialog(props: {
                     {byMain && <th className="py-1 font-medium">{t("Main room")}</th>}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="max-sm:block">
                   {slots.map((s, i) => (
-                    <tr key={s.key} className="border-t border-zinc-100">
-                      <td className="py-1 pr-2 text-zinc-400">{i + 1}</td>
+                    <tr key={s.key} className="border-t border-zinc-100 max-sm:grid max-sm:grid-cols-[1.5rem_1fr_auto] max-sm:items-center max-sm:py-2">
+                      <td className="py-1 pr-2 text-zinc-500">{i + 1}</td>
                       <td className="py-1 pr-2 whitespace-nowrap">{typeName(s.room_type)}</td>
-                      <td className="py-1 pr-2">
+                      <td className="py-1 pr-2 max-sm:col-span-3 max-sm:pe-0">
                         <input className={`${inputCls} py-1`} aria-label={t("Guest for room {n}", { n: String(i + 1) })}
                           placeholder={t("Empty = name later")}
                           value={rooming[s.key]?.guest_name ?? ""}
@@ -669,7 +714,7 @@ export default function GroupBookingDialog(props: {
                               min={g.check_in_date} max={nights[nights.length - 1]}
                               value={rooming[s.key]?.check_in_date || s.auto.ci}
                               onChange={(e) => setGuest(s.key, { check_in_date: e.target.value })} />
-                            →
+                            –
                             <input type="date" className={`${inputCls} py-1 text-xs`} aria-label={t("Departure for room {n}", { n: String(i + 1) })}
                               min={addDay(rooming[s.key]?.check_in_date || s.auto.ci)} max={g.check_out_date}
                               value={rooming[s.key]?.check_out_date || s.auto.co}
@@ -677,14 +722,16 @@ export default function GroupBookingDialog(props: {
                           </div>
                         )}
                       </td>
-                      <td className="py-1 pr-2">
-                        <input className={`${inputCls} w-36 py-1`} aria-label={t("Phone for room {n}", { n: String(i + 1) })}
+                      <td className="py-1 pr-2 max-sm:order-last max-sm:col-span-3 max-sm:pe-0">
+                        <input className={`${inputCls} py-1 sm:w-36`} aria-label={t("Phone for room {n}", { n: String(i + 1) })}
+                          placeholder={t("Phone")}
                           value={rooming[s.key]?.phone ?? ""}
                           onChange={(e) => setGuest(s.key, { phone: e.target.value })} />
                       </td>
                       {byMain && (
-                        <td className="py-1 text-center">
-                          <input type="radio" aria-label={t("Main room")} checked={masterKey === s.key}
+                        <td className="py-1 text-center max-sm:col-start-3 max-sm:row-start-1">
+                          <span className="me-1.5 text-xs text-zinc-600 sm:hidden">{t("Main room")}</span>
+                          <input type="radio" name="main-room" aria-label={t("Main room")} checked={masterKey === s.key}
                             onChange={() => setMasterKey(s.key)} />
                         </td>
                       )}
@@ -731,7 +778,7 @@ export default function GroupBookingDialog(props: {
                   </tbody>
                 </table>
               )}
-              <button type="button" className="text-sm font-medium text-brand-700 hover:underline" onClick={() => setMore((m) => !m)}>
+              <button type="button" className="text-start text-sm font-medium text-brand-700 hover:underline" onClick={() => setMore((m) => !m)}>
                 {more ? t("Fewer options") : t("More options: deposit, rooms they can give back free")}
               </button>
               <div className={`gap-3 sm:grid-cols-2 ${more ? "grid" : "hidden"}`}>
@@ -765,7 +812,7 @@ export default function GroupBookingDialog(props: {
               )}
               <div className="space-y-1 rounded-lg bg-zinc-50 px-4 py-3">
                 <div className="font-medium">{g.group_name} · {t(g.group_type)}</div>
-                <div className="text-zinc-500">{g.check_in_date} → {g.check_out_date}</div>
+                <div className="text-zinc-500">{shortDay(g.check_in_date)} – {shortDay(g.check_out_date)}</div>
                 {Object.entries(blockedByType).map(([rt, n]) => {
                   const k = named.filter((s) => s.room_type === rt).length
                   return (
@@ -781,30 +828,6 @@ export default function GroupBookingDialog(props: {
             </div>
           )}
         </div>
-
-        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-zinc-200 px-6 py-3">
-          {result ? (
-            <>
-              <Button variant="outline" onClick={() => props.onDone()}>{t("Done")}</Button>
-              <Button onClick={() => props.onDone(result.group_booking)}>{t("Open group")}</Button>
-            </>
-          ) : (
-            <>
-              <Button variant="outline" onClick={() => (step === 1 ? props.onClose() : setStep(step - 1))}>
-                {step === 1 ? t("Cancel") : t("Back")}
-              </Button>
-              {step < 4 ? (
-                <Button disabled={!stepOk} onClick={next}>{t("Next")}</Button>
-              ) : (
-                <div className="flex gap-2">
-                  <Button variant="outline" disabled={busy} onClick={() => create(true)}>{t("Save as quotation")}</Button>
-                  <Button disabled={busy} onClick={() => create(false)}>{t("Book group")}</Button>
-                </div>
-              )}
-            </>
-          )}
-        </footer>
-      </div>
-    </div>
+    </Sheet>
   )
 }
