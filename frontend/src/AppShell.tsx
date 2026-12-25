@@ -868,6 +868,7 @@ export default function AppShell() {
   const [modules, setModules] = useState<string[] | undefined>(undefined)
   const [modulesAsked, setModulesAsked] = useState(false)
   const [modulesFailed, setModulesFailed] = useState(false)
+  const [modulesRefused, setModulesRefused] = useState(false)
   useEffect(() => {
     const load = () =>
       enabledModules()
@@ -875,9 +876,11 @@ export default function AppShell() {
           setModules(m)
           setModulesFailed(false)
         })
-        .catch(() => {
+        .catch((e) => {
           setModules(undefined)
           setModulesFailed(true)
+          // a unit owner's login may not ask; their menu doesn't depend on it
+          setModulesRefused((e as { status?: number }).status === 403)
         })
         .finally(() => setModulesAsked(true))
     load()
@@ -895,8 +898,8 @@ export default function AppShell() {
   const guessed = modulesFailed || (propsFailed && !row)
   const mode = guessed ? "hotel" : propertyMode(row?.property_kind, modules)
   useEffect(() => {
-    if (menuReady && guessed && hasMenu) pushAlert(t("Couldn't load property settings. Showing the standard menu."), "problem")
-  }, [menuReady, guessed, hasMenu])
+    if (menuReady && guessed && !modulesRefused && hasMenu) pushAlert(t("Couldn't load property settings. Showing the standard menu."), "problem")
+  }, [menuReady, guessed, modulesRefused, hasMenu])
   const rental = mode === "rental"
   useEffect(() => setRental(rental), [rental])
   const apps = menuApps(visibleApps(roles, modules, can), mode)

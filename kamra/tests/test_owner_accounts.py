@@ -70,6 +70,7 @@ class OwnerAccountsTest(UnitOwnerTest):
 		self.assertEqual((res.room, res.booked_by_name), (self.room_b, self.owner_b))
 		with self.assertRaises(frappe.ValidationError):  # the desk's clash check
 			_as(self.owner_b, owners.book_unit, PROP_A, self.room_b, d(4), d(6), "Guest C")
+		self.assertNotIn("Guest B", str(frappe.get_message_log()))  # it may name another guest
 
 	def test_manage_prices_only_a_unit_type_it_owns_outright(self):
 		with self.assertRaises(frappe.PermissionError):  # STD has the north wing's unit too

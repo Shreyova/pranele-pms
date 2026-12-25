@@ -193,6 +193,9 @@ export interface AppGate {
   /** fallback only: the gate opens when the user holds Property: app_<id>
    *  (Role Permission Manager); these were its defaults */
   roles: string[]
+  /** no Property: app_<id> exists and it is not a module to switch off: its
+   *  roles alone open it */
+  byRole?: true
 }
 
 export const APP_GATES: AppGate[] = [
@@ -225,7 +228,7 @@ export const APP_GATES: AppGate[] = [
     roles: ADMIN_ROLES },
   { id: "unit-owners", name: "My units",
     description: "Occupancy, bookings and revenue for the units you own.",
-    roles: ["Owner"] },
+    roles: ["Owner"], byRole: true },
 ]
 
 /** How the menu is laid out for a property - see propertyMode in menu.ts. */
@@ -821,7 +824,7 @@ export const appPerm = (id: string) => `app_${id.replace(/-/g, "_")}`
 export function openGates(roles: string[], modules?: string[], can: Can = null): Set<string> {
   return new Set(
     APP_GATES.filter(
-      (g) =>
+      (g) => g.byRole ? g.roles.some((r) => roles.includes(r)) :
         hasPerm(can, roles, "Property", appPerm(g.id), g.roles) &&
         (!modules?.length || modules.includes(g.id)),
     ).map((g) => g.id),
