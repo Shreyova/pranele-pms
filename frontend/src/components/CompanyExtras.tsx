@@ -6,7 +6,7 @@ import TaxExemptControl from "./TaxExemptControl"
 
 /** The corporate account editor's extra panels: tax exemption, credit terms,
  *  then billing rules. */
-export default function CompanyExtras(props: { row: Row; reload: () => void }) {
+export default function CompanyExtras(props: { row: Row; reload: () => void; readOnly?: boolean }) {
   const [exempt, setExempt] = useState<Row | null>(null)
   const name = props.row.name
   const loadExempt = () =>
@@ -18,13 +18,15 @@ export default function CompanyExtras(props: { row: Row; reload: () => void }) {
   return (
     <div className="space-y-4">
       {exempt && (
-        <TaxExemptControl
-          doctype="Corporate Account"
-          name={name}
-          exempt={Boolean(exempt.tax_exempt)}
-          reason={exempt.tax_exempt_reason as string | null}
-          onDone={loadExempt}
-        />
+        <div className="rounded-xl border border-zinc-200 p-4 empty:hidden">
+          <TaxExemptControl
+            doctype="Corporate Account"
+            name={name}
+            exempt={Boolean(exempt.tax_exempt)}
+            reason={exempt.tax_exempt_reason as string | null}
+            onDone={loadExempt}
+          />
+        </div>
       )}
       <CreditTermsEditor {...props} />
       <BillingRulesEditor {...props} />

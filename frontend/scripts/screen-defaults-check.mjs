@@ -28,7 +28,7 @@ assert.deepEqual(unpainted, [], "backgrounds in a shade the theme does not defin
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "screen-defaults-"))
 const stubs = `export const floorSource = {}; export const lazy = () => null
 export const t = (s) => s; export const cur = () => ""; export const locale = () => "en"; export const sellsAlcohol = () => true
-export const BedDouble = null, CalendarDays = null, Clock = null, Globe = null, Package = null, ShieldCheck = null, Tag = null, Users = null, UsersRound = null, Wallet = null`
+export const BedDouble = null, CalendarDays = null, Clock = null, Globe = null, KeyRound = null, MessageSquareText = null, Package = null, Phone = null, Power = null, ShieldCheck = null, Tag = null, Users = null, UsersRound = null, Wallet = null`
 await build({
   entryPoints: [path.join(src, "screens/configs.ts")],
   bundle: true, format: "esm", platform: "node", outfile: path.join(dir, "configs.mjs"), logLevel: "silent",

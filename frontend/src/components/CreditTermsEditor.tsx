@@ -76,18 +76,18 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
   if (!terms) return err ? <p className="text-xs text-rose-600">{translate(err)}</p> : null
   if (!terms.credit_allowed)
     return (
-      <div className="border-t border-zinc-200 pt-4">
-        <h3 className="text-sm font-medium text-zinc-600">{t("Credit terms")}</h3>
-        <p className="mt-0.5 text-xs text-zinc-400">
+      <div className="rounded-xl border border-zinc-200 p-4">
+        <h3 className="text-sm font-semibold text-zinc-800">{t("Credit terms")}</h3>
+        <p className="mt-0.5 text-xs text-zinc-500">
           {t("Tick Credit allowed and save to bill this company on the city ledger.")}
         </p>
       </div>
     )
 
   return (
-    <div className="border-t border-zinc-200 pt-4">
-      <h3 className="text-sm font-medium text-zinc-600">{t("Credit terms at this property")}</h3>
-      <p className="mb-2 mt-0.5 text-xs text-zinc-400">
+    <div className="rounded-xl border border-zinc-200 p-4">
+      <h3 className="text-sm font-semibold text-zinc-800">{t("Credit terms at this property")}</h3>
+      <p className="mb-2 mt-0.5 text-xs text-zinc-500">
         {t(
           "Bills are due the credit days after the invoice date. Credit control ({policy}) checks the limit and overdue bills at booking and check-out.",
           { policy: terms.policy },
@@ -109,7 +109,7 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
               setLimit(e.target.value)
             }}
           />
-          <span className="mt-0.5 block text-xs text-zinc-400">{t("0 = no limit")}</span>
+          <span className="mt-0.5 block text-xs text-zinc-500">{t("0 = no limit")}</span>
         </label>
         <div className="text-sm">
           <span className="mb-1 block text-zinc-500">{t("Payment terms")}</span>
@@ -143,7 +143,7 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
                   setDays(e.target.value)
                 }}
               />
-              <span className="mt-0.5 block text-xs text-zinc-400">
+              <span className="mt-0.5 block text-xs text-zinc-500">
                 {t("Credit days after the invoice date - 0 = due on the invoice date")}
               </span>
             </>
@@ -165,7 +165,7 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
           {saved && <span className="text-xs text-emerald-600">{t("Saved")}</span>}
         </div>
       ) : (
-        <p className="mt-2 text-xs text-zinc-400">{t("Finance or a Hotel Admin can change these.")}</p>
+        <p className="mt-2 text-xs text-zinc-500">{t("Finance or a Hotel Admin can change these.")}</p>
       )}
     </div>
   )

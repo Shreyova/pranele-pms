@@ -21,7 +21,7 @@ to them, certified with Booking.com, Agoda, Expedia, Airbnb and more.
 
    ![The New Channel Manager form with provider Channex, the API key, the Channex property ID, a webhook secret and 90 days to push](/img/channel-manager/new-connection.png)
 
-3. *Revenue → OTA Room Mappings*: one row per room type - your room
+3. *Settings → Connections → OTA Room Mappings*: one row per room type - your room
    type against the Channex `room_type_id` and `rate_plan_id`. The
    **Connection** and **Room type** lists only show the property you are
    working in. Kamra refuses a mapping whose room type belongs to another
@@ -214,7 +214,8 @@ the rooms in proportion to their rate card prices. **Walk-ins** booked
 on an OTA the same day work the same way: set **Booked via** in the
 walk-in form.
 
-**Default commission per site:** in **Revenue > Travel Agents**, add the
+**Default commission per site:** in **Settings → Connections → Travel
+Agents**, add the
 site with type **OTA** and its **Commission %** (name it as it appears
 in Booked via, for example "Booking.com"). New bookings from that site,
 keyed in or from the channel manager, record the commission on the
@@ -233,7 +234,8 @@ names from the channel managers are matched up, so "BookingCom" and
 These settings change only what goes to the channel manager. The desk
 and the booking page keep the plain price and every free room.
 
-- **Channel markup.** Open the row in **Revenue → OTA Room Mappings**.
+- **Channel markup.** Open the row in **Settings → Connections → OTA
+  Room Mappings**.
   Set **Channel markup** to **Percent** or **Amount**, then the **Markup
   value**. Percent 15 sends 115 for a 100 night. Amount adds the value
   to each night. To price one OTA differently, give it its own rate

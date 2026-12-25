@@ -554,7 +554,8 @@ unassigned bookings may sell. `0` never oversells.
 
 **Companies** are corporate accounts:
 
-1. Open **Revenue → Companies → New**.
+1. Open **Money → Company accounts** and click **Add Corporate
+   Account**.
 2. Enter the **Company name**, tax number and a contact.
 3. Optional: a **Negotiated rate plan**. Bookings for the company get
    it when no other plan is picked.
@@ -567,8 +568,9 @@ unassigned bookings may sell. `0` never oversells.
 ![A company record with contact, negotiated rate plan, credit allowed and billing rules](/img/revenue/company-form.png)
 
 **Travel agents** are booking sources with a commission. Open
-**Revenue → Travel Agents → New**, enter the **Agent name**, **Type**
-(Travel Agent, OTA, Tour Operator, Corporate Desk) and **Commission %**.
+**Settings → Connections → Travel Agents**, click **Add Travel Agent**, and
+enter the **Agent name**, **Type** (Travel Agent, OTA, Tour Operator,
+Corporate Desk) and **Commission %**.
 The desk picks the agent on the booking form, and Kamra works out the
 commission on that agent's bookings.
 
