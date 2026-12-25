@@ -8704,6 +8704,8 @@
   "Show guest contact": "Tampilkan kontak tamu",
   "Test pages sent to {n} printers.": "Halaman uji dikirim ke {n} printer.",
   "Remove {n} printers? Their KOTs go back to each till.": "Hapus {n} printer? KOT-nya kembali ke tiap kasir.",
+  "Remove {name}? Its KOTs go back to each till.": "Hapus {name}? KOT-nya kembali ke setiap kasir.",
+  "No questions yet.": "Belum ada pertanyaan.",
   "This guest has no email address. Add one on the booking.": "Tamu ini tidak memiliki alamat email. Tambahkan di pemesanan.",
   "Email is not set up for this site yet.": "Email belum diatur untuk situs ini.",
   "Email the self check-in link to the guest": "Kirim tautan check-in mandiri ke tamu lewat email",

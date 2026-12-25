@@ -37,6 +37,7 @@ import { useT, t as translate } from "../../lib/i18n"
 import { INDIA, INDIA_CURRENCY, NON_INDIA_PAGES, indiaOnly } from "../../lib/indiaOnly"
 import { useLocale } from "../../lib/money"
 import { serverError } from "../../lib/resource"
+import { useLeaveGuard } from "../../lib/useLeaveGuard"
 import { ModulesPage, StaffPage } from "./AccessPages"
 import { settingsSchema, setModuleEnabled, type SettingsSchema, type SettingsModule } from "./api"
 import {
@@ -198,26 +199,9 @@ export default function SettingsHub() {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  // leaving the tab with unsaved changes asks first
-  useEffect(() => {
-    if (!dirty) return
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener("beforeunload", onUnload)
-    // and so does a click on the menu, before the link is followed
-    const onLink = (e: MouseEvent) => {
-      const link = (e.target as Element).closest?.("a[href]")
-      if (!link || link.getAttribute("target") === "_blank" || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return
-      if (confirm(t("Leave without saving your changes?"))) return setDirty(false)
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    window.addEventListener("beforeunload", onUnload)
-    document.addEventListener("click", onLink, true)
-    return () => {
-      window.removeEventListener("beforeunload", onUnload)
-      document.removeEventListener("click", onLink, true)
-    }
-  }, [dirty, t])
+  // leaving with unsaved changes asks first
+  const dropChanges = useCallback(() => setDirty(false), [])
+  useLeaveGuard(dirty, { onLeave: dropChanges })
 
   const country = String(schema?.modules.find((m) => m.id === "general")?.values.country ?? "")
   const verifyOn = loc.integrations.verify_tax_id || loc.integrations.verify_guest_id

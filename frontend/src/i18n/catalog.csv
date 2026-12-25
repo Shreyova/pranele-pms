@@ -5582,6 +5582,9 @@ Printed on invoices. Add it when you have it.,Printed on invoices. Add it when y
 Printer name,Printer name,اسم الطابعة,Nombre de la impresora,Nome da impressora,打印机名称,screens/KitchenPrinters.tsx,,translated
 Printer removed.,Printer removed.,تمت إزالة الطابعة.,Impresora eliminada.,Impressora removida.,打印机已移除。,screens/KitchenPrinters.tsx,,translated
 Printer saved.,Printer saved.,تم حفظ الطابعة.,Impresora guardada.,Impressora salva.,打印机已保存。,screens/KitchenPrinters.tsx,,translated
+Remove {name}? Its KOTs go back to each till.,Remove {name}? Its KOTs go back to each till.,إزالة {name}؟ ستعود تذاكر المطبخ الخاصة بها إلى كل صندوق.,¿Quitar {name}? Sus comandas vuelven a cada caja.,Remover {name}? As comandas voltam para cada caixa.,移除 {name}？它的厨房单将回到各收银台打印。,,name,translated
+No questions yet.,No questions yet.,لا توجد أسئلة بعد.,Aún no hay preguntas.,Ainda não há perguntas.,还没有问题。,,,translated
+Suggested,Suggested,مقترح,Sugerido,Sugerido,已建议,,,translated
 Printers,Printers,الطابعات,Impresoras,Impressoras,打印机,screens/CashierBoard.tsx,,translated
 Printers at this property,Printers at this property,الطابعات في هذا العقار,Impresoras de este alojamiento,Impressoras nesta propriedade,本酒店的打印机,screens/KitchenPrinters.tsx,,translated
 Printing waited on the print dialog. Start Chrome with --kiosk-printing on this till to print KOTs instantly.,Printing waited on the print dialog. Start Chrome with --kiosk-printing on this till to print KOTs instantly.,انتظرت الطباعة نافذة الطباعة. شغّل Chrome مع ‎--kiosk-printing على هذه النقطة لطباعة تذاكر المطبخ فورًا.,La impresión quedó esperando el cuadro de diálogo. Inicie Chrome con --kiosk-printing en esta caja para imprimir las comandas al instante.,A impressão esperou na caixa de diálogo de impressão. Inicie o Chrome com --kiosk-printing para imprimir KOTs instantaneamente.,打印被打印对话框阻塞。在本收银台以 --kiosk-printing 启动 Chrome 即可即时打印厨房单。,screens/POS.tsx,,translated

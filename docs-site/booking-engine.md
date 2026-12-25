@@ -11,7 +11,7 @@ Revenue Managers and Hotel Admins set it up in the **Booking Engine** app.
 
 1. **Turn the page on.** **Booking Engine → Settings**: switch on
    **Public booking page is live** and pick a **Booking mode**. The
-   **Engine Live** box on the console does the same.
+   **Engine Live** switch on the console does the same.
 2. **Fill in the hotel profile.** **Booking Engine → Hotel Profile**:
    name, description, contact details, address and map position, and
    driving directions. Click **Save Changes** at the bottom.
