@@ -20,7 +20,7 @@ settings.
 
 ## Log a guest request
 
-1. Open **Operations → Guest Requests (Tickets)**.
+1. Open **Guests → Guest requests**.
 2. Press **New ticket**.
 3. Write the **Subject** ("Extra pillows for 201"), and pick the
    **Category**, **Priority** and **Room**. Add **Details** if staff need
@@ -30,7 +30,7 @@ settings.
 ![The New ticket form: subject, category Housekeeping, priority Medium, room 201 and details](/img/operations/new-ticket.png)
 
 The deadline starts now: the ticket is due after the minutes set for its
-priority. The list shows it as *due 10-19 22:40* (month-day, time).
+priority. The list shows the **Time left**, or how long it is overdue.
 
 ## Work a request through
 
@@ -40,19 +40,18 @@ count. Below them you can search by subject, room, guest or ticket id,
 and narrow by category, priority or age (**Open for over 1 day** and
 so on).
 
-Each open ticket has two buttons:
-
-- **Take it** gives the ticket to you. The line then says *with* your
-  name.
-- **Open** opens the ticket.
+The list shows each ticket's room, category, priority, who has it, time
+left and status. **Take it** gives a ticket nobody has to you. Click a
+ticket to open it.
 
 ![Logging a request for extra pillows in room 201, taking it and starting work](/img/operations/new-ticket.gif)
 
-An opened ticket shows its priority, status, room and guest, then
-**Age**, **Time left** (or **Overdue by**), **First response** and
-**SLA**. Under that:
+An opened ticket shows its **Age**, **Time left** (or **Overdue by**),
+**First response** and **SLA** on top. Under that:
 
-- **Who has it**: pick someone from the list, or press **Assign to me**.
+- **Details**: the status, priority, category, room and guest, and who
+  raised or solved it. In **Assigned to**, pick someone from the list, or
+  press **Assign to me**.
 - **Move it on**: **Start work** moves the ticket to **In Progress**.
   When it's done, write what was done and press **Mark solved**. The
   ticket moves to **Resolved** and leaves the **Open** tab.
@@ -81,7 +80,7 @@ has an open maintenance task, no second one is made.
 
 ## Where tickets come from
 
-The coloured badge after the category shows who raised the ticket.
+The coloured badge under the subject shows who raised the ticket.
 Tickets made on this screen have no badge.
 
 | Source | How it gets there |
