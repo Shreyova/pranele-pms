@@ -223,6 +223,14 @@ class UnitOwnerTest(AuditTestCase):
 		finally:
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 
+	def test_a_refused_save_says_only_why(self):
+		frappe.clear_messages()
+		with self.assertRaises(frappe.ValidationError):
+			owners.save_owner(PROP_A, "East wing", [self.room_a],
+			                  ["ut.owner.refused@example.com"], commission_percent=150)
+		log = [m["message"] for m in frappe.get_message_log()]
+		self.assertEqual(log, ["Commission must be between 0 and 100."])
+
 	def test_a_new_email_becomes_an_owner_login(self):
 		owners.save_owner(
 			PROP_A, "East wing", [self.room_a], ["ut.owner.new@example.com"])
