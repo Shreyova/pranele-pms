@@ -55,6 +55,30 @@ class ReportRangeTestCase(AuditTestCase):
 		self.assertEqual((ins["days"], ins["from_date"], ins["to_date"]), (7, start, end))
 		self.assertIsInstance(folio_history(PROP_A, from_date=start, to_date=end)["folios"], list)
 
+	def test_past_bills_search_reaches_beyond_the_latest_200(self):
+		def bill(guest, invoice=None, changed="2026-01-02"):
+			doc = frappe.get_doc({"doctype": "Folio", "property": PROP_A, "folio_type": "Guest",
+			                      "guest_name": guest, "status": "Open"})
+			doc.name = frappe.generate_hash(length=12)
+			doc.creation = doc.modified = changed
+			doc.invoice_number = invoice
+			doc.db_insert()
+			return doc.name
+
+		def found(query, **kw):
+			return [r.name for r in folio_history(PROP_A, query=query, **kw)["folios"]]
+
+		old = bill("Zubin O'Hara", "INV-ZZ_100%", changed="2020-01-01")
+		for i in range(201):
+			bill(f"Walk in {i}")
+		self.assertNotIn(old, found(None))
+		for query in ("zubin", " O'Hara ", "inv-zz_1", "100%", old):
+			self.assertEqual(found(query), [old], query)
+		self.assertEqual(found("zubin", status="Closed"), [])
+		# neither sign stands for other letters
+		self.assertEqual(found("z_bin"), [])
+		self.assertEqual(found("zu%n"), [])
+
 
 class FlashOccupancyTestCase(AuditTestCase):
 	"""Occupancy on the flash, as OPERA's Manager's Report counts it: rooms
