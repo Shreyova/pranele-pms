@@ -443,8 +443,9 @@ items you throw away or donate. Filter the list by **Kind** and
 **Finance → Shift Handover** keeps a record per shift (**Morning**,
 **Evening**, **Night**): opening cash, cash collected, payouts, closing
 cash, who you handed over to, and notes for the next shift. Press
-**New**, fill it in, and set **Status** to **Closed** when the next shift
-has taken over.
+**Add Handover**, fill it in, and set **Status** to **Closed** when the next
+shift has taken over. The date starts on the business date. Finance can read
+the handovers but not change them.
 
 Closing a till fills in that shift's cash figures and adds a line to the notes.
 What you wrote there stays.

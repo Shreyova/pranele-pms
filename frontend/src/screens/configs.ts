@@ -689,6 +689,7 @@ export const shiftsConfig: ScreenConfig = {
   title: "Shift Handover",
   recordName: "Handover",
   description: "Cash count and follow-ups passed between shifts.",
+  words: { saved: "Saved" },
   propertyScoped: true,
   orderBy: "shift_date desc",
   columns: [
@@ -696,18 +697,18 @@ export const shiftsConfig: ScreenConfig = {
     { field: "shift_date", label: "Date" },
     { field: "shift", label: "Slot", badge: true },
     { field: "status", label: "Status", badge: true },
-    { field: "closing_cash", label: `Closing cash ${cur()}` },
+    { field: "closing_cash", label: "Closing cash" },
   ],
   form: [
     { field: "shift", label: "Shift", type: "select", options: ["Morning", "Evening", "Night"], required: true },
-    { field: "shift_date", label: "Date", type: "date", required: true, notPast: true },
+    { field: "shift_date", label: "Date", type: "date", required: true },
     { field: "opening_cash", label: "Opening cash", type: "currency" },
     { field: "cash_collected", label: "Cash collected", type: "currency" },
     { field: "payouts", label: "Payouts", type: "currency" },
     { field: "closing_cash", label: "Closing cash", type: "currency" },
     { field: "handed_over_to", label: "Handed over to", type: "link", linkDoctype: "User" },
-    { field: "status", label: "Status", type: "select", options: ["Open", "Closed"] },
-    { field: "handover_notes", label: "Handover notes", type: "data" },
+    { field: "status", label: "Status", type: "select", options: ["Open", "Closed"], defaultValue: "Open" },
+    { field: "handover_notes", label: "Handover notes", type: "text" },
   ],
 }
 
