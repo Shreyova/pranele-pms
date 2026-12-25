@@ -112,8 +112,8 @@ not in it, and neither are extras guests may still spend.
 
 ## Profit and loss
 
-**Finance → Profit and loss** shows a period (this month, last month, or
-any dates up to a year):
+**Finance → Profit and loss** shows a period (today, this month, last
+month, or any dates up to a year):
 
 - **Revenue** before tax by department: rooms (less room discounts),
   food and beverage, banquets and other income, less allowances (credit
@@ -126,13 +126,15 @@ any dates up to a year):
   awaiting approval are left out until approved (the cash outlook shows
   them as drafts).
 - **Profit for the period**, plus the tax collected on bills and the tax
-  paid on supplier bills, for reference.
+  paid on supplier bills, for reference. A loss is red, with a minus sign.
+
+A line with nothing in it says **None in this period.**
 
 ![Profit and loss for this month: revenue by department, expenses by category, and the profit for the period](/img/books/profit-and-loss.png)
 
 ## Balance sheet
 
-**Finance → Balance sheet** (the second tab on Profit and loss) shows, as
+**Finance → Balance sheet** (beside Profit and loss at the top of the page) shows, as
 of a date:
 
 - **Owed to the hotel**: guests in house (guest ledger), companies (city
