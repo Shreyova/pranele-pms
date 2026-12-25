@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom"
 import {
   Activity,
@@ -30,6 +30,9 @@ import {
 import type { ShellContext } from "../../AppShell"
 import { Badge } from "../../components/ui/badge"
 import { call, getCurrentProperty } from "../../lib/api"
+import { InfoTip } from "../../components/InfoTip"
+import { Problem } from "../../components/ui/section-card"
+import { PageTitle } from "../../components/ui/page-title"
 import { useT, t as translate } from "../../lib/i18n"
 import { INDIA, INDIA_CURRENCY, NON_INDIA_PAGES, indiaOnly } from "../../lib/indiaOnly"
 import { useLocale } from "../../lib/money"
@@ -166,6 +169,8 @@ export default function SettingsHub() {
   const [q, setQ] = useState("")
   const [searchOpen, setSearchOpen] = useState(false)
   const [toggleBusy, setToggleBusy] = useState(false)
+  const [toggleError, setToggleError] = useState<string | null>(null)
+  useEffect(() => setToggleError(null), [section])
   const searchRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(() => {
@@ -196,8 +201,21 @@ export default function SettingsHub() {
     if (!dirty) return
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener("beforeunload", onUnload)
-    return () => window.removeEventListener("beforeunload", onUnload)
-  }, [dirty])
+    // and so does a click on the menu, before the link is followed
+    const onLink = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.("a[href]")
+      if (!link || link.getAttribute("target") === "_blank" || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return
+      if (confirm(t("Leave without saving your changes?"))) return setDirty(false)
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    window.addEventListener("beforeunload", onUnload)
+    document.addEventListener("click", onLink, true)
+    return () => {
+      window.removeEventListener("beforeunload", onUnload)
+      document.removeEventListener("click", onLink, true)
+    }
+  }, [dirty, t])
 
   const country = String(schema?.modules.find((m) => m.id === "general")?.values.country ?? "")
   const verifyOn = loc.integrations.verify_tax_id || loc.integrations.verify_guest_id
@@ -368,16 +386,8 @@ export default function SettingsHub() {
 
   return (
     // Full width of the shell - list and settings pages should use the desk.
-    // The shell's Settings sub-menu is the one side menu; the hub keeps its
-    // search on one row above the page.
+    // The shell's Settings sub-menu is the one side menu.
     <div className="w-full">
-      <div className="mb-6 border-b border-zinc-100 pb-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <h1 className="text-xl font-semibold tracking-tight sm:me-auto">{t("Settings")}</h1>
-          {searchBox}
-        </div>
-      </div>
-
       {/* page */}
       <div className="min-w-0">
         <PageHeader
@@ -385,16 +395,19 @@ export default function SettingsHub() {
           module={mod}
           canToggle={schema.is_admin}
           busy={toggleBusy}
+          problem={toggleError}
+          searchBox={searchBox}
           onToggle={async (on) => {
             if (!mod) return
             if (!on && !confirm(t("Switch off {name} for this property?", { name: t(mod.title) }))) return
             setToggleBusy(true)
+            setToggleError(null)
             try {
               await setModuleEnabled(mod.id, on)
               window.dispatchEvent(new Event("kamra:modules-changed"))
               load()
             } catch (e) {
-              setError(serverError(e))
+              setToggleError(serverError(e))
             } finally {
               setToggleBusy(false)
             }
@@ -444,35 +457,35 @@ export default function SettingsHub() {
 }
 
 function PageHeader({
-  entry, module, canToggle, busy, onToggle,
+  entry, module, canToggle, busy, problem, searchBox, onToggle,
 }: {
   entry: NavEntry
   module?: SettingsModule
   canToggle: boolean
   busy: boolean
+  /** why the module could not be switched */
+  problem: string | null
+  searchBox: ReactNode
   onToggle: (on: boolean) => void
 }) {
   const { t } = useT()
   return (
-    <header className="mb-6 border-b border-zinc-200 pb-5">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-zinc-900">
-            <entry.icon className="size-5 text-brand-600" aria-hidden />
-            {t(entry.title)}
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-500">{t(entry.description)}</p>
+    <header className="mb-5 space-y-3">
+      <PageTitle>{t(entry.title)}</PageTitle>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-1 basis-60 flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+          <InfoTip label={entry.title}>{t(entry.description)}</InfoTip>
           {module && (
-            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+            <>
               {t("Changed by")}
               {["Hotel Admin", ...module.editors.filter((r) => r !== "Hotel Admin")].map((r) => (
                 <Badge key={r} tone="zinc">{t(r)}</Badge>
               ))}
-            </p>
+            </>
           )}
         </div>
         {module?.toggle && (
-          <label className="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm">
+          <label className="flex items-center gap-3 text-sm">
             <span className={module.enabled ? "text-zinc-700" : "text-zinc-500"}>
               {module.enabled ? t("Module on") : t("Module off")}
             </span>
@@ -484,9 +497,11 @@ function PageHeader({
             />
           </label>
         )}
+        <div className="w-full sm:w-auto">{searchBox}</div>
       </div>
+      <Problem text={problem} />
       {module?.toggle && !module.enabled && (
-        <p className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
+        <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
           {t("This module is off, so its apps are hidden for everyone. Settings are kept for when you switch it back on.")}
         </p>
       )}

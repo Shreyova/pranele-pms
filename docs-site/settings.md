@@ -44,8 +44,10 @@ page and scrolls to the setting.
    the bottom counts the unsaved changes.
 3. Press **Save changes** in that bar (or **Discard**). If a value is out of range
    ("can't be above 60"), nothing is saved and the page says which one.
+4. If you open another page first, Kamra asks before it drops what you changed.
 
-A setting that isn't at its default shows **Reset to default** under it.
+A setting that isn't at its default shows **Reset to default** under it. The
+(i) beside a page's or a section's name explains what it is for.
 
 ![A module settings page with its sections and the module switch](/img/settings/module-page.png)
 

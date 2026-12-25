@@ -3,13 +3,13 @@ import { Link } from "react-router-dom"
 import { ArrowUpRight, Lock, RotateCcw } from "lucide-react"
 
 import ImageField from "../../components/ImageField"
-import { Card } from "../../components/ui/card"
 import { Switch } from "../../components/ui/switch"
 import { setCurrentProperty } from "../../lib/api"
 import { useT, t as translate } from "../../lib/i18n"
 import { cur } from "../../lib/money"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
+import { SECTION_ICON, SettingsCard } from "./SettingsCard"
 import { saveSettings, type SettingSpec, type SettingsModule } from "./api"
 
 
@@ -152,7 +152,7 @@ function SettingRow({
     <div
       id={`row-${spec.key}`}
       className={cn(
-        "grid scroll-mt-24 gap-x-8 gap-y-2 px-5 py-4 transition-colors md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+        "grid scroll-mt-24 gap-x-8 gap-y-2 px-5 py-4 transition-colors last:rounded-b-xl md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]",
         highlight && "bg-brand-50/70",
       )}
     >
@@ -160,7 +160,9 @@ function SettingRow({
         <label htmlFor={`setting-${spec.key}`} className="flex items-center gap-2 text-sm font-medium text-zinc-800">
           {t(label)}
           {dirty && (
-            <span className="size-1.5 rounded-full bg-amber-500" title={t("Unsaved")} />
+            <span className="size-2 shrink-0 rounded-full bg-amber-500" title={t("Unsaved")}>
+              <span className="sr-only">{t("Unsaved")}</span>
+            </span>
           )}
         </label>
         {(lock || spec.hint) && (
@@ -178,7 +180,7 @@ function SettingRow({
           <button
             type="button"
             onClick={() => onChange(spec.default)}
-            className="mt-1.5 inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-brand-700"
+            className="mt-1.5 inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-brand-700"
           >
             <RotateCcw className="size-3" aria-hidden />
             {t("Reset to default ({value})", { value: fmtDefault(spec.default) })}
@@ -252,7 +254,7 @@ export function ModulePage({
   }
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-5 pb-24">
       {readOnly && (
         <p className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
           <Lock className="size-4 text-zinc-400" aria-hidden />
@@ -260,41 +262,34 @@ export function ModulePage({
         </p>
       )}
 
-      {module.sections.map((sec) => (
-        <section key={sec.id} aria-labelledby={`sec-${module.id}-${sec.id}`}>
-          <div className="mb-2 px-1">
-            <h3 id={`sec-${module.id}-${sec.id}`} className="text-sm font-semibold text-zinc-900">
-              {t(sec.title)}
-            </h3>
-            {sec.description && <p className="text-xs text-zinc-500">{t(sec.description)}</p>}
-          </div>
-          <Card className="divide-y divide-zinc-100 overflow-hidden">
-            {sec.settings.map((s) => (
-              <SettingRow
-                key={s.key}
-                spec={s}
-                value={s.key in draft ? draft[s.key] : module.values[s.key]}
-                saved={module.values[s.key]}
-                disabled={readOnly || busy}
-                highlight={focusKey === s.key}
-                sources={sources}
-                taxIdLabel={taxIdLabel}
-                lock={locked?.[s.key]}
-                onChange={(v) => {
-                  setMsg(null)
-                  setDraft((d) => ({ ...d, [s.key]: v }))
-                }}
-              />
-            ))}
-          </Card>
-        </section>
+      {module.sections.map((sec, i) => (
+        <SettingsCard key={sec.id} id={`sec-${module.id}-${sec.id}`} icon={SECTION_ICON[sec.id]} tone={i}
+          title={sec.title} tip={sec.description}>
+          {sec.settings.map((s) => (
+            <SettingRow
+              key={s.key}
+              spec={s}
+              value={s.key in draft ? draft[s.key] : module.values[s.key]}
+              saved={module.values[s.key]}
+              disabled={readOnly || busy}
+              highlight={focusKey === s.key}
+              sources={sources}
+              taxIdLabel={taxIdLabel}
+              lock={locked?.[s.key]}
+              onChange={(v) => {
+                setMsg(null)
+                setDraft((d) => ({ ...d, [s.key]: v }))
+              }}
+            />
+          ))}
+        </SettingsCard>
       ))}
 
       {children}
 
       {module.related.length > 0 && (
         <section>
-          <h3 className="mb-2 px-1 text-sm font-semibold text-zinc-900">{t("Managed on their own screens")}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-zinc-900">{t("Managed on their own screens")}</h3>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {module.related.map((r) => (
               <Link
