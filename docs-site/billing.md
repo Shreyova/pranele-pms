@@ -268,11 +268,16 @@ A property you already run keeps its setting.
    off the bill yet.
 2. A manager at the desk presses **Manager approves now**, picks their
    name and types their own cashier PIN. Or, later, a manager opens
-   **Finance → Allowances to approve**, types their PIN and presses
+   **Money → Allowances to approve**, types their PIN and presses
    **Approve**. The PIN is asked every time, even when the manager is
    the one signed in and the cashier PIN setting is off.
 3. To refuse, press **Reject** and say why. The request is kept with who
    rejected it and why.
+
+**Allowances to approve** has three lists: **Waiting**, with how many there
+are, **Approved** and **Rejected**. A decided request shows who decided and
+when. If the bill was settled in the meantime, the request can only be
+rejected.
 
 A manager's own allowance posts straight away, with them as the approver,
 once they type their PIN. AI agents can ask for an allowance, never
