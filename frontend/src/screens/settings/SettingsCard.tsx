@@ -41,6 +41,7 @@ import {
 } from "lucide-react"
 
 import { InfoTip } from "../../components/InfoTip"
+import { Switch } from "../../components/ui/switch"
 import { useT } from "../../lib/i18n"
 import { cn } from "../../lib/utils"
 
@@ -132,4 +133,40 @@ export function SettingsCard({ id, icon: Icon = SlidersHorizontal, tone = 0, tit
       <div className="divide-y divide-zinc-100">{children}</div>
     </section>
   )
+}
+
+/** The inside of a card whose content is not a list of rows. */
+export const cardBody = "space-y-3 px-5 py-4 text-sm"
+
+/** One switch on a card: its name, what it does, and On or Off in words. */
+export function SwitchRow({ title, hint, on, disabled, onToggle, icon, children }: {
+  title: string
+  /** already translated */
+  hint?: ReactNode
+  on: boolean
+  disabled?: boolean
+  onToggle: () => void
+  /** a sign before the name */
+  icon?: ReactNode
+  /** the name as shown, when it is more than `title` */
+  children?: ReactNode
+}) {
+  const { t } = useT()
+  return (
+    <div className="flex items-center gap-4 px-5 py-3">
+      {icon}
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-zinc-800">{children ?? t(title)}</p>
+        {hint ? <p className="mt-0.5 text-xs leading-relaxed text-zinc-600">{hint}</p> : null}
+      </div>
+      <span className="shrink-0 text-xs text-zinc-600" aria-hidden>{on ? t("On") : t("Off")}</span>
+      <Switch on={on} label={title} disabled={disabled} onToggle={onToggle} />
+    </div>
+  )
+}
+
+/** A short good-news line above or under a card. */
+export function Done({ children }: { children?: ReactNode }) {
+  if (!children) return null
+  return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{children}</p>
 }
