@@ -7299,6 +7299,7 @@
   "Set a rate": "Đặt giá",
   "Show guest name and phone": "Hiện tên và số điện thoại khách",
   "Show pass": "Hiện vé",
+  "No tiers yet. For example: from 80% occupancy, +15% premium and a minimum of {amount}.": "Chưa có mức nào. Ví dụ: từ công suất 80%, phụ thu +15% và tối thiểu {amount}.",
   "Payment Reversal": "Hoàn tác thanh toán",
   "POS Refund": "Hoàn tiền POS",
   "Rate Adjustment": "Điều chỉnh giá",

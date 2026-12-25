@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import { Button } from "../../components/ui/button"
 import { Problem, SectionCard } from "../../components/ui/section-card"
@@ -16,12 +16,14 @@ const linkCls = "rounded text-sm font-medium hover:underline focus-visible:outli
 interface RateForm { name?: string; item: string; service: string; rate: string; express: string }
 
 /** The rate card: read-only for viewers, editable for Front Desk and Finance. */
-export default function PriceMenu({ rates, property, canEdit, canDelete, onChanged }: {
+export default function PriceMenu({ rates, property, canEdit, canDelete, onChanged, card }: {
   rates: Rate[]
   property: string
   canEdit: boolean
   canDelete: boolean
   onChanged: () => void
+  /** the frame around it, where it is not on the Laundry page */
+  card?: (add: ReactNode, list: ReactNode) => ReactNode
 }) {
   const { t } = useT()
   const [form, setForm] = useState<RateForm | null>(null)
@@ -96,12 +98,11 @@ export default function PriceMenu({ rates, property, canEdit, canDelete, onChang
 
   const th = "py-2 pe-3 font-medium"
   const td = "py-2 pe-3"
-  return (
-    <SectionCard title={t("Laundry rate card")} tint="bg-brand-50"
-      tip={t("Per-item prices the app quotes and bills from. A blank express price uses the multiplier in Settings → Housekeeping.")}
-      action={canEdit ? (
-        <Button variant="outline" onClick={() => { setError(null); setForm({ item: "", service: "Wash & Iron", rate: "", express: "" }) }}>{t("Add rate")}</Button>
-      ) : undefined}>
+  const add = canEdit ? (
+    <Button variant="outline" onClick={() => { setError(null); setForm({ item: "", service: "Wash & Iron", rate: "", express: "" }) }}>{t("Add rate")}</Button>
+  ) : null
+  const list = (
+    <>
       {form ? null : <Problem text={error} />}
       {form && !form.name ? fields(form) : null}
       {rates.length === 0 ? (
@@ -142,6 +143,14 @@ export default function PriceMenu({ rates, property, canEdit, canDelete, onChang
           </tbody>
         </table>
       )}
+    </>
+  )
+  if (card) return card(add, list)
+  return (
+    <SectionCard title={t("Laundry rate card")} tint="bg-brand-50"
+      tip={t("Per-item prices the app quotes and bills from. A blank express price uses the multiplier in Settings → Housekeeping.")}
+      action={add}>
+      {list}
     </SectionCard>
   )
 }

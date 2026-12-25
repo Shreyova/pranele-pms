@@ -7257,6 +7257,7 @@
   "Settle the bill and free the room": "Die Rechnung begleichen und die Einheit freigeben",
   "Show guest name and phone": "Gastname und Telefon anzeigen",
   "Show pass": "Pass anzeigen",
+  "No tiers yet. For example: from 80% occupancy, +15% premium and a minimum of {amount}.": "Noch keine Stufen. Zum Beispiel: ab 80% Belegung +15% Aufschlag und mindestens {amount}.",
   "Payment Reversal": "Zahlungsstorno",
   "POS Refund": "POS-Erstattung",
   "Rate Adjustment": "Ratenanpassung",
