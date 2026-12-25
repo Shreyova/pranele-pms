@@ -245,6 +245,19 @@ class DeliveryTestCase(_WebhookCase):
 		with patch("kamra.webhooks.safe_post", return_value=_resp(302)):
 			self.assertEqual(wh.deliver(name)["status"], "Retrying")
 
+	def test_webhook_can_be_deleted_and_its_activity_stays(self):
+		# saving writes an Agent Action Log row that links to the webhook;
+		# that row must neither block the delete nor go with it
+		sub = self.subscribe(events=("folio.posted",))
+		wh.emit("folio.posted", PROP_A, {"folio": "F-1"})
+		self.assertEqual(wh.delete_webhook(sub["name"], PROP_A), {"ok": True})
+		self.assertFalse(frappe.db.exists(wh.WEBHOOK, sub["name"]))
+		self.assertEqual(self.deliveries(PROP_A), [])
+		logged = frappe.get_all("Agent Action Log", filters={
+			"reference_doctype": wh.WEBHOOK, "reference_name": sub["name"]},
+			pluck="action_type")
+		self.assertCountEqual(logged, ["webhook_saved", "webhook_deleted"])
+
 	def test_inactive_webhook_gets_nothing(self):
 		sub = self.subscribe(events=("folio.posted",))
 		wh.save_webhook(PROP_A, URL, ["folio.posted"], active=0, name=sub["name"])

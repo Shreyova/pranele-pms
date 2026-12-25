@@ -707,8 +707,10 @@ def delete_webhook(name: str, property: str | None = None) -> dict:
 	"""Remove a subscription and its delivery log."""
 	doc = _own(WEBHOOK, name, property)
 	frappe.db.delete(DELIVERY, {"webhook": doc.name})
-	frappe.delete_doc(WEBHOOK, doc.name, ignore_permissions=True)
+	# logged first, while the link is still valid; force, because the activity
+	# log links to the webhook and must outlive it
 	_log("webhook_deleted", doc.name, doc.property, f"Webhook to {doc.url} removed")
+	frappe.delete_doc(WEBHOOK, doc.name, ignore_permissions=True, force=True)
 	return {"ok": True}
 
 
