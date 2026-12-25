@@ -44,6 +44,7 @@ export interface LaundryOrder {
   complimentary?: number
   house_label?: string | null
   ready_by?: string | null
+  delivered_at?: string | null
   overdue?: boolean
   items: LaundryItem[]
 }
@@ -147,12 +148,14 @@ export function useLaundryBoard(property: string) {
   const [board, setBoard] = useState<Board | null>(null)
   const [rates, setRates] = useState<Rate[]>([])
   const [error, setError] = useState<string | null>(null)
+  /** the board itself could not load, until a poll gets through */
+  const [failed, setFailed] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const reload = useCallback(() => {
     call<Board>("kamra.laundry.laundry_board", { property })
-      .then(setBoard)
-      .catch((e) => setError(serverError(e)))
+      .then((b) => { setBoard(b); setFailed(null) })
+      .catch((e) => setFailed(serverError(e)))
     call<Rate[]>("kamra.laundry.laundry_rates", { property })
       .then(setRates)
       .catch(() => {})
@@ -184,7 +187,7 @@ export function useLaundryBoard(property: string) {
     [reload],
   )
 
-  return { board, rates, error, setError, busy, act, reload }
+  return { board, rates, failed, error, setError, busy, act, reload }
 }
 
 export function ExpressToggle({

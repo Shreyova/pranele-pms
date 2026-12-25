@@ -23,7 +23,7 @@ import { t as translate, useUILanguage } from "../lib/i18n"
 export default function HkLaundry({ rooms }: { rooms: Room[] }) {
   useUILanguage()
   const property = getCurrentProperty()
-  const { board, rates, error, busy, act } = useLaundryBoard(property)
+  const { board, rates, failed, error, busy, act } = useLaundryBoard(property)
   // sheets
   const [pickup, setPickup] = useState<{ room: string; notes: string; express: boolean } | null>(null)
   const [counting, setCounting] = useState<{ order: string | null; room: string; express: boolean; qty: Record<string, number> } | null>(null)
@@ -133,7 +133,7 @@ export default function HkLaundry({ rooms }: { rooms: Room[] }) {
 
   return (
     <div className="space-y-4">
-      {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</p>}
+      {(error || failed) && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error || failed || "")}</p>}
 
       <div className="grid grid-cols-2 gap-2">
         <button
