@@ -1,13 +1,21 @@
-import { useCallback, useEffect, useState } from "react"
-import { Download, FileSpreadsheet } from "lucide-react"
+/** Accounting Export: the closed invoices of a period, in the columns the
+ *  hotel's accounting software imports. */
+import { useLayoutEffect, useState } from "react"
+import { createPortal } from "react-dom"
+import { Download } from "lucide-react"
 
-import { call, getCurrentProperty } from "../lib/api"
-import { serverError } from "../lib/resource"
+import { InfoTip } from "../components/InfoTip"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader } from "../components/ui/card"
-import { cur, moneyLocale } from "../lib/money"
-import { t as translate, useUILanguage } from "../lib/i18n"
+import { LoadFailedBanner } from "../components/ui/load-failed"
+import { PageTitle } from "../components/ui/page-title"
+import { PAGE_ACTION_SLOT } from "../components/ui/row-selection"
+import { SectionCard } from "../components/ui/section-card"
+import { useBooks } from "../lib/books"
 import { downloadCsv } from "../lib/csv"
+import { useT } from "../lib/i18n"
+import { fmtMoney, useLocale } from "../lib/money"
+import { todayPlus } from "../lib/stay"
+import { cn } from "../lib/utils"
 
 type Row = Record<string, unknown>
 type Line = Record<string, unknown>
@@ -21,11 +29,15 @@ interface ExportData {
   totals: { invoices: number; taxable: number; total_tax: number; grand_total: number }
 }
 
-/** A column in a tool's import file: label shown, and how to pull the value. */
-type Col = { header: string; pick: (r: Row, d: ExportData) => string }
+/** A column in a tool's import file: its header, which the tool looks for and is
+ *  never translated, and how to pull the value. */
+type Col = { header: string; pick: (r: Row, d: ExportData) => string; figure?: boolean }
 
 const money = (v: unknown) => String(Number(v ?? 0).toFixed(2))
 const compHeader = (c: string) => c.toUpperCase()
+
+/** A column of money, by the row's key. */
+const amount = (header: string, key: string): Col => ({ header, pick: (r) => money(r[key]), figure: true })
 
 /** Item-level formats (generic, Zoho) get one row per invoice line group -
  *  each service code (SAC/HSN), GL code and tax rate on the invoice - so a bill with
@@ -60,10 +72,7 @@ function rowsFor(format: string, d: ExportData): Row[] {
 /** Per-tool column layouts over the same rows. Tax columns come from the
  *  localization pack (CGST/SGST for India, TAX elsewhere). */
 function columnsFor(format: string, d: ExportData): Col[] {
-  const taxCols: Col[] = d.components.map((c) => ({
-    header: compHeader(c),
-    pick: (r) => money(r[c]),
-  }))
+  const taxCols: Col[] = d.components.map((c) => amount(compHeader(c), c))
   if (format === "zoho")
     return [
       { header: "Invoice Number", pick: (r) => String(r.invoice_number) },
@@ -73,10 +82,10 @@ function columnsFor(format: string, d: ExportData): Col[] {
       { header: "Place of Supply", pick: (r) => String(r.place_of_supply) },
       { header: "Item Name", pick: (r) => String(r.item ?? "") },
       { header: "HSN/SAC", pick: (r) => String(r.service_code) },
-      { header: "Item Tax %", pick: (r) => String(r.rate ?? "") },
-      { header: "Item Total", pick: (r) => money(r.taxable) },
+      { header: "Item Tax %", pick: (r) => String(r.rate ?? ""), figure: true },
+      amount("Item Total", "taxable"),
       ...taxCols,
-      { header: "Total", pick: (r) => money(r.grand_total) },
+      amount("Total", "grand_total"),
     ]
   if (format === "erpnext")
     return [
@@ -85,9 +94,9 @@ function columnsFor(format: string, d: ExportData): Col[] {
       { header: "Customer (customer)", pick: (r) => String(r.party) },
       { header: "Tax Id", pick: (r) => String(r.party_tax_id) },
       { header: "Place of Supply", pick: (r) => String(r.place_of_supply) },
-      { header: "Net Total (net_total)", pick: (r) => money(r.taxable) },
-      { header: "Total Taxes (total_taxes_and_charges)", pick: (r) => money(r.total_tax) },
-      { header: "Grand Total (grand_total)", pick: (r) => money(r.grand_total) },
+      amount("Net Total (net_total)", "taxable"),
+      amount("Total Taxes (total_taxes_and_charges)", "total_tax"),
+      amount("Grand Total (grand_total)", "grand_total"),
     ]
   if (format === "tally")
     return [
@@ -96,9 +105,9 @@ function columnsFor(format: string, d: ExportData): Col[] {
       { header: "Date", pick: (r) => String(r.date) },
       { header: "Party Ledger", pick: (r) => String(r.party) },
       { header: "GSTIN", pick: (r) => String(r.party_tax_id) },
-      { header: "Sales Ledger Amount", pick: (r) => money(r.taxable) },
-      ...taxCols.map((c) => ({ header: c.header + " Ledger", pick: c.pick })),
-      { header: "Invoice Amount", pick: (r) => money(r.grand_total) },
+      amount("Sales Ledger Amount", "taxable"),
+      ...taxCols.map((c) => ({ ...c, header: c.header + " Ledger" })),
+      amount("Invoice Amount", "grand_total"),
     ]
   // generic
   return [
@@ -110,135 +119,123 @@ function columnsFor(format: string, d: ExportData): Col[] {
     { header: "Item", pick: (r) => String(r.item ?? "") },
     { header: "SAC/HSN", pick: (r) => String(r.service_code) },
     { header: "GL Code", pick: (r) => String(r.gl_code ?? "") },
-    { header: `${d.tax_label} %`, pick: (r) => String(r.rate ?? "") },
-    { header: "Taxable", pick: (r) => money(r.taxable) },
+    { header: `${d.tax_label} %`, pick: (r) => String(r.rate ?? ""), figure: true },
+    amount("Taxable", "taxable"),
     ...taxCols,
-    { header: `${d.tax_label} Total`, pick: (r) => money(r.total_tax) },
-    { header: "Line Total", pick: (r) => money(r.line_total) },
-    { header: "Invoice Total", pick: (r) => money(r.grand_total) },
+    amount(`${d.tax_label} Total`, "total_tax"),
+    amount("Line Total", "line_total"),
+    amount("Invoice Total", "grand_total"),
   ]
 }
 
 const FORMATS = [
-  { key: "generic", label: "Generic CSV" },
-  { key: "tally", label: "Tally" },
-  { key: "zoho", label: "Zoho Books" },
-  { key: "erpnext", label: "ERPNext" },
-]
+  ["generic", "Generic CSV"],
+  ["tally", "Tally"],
+  ["zoho", "Zoho Books"],
+  ["erpnext", "ERPNext"],
+] as const
+
+/** how many rows the preview shows */
+const FIRST = 12
+
+const box = "h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function AccountingExport() {
-  useUILanguage()
-  const property = getCurrentProperty()
-  const today = new Date().toISOString().slice(0, 10)
-  const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
-  const [from, setFrom] = useState(monthAgo)
-  const [to, setTo] = useState(today)
-  const [format, setFormat] = useState("generic")
-  const [data, setData] = useState<ExportData | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { t } = useT()
+  useLocale() // draws again once the currency is known
+  const [from, setFrom] = useState(() => todayPlus(-30))
+  const [to, setTo] = useState(() => todayPlus(0))
+  const [format, setFormat] = useState<string>("generic")
+  const { data, current, error, retry } = useBooks<ExportData>("kamra.accounting.export_invoices", { from_date: from, to_date: to })
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => setSlot(document.getElementById(PAGE_ACTION_SLOT)), [])
 
-  const load = useCallback(() => {
-    call<ExportData>("kamra.accounting.export_invoices", {
-      property,
-      from_date: from,
-      to_date: to,
-    })
-      .then(setData)
-      .catch((e) => setError(serverError(e)))
-  }, [property, from, to])
-  useEffect(load, [load])
+  const cols = data ? columnsFor(format, data) : []
+  const rows = data ? rowsFor(format, data) : []
 
   function download() {
     if (!data) return
-    const cols = columnsFor(format, data)
     downloadCsv(
       `invoices-${format}-${from}-to-${to}`,
       cols.map((c) => c.header),
-      rowsFor(format, data).map((r) => cols.map((c) => c.pick(r, data))),
+      rows.map((r) => cols.map((c) => c.pick(r, data))),
     )
   }
 
-  const cols = data ? columnsFor(format, data) : []
-  const shown = data ? rowsFor(format, data) : []
+  const totals: [string, string][] = data ? [
+    [t("Invoices"), String(data.totals.invoices)],
+    [t("Taxable"), fmtMoney(data.totals.taxable)],
+    [data.tax_label, fmtMoney(data.totals.total_tax)],
+    [t("Total"), fmtMoney(data.totals.grand_total)],
+  ] : []
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-center gap-2">
-        <FileSpreadsheet className="size-5 text-brand-600" aria-hidden />
-        <h1 className="text-xl font-semibold tracking-tight">{translate("Accounting Export")}</h1>
-        <p className="ml-2 text-sm text-zinc-500">{translate("Closed invoices, ready to import into your books.")}</p>
-      </header>
-
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="date"
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              aria-label={translate("From")}
-            />
-            <span className="text-xs text-zinc-400">{translate("to")}</span>
-            <input
-              type="date"
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              aria-label={translate("To")}
-            />
-            <select
-              className="rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm"
-              value={format}
-              onChange={(e) => setFormat(e.target.value)}
-              aria-label={translate("Format")}
-            >
-              {FORMATS.map((f) => (
-                <option key={f.key} value={f.key}>
-                  {translate(f.label)}
-                </option>
-              ))}
+    <>
+      <PageTitle>{t("Accounting Export")}</PageTitle>
+      {slot ? createPortal(
+        // the file is named after the dates: not while it still holds the last ones
+        <Button disabled={!current || !rows.length} onClick={download} aria-label={t("Download CSV")}>
+          <Download className="size-4" aria-hidden />
+          {/* on a phone the page's title needs the room */}
+          <span className="max-sm:hidden">{t("Download CSV")}</span>
+          <span className="sm:hidden" aria-hidden>CSV</span>
+        </Button>, slot) : null}
+      <div className="@container space-y-4">
+        <div className="flex flex-wrap items-end gap-3 text-sm">
+          <label className="block">
+            <span className="mb-1 block text-zinc-600">{t("Format")}</span>
+            <select className={cn(box, "min-w-40")} value={format} onChange={(e) => setFormat(e.target.value)}>
+              {FORMATS.map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
             </select>
-          </div>
-          <Button disabled={!data || data.rows.length === 0} onClick={download}>
-            <Download className="size-4" aria-hidden />{translate("Download CSV")}</Button>
-        </CardHeader>
-        <CardContent>
-          {error && (
-            <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-              {translate(error)}
-            </div>
-          )}
-          {data && (
-            <>
-              <p className="mb-3 text-sm text-zinc-500">
-                {data.totals.invoices}{translate(" invoice")}{data.totals.invoices === 1 ? "" : translate("s")}{translate(" · taxable ")}{cur()}
-                {data.totals.taxable.toLocaleString(moneyLocale())} · {data.tax_label} {cur()}
-                {data.totals.total_tax.toLocaleString(moneyLocale())}{translate(" · total ")}{cur()}
-                {data.totals.grand_total.toLocaleString(moneyLocale())}
-              </p>
-              {data.rows.length === 0 ? (
-                <p className="py-6 text-center text-sm text-zinc-400">{translate("No closed invoices in this window.")}</p>
-              ) : (
-                <div className="overflow-x-auto rounded-xl border border-zinc-200">
-                  <table className="w-full text-sm">
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-zinc-600">{t("From")}</span>
+            <input type="date" className={box} value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-zinc-600">{t("To")}</span>
+            <input type="date" className={box} value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <span className="flex h-9 items-center"><InfoTip>{t("Closed invoices, ready to import into your books.")}</InfoTip></span>
+        </div>
+
+        {error ? <LoadFailedBanner error={error} onRetry={retry} /> : null}
+        {!data && !error ? (
+          <div className="h-72 animate-pulse rounded-xl bg-zinc-100" aria-busy="true" aria-label={t("Loading…")} />
+        ) : null}
+
+        {data ? (
+          <SectionCard title={t("Preview")} tint="bg-brand-50">
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 py-1 text-sm">
+              {totals.map(([label, value]) => (
+                <div key={label} className="flex gap-1.5">
+                  <dt className="text-zinc-600">{label}</dt>
+                  <dd className="font-medium tabular-nums text-zinc-900"><bdi>{value}</bdi></dd>
+                </div>
+              ))}
+            </dl>
+            {rows.length ? (
+              <>
+                {/* the file as it will be: left to right, and its headers as the software expects them */}
+                <div dir="ltr" role="region" aria-label={t("Preview")} tabIndex={0}
+                  className="mt-2 overflow-x-auto rounded-lg border border-zinc-200 focus-visible:outline-2 focus-visible:outline-brand-600">
+                  <table className="w-full border-separate border-spacing-0 text-left text-sm">
                     <thead>
-                      <tr className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                        {cols.map((c) => (
-                          <th key={c.header} className="whitespace-nowrap px-3 py-2">
-                            {translate(c.header)}
+                      <tr className="text-xs text-zinc-600">
+                        {cols.map((c, i) => (
+                          <th key={c.header} scope="col" className={cn("whitespace-nowrap border-b border-zinc-200 bg-zinc-50 px-3 py-2 font-medium",
+                            c.figure && "text-right", i === 0 && "sticky left-0 border-r")}>
+                            {c.header}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-100">
-                      {shown.slice(0, 12).map((r, i) => (
-                        <tr key={i}>
-                          {cols.map((c) => (
-                            <td
-                              key={c.header}
-                              className="whitespace-nowrap px-3 py-2"
-                            >
+                    <tbody>
+                      {rows.slice(0, FIRST).map((r, n) => (
+                        <tr key={n} className="[&:not(:last-child)>td]:border-b">
+                          {cols.map((c, i) => (
+                            <td key={c.header} className={cn("whitespace-nowrap border-zinc-100 px-3 py-2 text-zinc-700",
+                              c.figure && "text-right tabular-nums", i === 0 && "sticky left-0 border-r border-r-zinc-200 bg-white font-medium text-zinc-900")}>
                               {c.pick(r, data)}
                             </td>
                           ))}
@@ -246,15 +243,17 @@ export default function AccountingExport() {
                       ))}
                     </tbody>
                   </table>
-                  {shown.length > 12 && (
-                    <p className="px-3 py-2 text-xs text-zinc-400">{translate("Showing 12 of ")}{shown.length}{translate(" rows - download for all.")}</p>
-                  )}
                 </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+                {rows.length > FIRST ? (
+                  <p className="pt-2 text-xs text-zinc-500">{t("Showing 12 of ")}{rows.length}{t(" rows - download for all.")}</p>
+                ) : null}
+              </>
+            ) : (
+              <p className="py-8 text-center text-sm text-zinc-500">{t("No closed invoices in this window.")}</p>
+            )}
+          </SectionCard>
+        ) : null}
+      </div>
+    </>
   )
 }
