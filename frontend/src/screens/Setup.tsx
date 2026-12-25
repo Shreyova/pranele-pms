@@ -1,24 +1,24 @@
 import { useEffect, useMemo, useState } from "react"
-import { Check, Plus, Trash2, Zap, ListChecks } from "lucide-react"
+import { Building2, Check, ListChecks, Plus, Trash2, Zap } from "lucide-react"
 import { InfoTip } from "../components/InfoTip"
 import { toFullPath } from "../lib/routing"
 import { call, setCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { PageTitle } from "../components/ui/page-title"
+import { Problem } from "../components/ui/section-card"
 import { cn } from "../lib/utils"
 import { cur, loadLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { INDIA, indiaOnly } from "../lib/indiaOnly"
+import { useLeaveGuard } from "../lib/useLeaveGuard"
 import GoLiveImport from "./GoLiveImport"
 import { UsageSetupCard } from "./settings/UsageReportingPage"
 import { HIDE_KAMRA_OFFERS } from "../lib/forkFlags"
+import { inputCls } from "./settings/ModulePage"
+import { Labelled, SettingsCard, cardBody } from "./settings/SettingsCard"
 
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type PropertyKind = "Hotel" | "Short Term Rental"
 type Topology = "rooms" | "whole_property"
@@ -178,10 +178,16 @@ export default function Setup() {
   const reviewStep = steps.length - 2
   const importStep = steps.length - 1
 
+  /** the room types that will be made: with a code, a name and a price */
+  const ready = roomTypes.filter((r) => r.code && r.name && r.base_price)
+  // nothing is on the server before Create property
+  useLeaveGuard(!busy && !createdProperty && prop.property_name.trim() !== "")
+
   const setRT = (i: number, k: keyof RoomTypeRow, v: string) =>
     setRoomTypes((rows) => rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
 
   function chooseKind(next: PropertyKind) {
+    if (next === kind) return // keeps the rooms typed so far
     setKind(next)
     if (next === "Short Term Rental") {
       setTopology("whole_property")
@@ -229,9 +235,7 @@ export default function Setup() {
           ),
           property_kind: kind,
         },
-        room_types: roomTypes
-          .filter((r) => r.code && r.name && r.base_price)
-          .map((r) => ({
+        room_types: ready.map((r) => ({
             code: r.code.toUpperCase(),
             name: r.name,
             base_price: Number(r.base_price),
@@ -249,7 +253,7 @@ export default function Setup() {
         rooms:
           isStr && topology === "whole_property"
             ? []
-            : roomTypes
+            : ready
                 .filter((r) => r.numbers.trim())
                 .map((r) => ({
                   room_type_code: r.code.toUpperCase(),
@@ -336,72 +340,75 @@ export default function Setup() {
     { label: "11:00 PM", value: "23:00:00" },
   ]
 
+  const problem = <Problem text={error} />
+  /** a choice between a few cards; the picked one is ringed */
+  const pick = (on: boolean) => cn(
+    "rounded-xl border px-4 py-3 text-start transition",
+    on ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-zinc-200 bg-white hover:border-zinc-300",
+  )
+
   return (
-    <div className="mx-auto max-w-2xl">
-      <h1 className="mb-1 text-lg font-semibold">{t("Set up a new property")}</h1>
-      <p className="mb-4 text-sm text-zinc-500">
+    <div className="max-w-4xl space-y-4">
+      <PageTitle>{t("Set up a new property")}</PageTitle>
+      <InfoTip label="Set up a new property">
         {t("Hotel or vacation rental - same product, different defaults. Prefer talking? Connect Claude to Kamra's MCP and say \"onboard my property\".")}
-      </p>
+      </InfoTip>
 
       {mode === "choose" && (
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => setMode("quick")}
-            className="rounded-xl border border-zinc-200 bg-white p-5 text-start transition hover:border-brand-600"
+            className="rounded-xl border border-zinc-200 bg-white p-5 text-start shadow-sm transition hover:border-brand-600"
           >
-            <Zap className="mb-2 size-5 text-brand-600" aria-hidden />
+            <span className="mb-3 grid size-10 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"><Zap className="size-5" aria-hidden /></span>
             <div className="text-base font-semibold text-zinc-900">{t("Quick setup")}</div>
-            <p className="mt-1 text-sm leading-relaxed text-zinc-500">
+            <p className="mt-1 text-sm leading-relaxed text-zinc-600">
               {t("Pick your region and name the property. Currency, time zone, tax and language follow the region. Add rooms, rates and the rest later, at your pace.")}
             </p>
-            <p className="mt-2 text-xs text-zinc-400">{t("About a minute")}</p>
+            <p className="mt-2 text-xs text-zinc-600">{t("About a minute")}</p>
           </button>
           <button
             type="button"
             onClick={() => setMode("guided")}
-            className="rounded-xl border border-zinc-200 bg-white p-5 text-start transition hover:border-brand-600"
+            className="rounded-xl border border-zinc-200 bg-white p-5 text-start shadow-sm transition hover:border-brand-600"
           >
-            <ListChecks className="mb-2 size-5 text-brand-600" aria-hidden />
+            <span className="mb-3 grid size-10 place-items-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"><ListChecks className="size-5" aria-hidden /></span>
             <div className="text-base font-semibold text-zinc-900">{t("Guided setup")}</div>
-            <p className="mt-1 text-sm leading-relaxed text-zinc-500">
+            <p className="mt-1 text-sm leading-relaxed text-zinc-600">
               {t("Step by step: choose the modules you want, then rooms, rates, and, if you run a restaurant, outlets, stations and tills. Each step asks only what it needs.")}
             </p>
-            <p className="mt-2 text-xs text-zinc-400">{t("Ten to fifteen minutes")}</p>
+            <p className="mt-2 text-xs text-zinc-600">{t("Ten to fifteen minutes")}</p>
           </button>
         </div>
       )}
 
       {mode === "quick" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("Quick setup")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <SettingsCard id="setup-quick" icon={Zap} tone={3} title="Quick setup">
+          <div className={cn(cardBody, "space-y-4")}>
             <div className="grid gap-3 sm:grid-cols-2">
               {(["Hotel", "Short Term Rental"] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => chooseKind(k)}
-                  className={cn(
-                    "rounded-xl border px-4 py-3 text-start text-sm font-semibold",
-                    kind === k ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-zinc-200 hover:border-zinc-300",
-                  )}
+                  aria-pressed={kind === k}
+                  className={cn(pick(kind === k), "font-semibold text-zinc-900")}
                 >
                   {k === "Hotel" ? t("Hotel") : t("Vacation rental")}
                 </button>
               ))}
             </div>
-            <label className="block">
-              <span className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-zinc-600">
-                {t("Region *")}
+            <div>
+              <span className="mb-1 flex items-center gap-1.5 text-sm font-medium text-zinc-800">
+                <label htmlFor="setup-region">{t("Region *")}</label>
                 <InfoTip doc="country-setup">
                   {t("The region sets the currency, time zone, tax words and invoice format, ID types and payment methods. Time zone decides when your business day rolls over.")}
                 </InfoTip>
               </span>
               <select
-                className={cn(inputCls, "bg-white")}
+                id="setup-region"
+                className={inputCls}
                 value={otherCountry ? "__other" : prop.country}
                 onChange={(e) =>
                   pickCountry(
@@ -415,12 +422,12 @@ export default function Setup() {
                 ))}
                 {!onlyIndia && <option value="__other">{t("Other country")}</option>}
               </select>
-            </label>
+            </div>
             {otherCountry && (
               <div className="grid grid-cols-2 gap-3">
-                <input className={inputCls} placeholder={t("Country name")} value={prop.country}
+                <input className={inputCls} aria-label={t("Country name")} placeholder={t("Country name")} value={prop.country}
                   onChange={(e) => setProp({ ...prop, country: e.target.value })} />
-                <input className={inputCls} placeholder="USD" maxLength={3} value={prop.currency}
+                <input className={inputCls} aria-label={t("Currency code *")} placeholder="USD" maxLength={3} value={prop.currency}
                   onChange={(e) => setProp({ ...prop, currency: e.target.value.toUpperCase() })} />
               </div>
             )}
@@ -433,23 +440,19 @@ export default function Setup() {
                 })}
               </p>
             )}
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Property name *")}</span>
+            <Labelled label={t("Property name *")}>
               <input className={inputCls} placeholder="Sunrise Residency" value={prop.property_name}
                 onChange={(e) => setProp({ ...prop, property_name: e.target.value })} />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("City")}</span>
+            </Labelled>
+            <Labelled label={t("City")}>
               <input className={inputCls} value={prop.city} onChange={(e) => setProp({ ...prop, city: e.target.value })} />
-            </label>
-            <p className="text-sm text-zinc-500">
+            </Labelled>
+            <p className="text-sm text-zinc-600">
               {t("Everything else starts at sensible defaults. You will land on a Finish setup list: rooms and rates, the booking page, outlets, tills and your team.")}
             </p>
-            {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
-            )}
+            {problem}
             <div className="flex justify-between pt-2">
-              <Button variant="outline" onClick={() => setMode("choose")}>{t("Back")}</Button>
+              <Button variant="outline" onClick={() => { setError(null); setMode("choose") }}>{t("Back")}</Button>
               <Button
                 disabled={busy || !prop.property_name.trim() || !prop.country.trim() || (otherCountry && prop.currency.length !== 3)}
                 onClick={quickCreate}
@@ -457,38 +460,34 @@ export default function Setup() {
                 {busy ? t("Creating…") : t("Create property")}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </SettingsCard>
       )}
 
       {mode === "guided" && (
       <>
-      <ol className="mb-6 flex flex-wrap gap-2">
-        {steps.map((s, i) => (
-          <li
-            key={s}
-            className={cn(
-              "flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium",
-              i === step
-                ? "bg-brand-600 text-white"
-                : i < step || (createdProperty && i <= reviewStep)
-                  ? "bg-brand-50 text-brand-700"
-                  : "bg-zinc-100 text-zinc-400",
-            )}
-          >
-            {(i < step || (createdProperty && i <= reviewStep)) && (
-              <Check className="size-3" aria-hidden />
-            )}
-            {t(s)}
-          </li>
-        ))}
+      <ol className="flex flex-wrap gap-2">
+        {steps.map((s, i) => {
+          const done = i < step || (createdProperty !== null && i <= reviewStep)
+          const look = cn(
+            "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
+            i === step ? "bg-brand-600 text-white" : done ? "bg-emerald-50 text-emerald-800" : "bg-zinc-100 text-zinc-600",
+          )
+          const name = <>{done ? <Check className="size-3.5" aria-hidden /> : <span aria-hidden>{i + 1}</span>}{t(s)}</>
+          return (
+            <li key={s} aria-current={i === step ? "step" : undefined}>
+              {/* back to a finished step, until the property is made */}
+              {done && !createdProperty && !busy
+                ? <button type="button" className={cn(look, "hover:bg-emerald-100")} onClick={() => setStep(i)}>{name}</button>
+                : <span className={look}>{name}</span>}
+            </li>
+          )
+        })}
       </ol>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t(steps[step])}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      {step < importStep && (
+      <SettingsCard id="setup-step" icon={step === reviewStep ? ListChecks : Building2} title={steps[step]}>
+        <div className={cn(cardBody, "space-y-4")}>
           {stepKey === "Type" && (
             <div className="grid gap-3 sm:grid-cols-2">
               {(
@@ -509,28 +508,26 @@ export default function Setup() {
                   key={opt.value}
                   type="button"
                   onClick={() => chooseKind(opt.value)}
-                  className={cn(
-                    "rounded-xl border px-4 py-4 text-left transition",
-                    kind === opt.value
-                      ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600"
-                      : "border-zinc-200 bg-white hover:border-zinc-300",
-                  )}
+                  aria-pressed={kind === opt.value}
+                  className={pick(kind === opt.value)}
                 >
                   <div className="text-sm font-semibold text-zinc-900">{translate(opt.title)}</div>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-500">{translate(opt.blurb)}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-600">{translate(opt.blurb)}</p>
                 </button>
               ))}
             </div>
           )}
 
           {stepKey === "Property" && (
-            <>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                  {t("Country *")}
-                </span>
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+              <Labelled label={t("Country *")} hint={pack
+                    ? t("Sets {currency}, {tax} invoices, local ID types and payment methods.", {
+                        currency: pack.currency ?? "",
+                        tax: pack.tax_label ?? "",
+                      })
+                    : t("Other countries run on a simple flat-tax setup - enter the currency code below.")}>
                 <select
-                  className={cn(inputCls, "bg-white")}
+                  className={inputCls}
                   value={otherCountry ? "__other" : prop.country}
                   onChange={(e) =>
                     pickCountry(
@@ -550,31 +547,17 @@ export default function Setup() {
                   ))}
                   {!onlyIndia && <option value="__other">{t("Other country")}</option>}
                 </select>
-                <span className="mt-1.5 block text-xs text-zinc-500">
-                  {pack
-                    ? t("Sets {currency}, {tax} invoices, local ID types and payment methods.", {
-                        currency: pack.currency ?? "",
-                        tax: pack.tax_label ?? "",
-                      })
-                    : t("Other countries run on a simple flat-tax setup - enter the currency code below.")}
-                </span>
-              </label>
+              </Labelled>
               {otherCountry && (
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block">
-                    <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                      {t("Country name *")}
-                    </span>
+                <div className="grid grid-cols-2 gap-4">
+                  <Labelled label={t("Country name *")}>
                     <input
                       className={inputCls}
                       value={prop.country}
                       onChange={(e) => setProp({ ...prop, country: e.target.value })}
                     />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                      {t("Currency code *")}
-                    </span>
+                  </Labelled>
+                  <Labelled label={t("Currency code *")}>
                     <input
                       className={inputCls}
                       placeholder="USD"
@@ -584,7 +567,7 @@ export default function Setup() {
                         setProp({ ...prop, currency: e.target.value.toUpperCase() })
                       }
                     />
-                  </label>
+                  </Labelled>
                 </div>
               )}
               {(
@@ -603,11 +586,10 @@ export default function Setup() {
                   ["security_deposit_amount", t("Security Deposit Amount"), "number", "5000"],
                 ] as const
               ).map(([k, label, type, ph]) => (
-                <label key={k} className="block">
-                  <span className="mb-1.5 block text-sm font-medium text-zinc-600">{translate(label)}</span>
+                <Labelled key={k} label={translate(label)}>
                   {k === "booking_payment_mode" ? (
                     <select
-                      className={cn(inputCls, "bg-white")}
+                      className={inputCls}
                       value={prop[k]}
                       onChange={(e) => setProp({ ...prop, [k]: e.target.value })}
                     >
@@ -617,7 +599,7 @@ export default function Setup() {
                     </select>
                   ) : type === "time" ? (
                     <select
-                      className={cn(inputCls, "bg-white")}
+                      className={inputCls}
                       value={prop[k]}
                       onChange={(e) => setProp({ ...prop, [k]: e.target.value })}
                     >
@@ -636,9 +618,9 @@ export default function Setup() {
                       onChange={(e) => setProp({ ...prop, [k]: e.target.value })}
                     />
                   )}
-                </label>
+                </Labelled>
               ))}
-            </>
+            </div>
           )}
 
           {(stepKey === "Room Types" || stepKey === "Listings") && (
@@ -646,44 +628,35 @@ export default function Setup() {
               {roomTypes.map((rt, i) => (
                 <div
                   key={i}
-                  className="relative space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/50 p-4"
+                  className="relative grid grid-cols-1 items-start gap-4 rounded-xl border border-zinc-200 p-4 sm:grid-cols-2 lg:grid-cols-3"
                 >
                   {roomTypes.length > 1 && (
                     <Button
                       variant="ghost"
                       aria-label={t("Remove")}
-                      className="absolute top-2 right-2"
+                      className="absolute end-1 top-1"
                       onClick={() => setRoomTypes((r) => r.filter((_, j) => j !== i))}
                     >
-                      <Trash2 className="size-4 text-rose-500" />
+                      <Trash2 className="size-4 text-rose-600" />
                     </Button>
                   )}
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                      {isStr ? t("Listing code") : t("Room Type Code (e.g. STD)")}
-                    </span>
+                  <Labelled label={isStr ? t("Listing code") : t("Room Type Code (e.g. STD)")}>
                     <input
                       className={inputCls}
                       placeholder={translate("CODE")}
                       value={rt.code}
                       onChange={(e) => setRT(i, "code", e.target.value)}
                     />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                      {isStr ? t("Listing name") : t("Room Type Name (e.g. Standard Room)")}
-                    </span>
+                  </Labelled>
+                  <Labelled label={isStr ? t("Listing name") : t("Room Type Name (e.g. Standard Room)")}>
                     <input
                       className={inputCls}
                       placeholder={(isStr ? t("Entire villa") : t("Name (Deluxe)"))}
                       value={rt.name}
                       onChange={(e) => setRT(i, "name", e.target.value)}
                     />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                      {t("Nightly price")}
-                    </span>
+                  </Labelled>
+                  <Labelled label={t("Nightly price")}>
                     <input
                       className={inputCls}
                       type="number"
@@ -691,12 +664,9 @@ export default function Setup() {
                       value={rt.base_price}
                       onChange={(e) => setRT(i, "base_price", e.target.value)}
                     />
-                  </label>
+                  </Labelled>
                   {isStr && (
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                        {t("Weekend nightly price (optional)")}
-                      </span>
+                    <Labelled label={t("Weekend nightly price (optional)")}>
                       <input
                         className={inputCls}
                         type="number"
@@ -704,12 +674,9 @@ export default function Setup() {
                         value={rt.weekend_price}
                         onChange={(e) => setRT(i, "weekend_price", e.target.value)}
                       />
-                    </label>
+                    </Labelled>
                   )}
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                      {t("Max guests (base)")}
-                    </span>
+                  <Labelled label={t("Max guests (base)")}>
                     <input
                       className={inputCls}
                       type="number"
@@ -717,14 +684,11 @@ export default function Setup() {
                       value={rt.adults}
                       onChange={(e) => setRT(i, "adults", e.target.value)}
                     />
-                  </label>
+                  </Labelled>
                   {!(isStr && topology === "whole_property") && (
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                        {t("Category")}
-                      </span>
+                    <Labelled label={t("Category")}>
                       <select
-                        className={cn(inputCls, "bg-white")}
+                        className={inputCls}
                         value={rt.room_category}
                         onChange={(e) => setRT(i, "room_category", e.target.value)}
                       >
@@ -732,27 +696,21 @@ export default function Setup() {
                         <option value="Villa">{t("Villa")}</option>
                         <option value="Shared">{t("Shared")}</option>
                       </select>
-                    </label>
+                    </Labelled>
                   )}
                   {rt.room_category !== "Villa" && !(isStr && topology === "whole_property") && (
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                        {t("Air Conditioning")}
-                      </span>
+                    <Labelled label={t("Air Conditioning")}>
                       <select
-                        className={cn(inputCls, "bg-white")}
+                        className={inputCls}
                         value={rt.air_conditioning}
                         onChange={(e) => setRT(i, "air_conditioning", e.target.value)}
                       >
                         <option value="AC">{t("AC")}</option>
                         <option value="Non AC">{t("Non AC")}</option>
                       </select>
-                    </label>
+                    </Labelled>
                   )}
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                      {t("Free Child Age Limit (Years)")}
-                    </span>
+                  <Labelled label={t("Free Child Age Limit (Years)")}>
                     <input
                       className={inputCls}
                       type="number"
@@ -760,11 +718,8 @@ export default function Setup() {
                       value={rt.free_child_age}
                       onChange={(e) => setRT(i, "free_child_age", e.target.value)}
                     />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold text-zinc-500">
-                      {t("Extra guest price / night")}
-                    </span>
+                  </Labelled>
+                  <Labelled label={t("Extra guest price / night")}>
                     <input
                       className={inputCls}
                       type="number"
@@ -772,7 +727,7 @@ export default function Setup() {
                       value={rt.extra_adult_price}
                       onChange={(e) => setRT(i, "extra_adult_price", e.target.value)}
                     />
-                  </label>
+                  </Labelled>
                 </div>
               ))}
               <Button
@@ -798,7 +753,7 @@ export default function Setup() {
 
           {stepKey === "Inventory" && (
             <div className="space-y-4">
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-zinc-600">
                 {t("How do guests book this property? This sets Sellable Units and competition groups - not a separate product fork.")}
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -820,37 +775,30 @@ export default function Setup() {
                     key={opt.value}
                     type="button"
                     onClick={() => setTopology(opt.value)}
-                    className={cn(
-                      "rounded-xl border px-4 py-4 text-left transition",
-                      topology === opt.value
-                        ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600"
-                        : "border-zinc-200 bg-white hover:border-zinc-300",
-                    )}
+                    aria-pressed={topology === opt.value}
+                    className={pick(topology === opt.value)}
                   >
                     <div className="text-sm font-semibold text-zinc-900">{translate(opt.title)}</div>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-500">{translate(opt.blurb)}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-600">{translate(opt.blurb)}</p>
                   </button>
                 ))}
               </div>
               {topology === "rooms" && (
                 <>
-                  <p className="text-sm text-zinc-500">
+                  <p className="text-sm text-zinc-600">
                     {t("Unit / room numbers per listing, comma-separated.")}
                   </p>
                   {roomTypes
                     .filter((r) => r.code)
                     .map((rt, i) => (
-                      <label key={i} className="block">
-                        <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                          {rt.name || rt.code}
-                        </span>
+                      <Labelled key={i} label={rt.name || rt.code}>
                         <input
                           className={inputCls}
                           placeholder={t("Cottage 1, Cottage 2")}
                           value={rt.numbers}
-                          onChange={(e) => setRT(i, "numbers", e.target.value)}
+                          onChange={(e) => setRT(roomTypes.indexOf(rt), "numbers", e.target.value)}
                         />
-                      </label>
+                      </Labelled>
                     ))}
                 </>
               )}
@@ -864,21 +812,18 @@ export default function Setup() {
 
           {stepKey === "Rooms" && (
             <>
-              <p className="text-sm text-zinc-500">{t("Room numbers per type, comma-separated.")}</p>
+              <p className="text-sm text-zinc-600">{t("Room numbers per type, comma-separated.")}</p>
               {roomTypes
                 .filter((r) => r.code)
                 .map((rt, i) => (
-                  <label key={i} className="block">
-                    <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                      {rt.name || rt.code}
-                    </span>
+                  <Labelled key={i} label={rt.name || rt.code}>
                     <input
                       className={inputCls}
                       placeholder={t("101, 102, 103")}
                       value={rt.numbers}
-                      onChange={(e) => setRT(i, "numbers", e.target.value)}
+                      onChange={(e) => setRT(roomTypes.indexOf(rt), "numbers", e.target.value)}
                     />
-                  </label>
+                  </Labelled>
                 ))}
             </>
           )}
@@ -886,8 +831,9 @@ export default function Setup() {
           {stepKey === "Meal Plans" && (
             <>
               {mealPlans.map((mp, i) => (
-                <div key={mp.code} className="flex items-center gap-3">
+                <div key={mp.code} className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <input
+                    id={`meal-${mp.code}`}
                     type="checkbox"
                     className="size-4 accent-brand-600"
                     checked={mp.on}
@@ -897,11 +843,13 @@ export default function Setup() {
                       )
                     }
                   />
-                  <span className="w-40 text-sm">
+                  <label htmlFor={`meal-${mp.code}`} className="min-w-0 flex-1 text-zinc-800 sm:max-w-64">
                     {translate(mp.label)} ({mp.code})
-                  </span>
+                  </label>
                   <input
-                    className={cn(inputCls, "w-32")}
+                    aria-label={`${translate(mp.label)}: ${t("{cur}/adult/night", { cur: cur() })}`}
+                    disabled={!mp.on}
+                    className={cn(inputCls, "!w-32")}
                     type="number"
                     value={mp.price_per_adult}
                     onChange={(e) =>
@@ -912,7 +860,7 @@ export default function Setup() {
                       )
                     }
                   />
-                  <span className="text-xs text-zinc-400">{t("{cur}/adult/night", { cur: cur() })}</span>
+                  <span className="text-xs text-zinc-600">{t("{cur}/adult/night", { cur: cur() })}</span>
                 </div>
               ))}
             </>
@@ -920,7 +868,7 @@ export default function Setup() {
 
           {stepKey === "Modules" && (
             <div className="space-y-3">
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-zinc-600">
                 {t("Switch on what you need. You can change this any time in Settings.")}
               </p>
               {MODULE_CHOICES.filter((m) => !(isStr && m.hotelOnly)).map((m) => {
@@ -946,9 +894,9 @@ export default function Setup() {
                       <span className="flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
                         {t(m.label)}
                         <InfoTip doc={m.doc}>{t(m.info)}</InfoTip>
-                        {m.locked && <span className="text-xs font-normal text-zinc-400">{t("always on")}</span>}
+                        {m.locked && <span className="text-xs font-normal text-zinc-600">{t("always on")}</span>}
                       </span>
-                      <span className="block text-xs text-zinc-500">{t(m.blurb)}</span>
+                      <span className="block text-xs text-zinc-600">{t(m.blurb)}</span>
                     </span>
                   </label>
                 )
@@ -969,7 +917,7 @@ export default function Setup() {
                   />
                   {t("I use a channel manager (OTA bookings)")}
                 </label>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-zinc-600">
                   {modules.includes("booking-engine")
                     ? t("The online booking page can run alongside a channel manager or on its own.")
                     : t("Without the booking page, bookings come from the front desk and your channels.")}
@@ -988,10 +936,10 @@ export default function Setup() {
                   </InfoTip>
                 </p>
                 {outlets.map((o, i) => (
-                  <div key={i} className="flex gap-2">
-                    <input className={inputCls} placeholder={t("Outlet name")} value={o.name}
+                  <div key={i} className="flex flex-wrap gap-2 sm:flex-nowrap">
+                    <input className={inputCls} aria-label={t("Outlet name")} placeholder={t("Outlet name")} value={o.name}
                       onChange={(e) => setOutlets((r) => r.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                    <select className={cn(inputCls, "w-40 bg-white")} value={o.type}
+                    <select className={cn(inputCls, "min-w-0 flex-1 sm:!w-40 sm:flex-none")} value={o.type}
                       onChange={(e) => setOutlets((r) => r.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))}>
                       {["Restaurant", "Room Service", "Bar", "Spa", "Shop", "Other"].map((x) => <option key={x} value={x}>{translate(x)}</option>)}
                     </select>
@@ -1024,7 +972,7 @@ export default function Setup() {
                     </label>
                   ))}
                 </div>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-zinc-600">
                   {t("One printer is set up per station. Connect the physical printers later under Printers.")}
                 </p>
               </section>
@@ -1037,14 +985,14 @@ export default function Setup() {
                   </InfoTip>
                 </p>
                 {tills.map((x, i) => (
-                  <div key={i} className="flex gap-2">
-                    <input className={inputCls} placeholder={t("Till name")} value={x.name}
+                  <div key={i} className="flex flex-wrap gap-2 sm:flex-nowrap">
+                    <input className={inputCls} aria-label={t("Till name")} placeholder={t("Till name")} value={x.name}
                       onChange={(e) => setTills((r) => r.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
-                    <select className={cn(inputCls, "w-36 bg-white")} value={x.kind}
+                    <select className={cn(inputCls, "min-w-0 flex-1 sm:!w-36 sm:flex-none")} value={x.kind}
                       onChange={(e) => setTills((r) => r.map((y, j) => (j === i ? { ...y, kind: e.target.value } : y)))}>
                       {TILL_KINDS.map((k) => <option key={k} value={k}>{translate(k)}</option>)}
                     </select>
-                    <select className={cn(inputCls, "w-40 bg-white")} value={x.outlet}
+                    <select className={cn(inputCls, "min-w-0 flex-1 sm:!w-40 sm:flex-none")} value={x.outlet}
                       onChange={(e) => setTills((r) => r.map((y, j) => (j === i ? { ...y, outlet: e.target.value } : y)))}>
                       <option value="">{t("No outlet")}</option>
                       {outlets.filter((o) => o.name.trim()).map((o) => <option key={o.name}>{o.name}</option>)}
@@ -1072,7 +1020,7 @@ export default function Setup() {
             <div className="space-y-2 text-sm">
               <p>
                 <span className="font-medium">{prop.property_name}</span>
-                {prop.city && <span className="text-zinc-500"> · {prop.city}</span>}
+                {prop.city && <span className="text-zinc-600"> · {prop.city}</span>}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <Badge tone="brand">{t(kind)}</Badge>
@@ -1081,9 +1029,7 @@ export default function Setup() {
                     {topology === "whole_property" ? t("Entire place") : t("Individual units")}
                   </Badge>
                 )}
-                {roomTypes
-                  .filter((r) => r.code)
-                  .map((r) => (
+                {ready.map((r) => (
                     <Badge key={r.code} tone="zinc">
                       {r.name} {cur()}
                       {r.base_price}
@@ -1109,16 +1055,51 @@ export default function Setup() {
                       </Badge>
                     ))}
               </div>
-              <p className="text-zinc-500">
+              <p className="text-zinc-600">
                 {t("Creating sets this as your active property. Rates, seasons, vouchers and guardrails can be added later from Revenue.")}
               </p>
             </div>
           )}
 
-          {step === importStep && (
-            <div className="space-y-4">
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                <span className="font-semibold">{createdProperty}</span> {t("is live. Bring your bookings, companies and opening balances over from Kamra's CSV templates, then reconcile before you switch - or let the AI migration assistant do the mapping via MCP.")}
+          {problem}
+
+          <div className="flex justify-between pt-2">
+            {step > 0 ? (
+              <Button variant="outline" onClick={() => { setError(null); setStep(step - 1) }}>
+                {t("Back")}
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => setMode("choose")}>{t("Back")}</Button>
+            )}
+            {step < reviewStep && (
+              <Button
+                disabled={
+                  stepKey === "Property" &&
+                  (!prop.property_name ||
+                    !prop.country.trim() ||
+                    (otherCountry && prop.currency.length !== 3))
+                }
+                onClick={() => setStep(step + 1)}
+              >
+                {t("Continue")}
+              </Button>
+            )}
+            {step === reviewStep && (
+              <Button disabled={busy} onClick={create}>
+                {busy ? t("Creating…") : t("Create property")}
+              </Button>
+            )}
+          </div>
+        </div>
+      </SettingsCard>
+      )}
+
+      {step === importStep && (
+        <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                <p className="min-w-0 flex-1 basis-72"><span className="font-semibold">{createdProperty}</span> {t("is live. Bring your bookings, companies and opening balances over from Kamra's CSV templates, then reconcile before you switch - or let the AI migration assistant do the mapping via MCP.")}</p>
+                {/* a full load, so the shell picks up the new property */}
+                <Button onClick={() => window.location.assign(toFullPath("/finish-setup"))}>{t("Continue")}</Button>
               </div>
               {!HIDE_KAMRA_OFFERS && (
               <div className="rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-3 text-sm text-zinc-800">
@@ -1149,42 +1130,6 @@ export default function Setup() {
               <GoLiveImport property={createdProperty} embedded />
             </div>
           )}
-
-          {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-              {translate(error)}
-            </div>
-          )}
-
-          <div className="flex justify-between pt-2">
-            {step > 0 && step < importStep ? (
-              <Button variant="outline" onClick={() => setStep(step - 1)}>
-                {t("Back")}
-              </Button>
-            ) : (
-              <span />
-            )}
-            {step < reviewStep && (
-              <Button
-                disabled={
-                  stepKey === "Property" &&
-                  (!prop.property_name ||
-                    !prop.country.trim() ||
-                    (otherCountry && prop.currency.length !== 3))
-                }
-                onClick={() => setStep(step + 1)}
-              >
-                {t("Continue")}
-              </Button>
-            )}
-            {step === reviewStep && (
-              <Button disabled={busy} onClick={create}>
-                {busy ? t("Creating…") : t("Create property")}
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
       </>
       )}
     </div>
