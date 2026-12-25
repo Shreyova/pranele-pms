@@ -7287,6 +7287,7 @@
   "Show": "显示",
   "Show guest name and phone": "显示客人姓名和电话",
   "Show pass": "出示通行证",
+  "No tiers yet. For example: from 80% occupancy, +15% premium and a minimum of {amount}.": "还没有档位。例如：入住率达到 80% 起，加价 +15%，最低 {amount}。",
   "Payment Reversal": "付款冲销",
   "POS Refund": "POS 退款",
   "Rate Adjustment": "房价调整",

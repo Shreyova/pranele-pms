@@ -7299,6 +7299,7 @@
   "Set a rate": "दर तय करें",
   "Show guest name and phone": "गेस्ट का नाम और फ़ोन दिखाएँ",
   "Show pass": "पास दिखाएँ",
+  "No tiers yet. For example: from 80% occupancy, +15% premium and a minimum of {amount}.": "अभी कोई टियर नहीं। उदाहरण: 80% ऑक्यूपेंसी से, +15% प्रीमियम और न्यूनतम {amount}।",
   "Payment Reversal": "भुगतान वापसी प्रविष्टि",
   "POS Refund": "POS रिफ़ंड",
   "Rate Adjustment": "दर एडजस्टमेंट",

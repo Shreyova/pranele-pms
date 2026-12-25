@@ -106,25 +106,28 @@ const TONES = [
 
 /** One section of a settings page: its sign and name on a faint band, what it
  *  is for behind the (i), and its rows under hairlines. */
-export function SettingsCard({ id, icon: Icon = SlidersHorizontal, tone = 0, title, tip, children }: {
+export function SettingsCard({ id, icon: Icon = SlidersHorizontal, tone = 0, title, tip, action, children }: {
   id: string
   icon?: LucideIcon
   /** its place on the page: the colours take turns */
   tone?: number
   title: string
   tip?: string
+  /** its own buttons, at the end of the band */
+  action?: ReactNode
   children: ReactNode
 }) {
   const { t } = useT()
   const { tile, band } = TONES[tone % TONES.length]
   return (
     <section aria-labelledby={id} className="rounded-xl border border-zinc-200 bg-white shadow-sm">
-      <header className={cn("flex items-center gap-2.5 rounded-t-xl border-b border-zinc-200 px-5 py-2.5", band)}>
+      <header className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-t-xl border-b border-zinc-200 px-5 py-2.5", band)}>
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg", tile)}>
           <Icon className="size-4" aria-hidden />
         </span>
         <h2 id={id} className="text-sm font-semibold text-zinc-900">{t(title)}</h2>
         {tip ? <InfoTip label={title}>{t(tip)}</InfoTip> : null}
+        {action ? <div className="ms-auto flex flex-wrap gap-2">{action}</div> : null}
       </header>
       <div className="divide-y divide-zinc-100">{children}</div>
     </section>

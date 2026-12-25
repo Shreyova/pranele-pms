@@ -7253,6 +7253,7 @@
   "Settle the bill and free the room": "Quitar a fatura e liberar o quarto",
   "Show guest name and phone": "Mostrar nome e telefone do hóspede",
   "Show pass": "Mostrar passe",
+  "No tiers yet. For example: from 80% occupancy, +15% premium and a minimum of {amount}.": "Ainda não há níveis. Por exemplo: a partir de 80% de ocupação, +15% de acréscimo e um mínimo de {amount}.",
   "Payment Reversal": "Estorno de pagamento",
   "POS Refund": "Reembolso do POS",
   "Rate Adjustment": "Ajuste de tarifa",

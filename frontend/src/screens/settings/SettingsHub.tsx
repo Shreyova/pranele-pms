@@ -43,17 +43,19 @@ import {
   AgentAccessCard,
   AiSection,
   AppearanceCard,
-  CheckInStepsCard,
-  NightAuditScheduleCard,
-  HurdleRatesCard,
   KamraVerifyCard,
-  LaundryRatesCard,
   PaymentsSection,
-  SpeedCheckCard,
-  KitchenPrintersCard,
   TIMEZONES,
   ZatcaCard,
 } from "./cards"
+import {
+  CheckInStepsCard,
+  HurdleRatesCard,
+  KitchenPrintersCard,
+  LaundryRatesCard,
+  NightAuditScheduleCard,
+  SpeedCheckCard,
+} from "./pageCards"
 import { EmailInboxPage } from "./EmailInboxPage"
 import { LanguagesPage } from "./LanguagesPage"
 import { McpAccessPage } from "./McpAccessPage"
@@ -430,18 +432,19 @@ export default function SettingsHub() {
               )
             }
           >
-            {mod.id === "front-desk" && <CheckInStepsCard property={property} />}
+            {mod.id === "front-desk" && <CheckInStepsCard property={property} tone={mod.sections.length} />}
             {mod.id === "front-desk" && (
               <NightAuditScheduleCard
                 key={["night_audit_auto", "night_audit_time", "night_audit_grace_minutes"]
                   .map((k) => String(mod.values[k])).join("|")}
                 property={property}
+                tone={mod.sections.length + 1}
               />
             )}
-            {mod.id === "housekeeping" && <LaundryRatesCard property={property} />}
-            {mod.id === "revenue" && <HurdleRatesCard property={property} />}
-            {mod.id === "fnb" && <KitchenPrintersCard property={property} />}
-            {mod.id === "fnb" && <SpeedCheckCard property={property} />}
+            {mod.id === "housekeeping" && <LaundryRatesCard property={property} tone={mod.sections.length} />}
+            {mod.id === "revenue" && <HurdleRatesCard property={property} tone={mod.sections.length} />}
+            {mod.id === "fnb" && <KitchenPrintersCard property={property} tone={mod.sections.length} />}
+            {mod.id === "fnb" && <SpeedCheckCard property={property} tone={mod.sections.length + 1} />}
           </ModulePage>
         ) : (
           <CustomPageBody
