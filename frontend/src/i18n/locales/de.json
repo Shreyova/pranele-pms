@@ -7257,6 +7257,8 @@
   "Settle the bill and free the room": "Die Rechnung begleichen und die Einheit freigeben",
   "Show guest name and phone": "Gastname und Telefon anzeigen",
   "Show pass": "Pass anzeigen",
+  "No owners yet.": "Noch keine Eigentümer.",
+  "The calendar shows the first {n} days.": "Der Kalender zeigt die ersten {n} Tage.",
   "Cancel this booking?": "Diese Buchung stornieren?",
   "Pick a customer to see their memberships and pass.": "Wähle einen Kunden, um Mitgliedschaften und Pass zu sehen.",
   "Give this membership to {v0}? The holder now is no longer covered.": "Diese Mitgliedschaft an {v0} übertragen? Der jetzige Inhaber ist dann nicht mehr abgedeckt.",

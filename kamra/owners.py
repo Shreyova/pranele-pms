@@ -495,14 +495,20 @@ def _ensure_login(email: str, owner_name: str) -> str:
 			frappe.throw(_("{0} is a guest account, not a login.").format(email))
 		return email
 	first = (owner_name or email.split("@")[0]).split(" ")[0][:140]
-	frappe.get_doc({
-		"doctype": "User",
-		"email": email,
-		"first_name": first or email.split("@")[0],
-		"enabled": 1,
-		"user_type": "System User",
-		"send_welcome_email": 0,
-	}).insert(ignore_permissions=True)
+	# Frappe notes that the login has no roles yet (it gets Owner when the
+	# record is saved); that note would stand in front of a real refusal
+	muted, frappe.flags.mute_messages = frappe.flags.mute_messages, True
+	try:
+		frappe.get_doc({
+			"doctype": "User",
+			"email": email,
+			"first_name": first or email.split("@")[0],
+			"enabled": 1,
+			"user_type": "System User",
+			"send_welcome_email": 0,
+		}).insert(ignore_permissions=True)
+	finally:
+		frappe.flags.mute_messages = muted
 	return email
 
 

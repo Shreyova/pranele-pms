@@ -7287,6 +7287,8 @@
   "Show": "显示",
   "Show guest name and phone": "显示客人姓名和电话",
   "Show pass": "出示通行证",
+  "No owners yet.": "暂无业主。",
+  "The calendar shows the first {n} days.": "日历仅显示前 {n} 天。",
   "Cancel this booking?": "取消此预订？",
   "Pick a customer to see their memberships and pass.": "选择一位客户，查看其会员资格和通行证。",
   "Give this membership to {v0}? The holder now is no longer covered.": "将此会员资格转给 {v0}？现持有人将不再享有。",

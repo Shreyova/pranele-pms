@@ -7249,6 +7249,8 @@
   "Settle group bill ({v0})": "تسوية فاتورة المجموعة ({v0})",
   "Settle the bill and free the room": "تسوية الفاتورة وتحرير الغرفة",
   "Show pass": "عرض التصريح",
+  "No owners yet.": "لا يوجد ملاك بعد.",
+  "The calendar shows the first {n} days.": "يعرض التقويم أول {n} يومًا.",
   "Cancel this booking?": "هل تريد إلغاء هذا الحجز؟",
   "Pick a customer to see their memberships and pass.": "اختر عميلاً لعرض عضوياته وبطاقة دخوله.",
   "Give this membership to {v0}? The holder now is no longer covered.": "هل تريد نقل هذه العضوية إلى {v0}؟ لن تشمل العضوية حاملها الحالي بعد ذلك.",
