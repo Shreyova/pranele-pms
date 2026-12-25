@@ -170,3 +170,18 @@ export function Done({ children }: { children?: ReactNode }) {
   if (!children) return null
   return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{children}</p>
 }
+
+/** A box under its name, with what it is for below. Both are already translated. */
+export function Labelled({ label, hint, children }: {
+  label: ReactNode
+  hint?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <label className="block min-w-0 text-sm">
+      <span className="mb-1 block font-medium text-zinc-800">{label}</span>
+      {children}
+      {hint ? <span className="mt-1 block text-xs text-zinc-600">{hint}</span> : null}
+    </label>
+  )
+}

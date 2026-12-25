@@ -4,15 +4,16 @@
     (kamra.reports.booking_link_sources). */
 
 import { useEffect, useMemo, useState } from "react"
+import { ChartColumn, Check, Copy, Link2 } from "lucide-react"
 import { callGuest, call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { inputCls } from "../screens/settings/ModulePage"
+import { SettingsCard, cardBody } from "../screens/settings/SettingsCard"
 import { Button } from "./ui/button"
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+const labelCls = "mb-1 block text-sm font-medium text-zinc-800"
 
 type Showcase = {
   room_types: { name: string; room_type_name: string }[]
@@ -71,70 +72,84 @@ export default function BookingLinks({ property, slug }: { property: string; slu
           {translate("Booking links are switched off: the page opens, but bookings don't keep the tag. Turn them on in Settings, Booking Engine.")}
         </p>
       ) : null}
-      {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Room type")}</span>
-          <select className={inputCls} value={room} onChange={(e) => setRoom(e.target.value)}>
-            <option value="">{translate("Any room type")}</option>
-            {(show?.room_types ?? []).map((r) => <option key={r.name} value={r.name}>{r.room_type_name}</option>)}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Plan")}</span>
-          <select className={inputCls} value={plan} onChange={(e) => setPlan(e.target.value)} disabled={!room}>
-            <option value="">{translate("Room only or the guest's pick")}</option>
-            {(show?.meal_plans ?? []).map((m) => <option key={m.name} value={m.name}>{m.label}</option>)}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Check-in (optional)")}</span>
-          <input type="date" className={inputCls} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Check-out (optional)")}</span>
-          <input type="date" className={inputCls} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Source tag")}</span>
-          <input className={inputCls} maxLength={60} placeholder={translate("e.g. instagram-bio, newsletter-nov")}
-            value={tag} onChange={(e) => setTag(e.target.value)} />
-        </label>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-lg bg-zinc-100 px-3 py-2 text-xs">{link}</code>
-        <Button variant="outline" onClick={() => void copy()}>{copied ? translate("Copied") : translate("Copy link")}</Button>
-      </div>
+      <SettingsCard id="be-links" icon={Link2} title="Booking links">
+        <div className={cardBody}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={labelCls}>{translate("Room type")}</span>
+              <select className={inputCls} value={room}
+                onChange={(e) => {
+                  setRoom(e.target.value)
+                  // a plan goes with a room type: no room type, no plan
+                  if (!e.target.value) setPlan("")
+                }}>
+                <option value="">{translate("Any room type")}</option>
+                {(show?.room_types ?? []).map((r) => <option key={r.name} value={r.name}>{r.room_type_name}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className={labelCls}>{translate("Plan")}</span>
+              <select className={inputCls} value={plan} onChange={(e) => setPlan(e.target.value)} disabled={!room}>
+                <option value="">{translate("Room only or the guest's pick")}</option>
+                {(show?.meal_plans ?? []).map((m) => <option key={m.name} value={m.name}>{m.label}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className={labelCls}>{translate("Check-in (optional)")}</span>
+              <input type="date" className={inputCls} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+            </label>
+            <label className="block">
+              <span className={labelCls}>{translate("Check-out (optional)")}</span>
+              <input type="date" className={inputCls} min={checkIn || undefined} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className={labelCls}>{translate("Source tag")}</span>
+              <input className={inputCls} maxLength={60} placeholder={translate("e.g. instagram-bio, newsletter-nov")}
+                value={tag} onChange={(e) => setTag(e.target.value)} />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-zinc-100 p-2 ps-3">
+            <code dir="ltr" className="min-w-0 flex-1 basis-56 break-all text-xs text-zinc-800">{link}</code>
+            <Button onClick={() => void copy()}>
+              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+              {copied ? translate("Copied") : translate("Copy link")}
+            </Button>
+          </div>
+        </div>
+      </SettingsCard>
 
-      <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">
-          {translate("Bookings by source tag, last 90 days")}
-        </p>
-        {sources?.rows.length ? (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-zinc-400">
-              <tr>
-                <th className="py-1.5 pr-3">{translate("Tag")}</th>
-                <th className="py-1.5 pr-3 text-right">{translate("Bookings")}</th>
-                <th className="py-1.5 pr-3 text-right">{translate("Room nights")}</th>
-                <th className="py-1.5 text-right">{translate("Booked value")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sources.rows.map((r) => (
-                <tr key={r.tag} className="border-t border-zinc-100">
-                  <td className="py-1.5 pr-3 font-mono text-xs">{r.tag}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{r.bookings}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{r.room_nights}</td>
-                  <td className="py-1.5 text-right tabular-nums">{fmtMoney(r.amount)}</td>
+      <SettingsCard id="be-sources" icon={ChartColumn} tone={1} title="Bookings by source tag, last 90 days">
+        {err ? (
+          <p role="alert" className="px-5 py-4 text-sm text-rose-700">{translate(err)}</p>
+        ) : !sources ? (
+          <p className="px-5 py-4 text-sm text-zinc-600">{translate("Loading…")}</p>
+        ) : sources.rows.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-sm">
+              <thead className="text-xs text-zinc-600">
+                <tr className="border-b border-zinc-100">
+                  <th className="px-5 py-2 text-start font-medium">{translate("Tag")}</th>
+                  <th className="px-3 py-2 text-end font-medium">{translate("Bookings")}</th>
+                  <th className="px-3 py-2 text-end font-medium">{translate("Room nights")}</th>
+                  <th className="px-5 py-2 text-end font-medium">{translate("Booked value")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {sources.rows.map((r) => (
+                  <tr key={r.tag}>
+                    <td className="px-5 py-2.5 font-medium text-zinc-800">{r.tag}</td>
+                    <td className="px-3 py-2.5 text-end tabular-nums">{r.bookings}</td>
+                    <td className="px-3 py-2.5 text-end tabular-nums">{r.room_nights}</td>
+                    <td className="px-5 py-2.5 text-end tabular-nums">{fmtMoney(r.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
-          <p className="text-sm text-zinc-400">{translate("No bookings from tagged links yet.")}</p>
+          <p className="px-5 py-4 text-sm text-zinc-600">{translate("No bookings from tagged links yet.")}</p>
         )}
-      </div>
+      </SettingsCard>
     </div>
   )
 }
