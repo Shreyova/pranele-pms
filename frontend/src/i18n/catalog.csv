@@ -6562,6 +6562,9 @@ Show on the public booking page,Show on the public booking page,العرض في 
 Show only the pages used every day,Show only the pages used every day,عرض الصفحات المستخدمة يوميًا فقط,Mostrar solo las páginas que se usan a diario,Mostrar só as páginas usadas todos os dias,只显示每天使用的页面,AppShell.tsx,,translated
 Show or print the registration card and have the guest sign it.,Show or print the registration card and have the guest sign it.,اعرض بطاقة التسجيل أو اطبعها واطلب من الضيف توقيعها.,Muestre o imprima la ficha de registro y solicite la firma del huésped.,Mostre ou imprima a ficha de registro e solicite a assinatura do hóspede.,展示或打印入住登记卡，请宾客签名。,components/CheckInDialog.tsx,,translated
 Show pass,Show pass,عرض التصريح,Mostrar pase,Mostrar passe,出示通行证,screens/Recreation.tsx,,translated
+Payment Reversal,Payment Reversal,عكس دفعة,Reversión de pago,Estorno de pagamento,付款冲销,,,translated
+POS Refund,POS Refund,استرداد نقطة البيع,Reembolso de POS,Reembolso do POS,POS 退款,,,translated
+Rate Adjustment,Rate Adjustment,تعديل السعر,Ajuste de tarifa,Ajuste de tarifa,房价调整,,,translated
 No owners yet.,No owners yet.,لا يوجد ملاك بعد.,Aún no hay propietarios.,Ainda não há proprietários.,暂无业主。,,,translated
 The calendar shows the first {n} days.,The calendar shows the first {n} days.,يعرض التقويم أول {n} يومًا.,El calendario muestra los primeros {n} días.,O calendário mostra os primeiros {n} dias.,日历仅显示前 {n} 天。,,n,translated
 Cancel this booking?,Cancel this booking?,هل تريد إلغاء هذا الحجز؟,¿Cancelar esta reserva?,Cancelar esta reserva?,取消此预订？,,,translated

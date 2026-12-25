@@ -67,6 +67,9 @@ assert.equal(isLocked(unit, { unit_locked: 1 }), true)
 assert.equal(isLocked(unit, { unit_locked: 0 }), false)
 assert.equal(isLocked(unit, { uom: "g" }), false, "the full record has not arrived yet")
 assert.equal(isLocked(unit, null), false, "a new record")
+const code = { field: "code", type: "data", lockedBy: "name" }
+assert.equal(isLocked(code, { name: "VOID-GUEST" }), true, "a saved code keeps its name")
+assert.equal(isLocked(code, null), false, "a new code is typed in")
 assert.equal(isLocked({ field: "category", type: "data" }, { unit_locked: 1 }), false)
 
 // a Receive row: what goes into stock, what it costs, and what is sent

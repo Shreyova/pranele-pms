@@ -1004,17 +1004,19 @@ A void or a move does not delete history: it posts a reversal.
 
 ## Transaction codes and reason codes
 
-**Finance → Transaction Codes** is the chart of folio charge and payment
+**Settings → Money → Transaction Codes** is the chart of folio charge and payment
 codes (revenue group, default tax, alcohol flag). Blank property means every
 property. Kamra seeds defaults; add a code only when your books need it.
-Disable instead of deleting when the journal already used it.
+Disable instead of deleting when the journal already used it. The code itself
+cannot change once it is saved.
 
-**Finance → Reason Codes** holds coded reasons for voids, refunds,
+**Settings → Money → Reason Codes** holds coded reasons for voids, refunds,
 allowances, rate changes and paid-outs. Defaults ship with Kamra; add
 property-specific codes here. A code marked **Requires supervisor** needs
 Finance or Hotel Admin when used.
 
-Both screens are also linked from **Settings → Finance**.
+Finance and Hotel Admin add and edit codes; only Hotel Admin deletes them. A
+rental's Settings leaves both pages out, and search still finds them.
 
 ## Review voids and allowances
 
