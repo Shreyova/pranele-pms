@@ -1192,6 +1192,9 @@ export const channelRoomMappingsConfig: ScreenConfig = {
   ],
 }
 
+/** Every category the server knows, the ones it makes itself included. */
+const REASON_CATEGORIES = ["Void", "Adjust", "Rate Change", "Refund", "Paid Out", "NC", "Payment Reversal", "POS Refund"]
+
 export const reasonCodesConfig: ScreenConfig = {
   doctype: "Reason Code",
   title: "Reason Codes",
@@ -1202,8 +1205,8 @@ export const reasonCodesConfig: ScreenConfig = {
   searchFields: ["code", "description"],
   filters: [
     { field: "category", label: "Category",
-      options: ["Void", "Adjust", "Rate Change", "Refund", "Paid Out", "NC"] },
-    { field: "disabled", label: "Disabled", options: ["0", "1"] },
+      options: REASON_CATEGORIES },
+    { field: "disabled", label: "Status", options: ["0", "1"], optionLabels: { "0": "Active", "1": "Disabled" } },
   ],
   pageSize: 50,
   orderBy: "category, code",
@@ -1215,11 +1218,11 @@ export const reasonCodesConfig: ScreenConfig = {
     { field: "disabled", label: "Status", statusCheck: true },
   ],
   form: [
-    { field: "code", label: "Code", type: "data", required: true,
+    { field: "code", label: "Code", type: "data", required: true, lockedBy: "name",
       hint: "Short stable id (e.g. VOID-GUEST). Becomes the document name - do not rename after use." },
     { field: "description", label: "Description", type: "data", required: true },
     { field: "category", label: "Category", type: "select", required: true,
-      options: ["Void", "Adjust", "Rate Change", "Refund", "Paid Out", "NC"] },
+      options: REASON_CATEGORIES },
     { field: "requires_supervisor", label: "Requires supervisor", type: "check",
       hint: "Only Finance / Hotel Admin may use this code when ticked." },
     { field: "disabled", label: "Disabled", type: "check",
@@ -1238,7 +1241,7 @@ export const transactionCodesConfig: ScreenConfig = {
   filters: [
     { field: "txn_type", label: "Type",
       options: ["Revenue", "Payment", "Tax", "Package", "Adjustment"] },
-    { field: "disabled", label: "Disabled", options: ["0", "1"] },
+    { field: "disabled", label: "Status", options: ["0", "1"], optionLabels: { "0": "Active", "1": "Disabled" } },
   ],
   pageSize: 50,
   orderBy: "txn_type, code",
@@ -1252,7 +1255,7 @@ export const transactionCodesConfig: ScreenConfig = {
     { field: "disabled", label: "Status", statusCheck: true },
   ],
   form: [
-    { field: "code", label: "Code", type: "data", required: true,
+    { field: "code", label: "Code", type: "data", required: true, lockedBy: "name",
       hint: "Short stable id (e.g. 1000). Becomes the document name - do not rename after use." },
     { field: "description", label: "Description", type: "data", required: true },
     { field: "property", label: "Property", type: "link", linkDoctype: "Property",
@@ -1273,7 +1276,7 @@ export const transactionCodesConfig: ScreenConfig = {
       options: [
         "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
         "Early Check-in", "Late Checkout", "Early Departure", "Cleaning Fee", "Extra Guests",
-        "Pet Charge", "Room Levy", "Discount", "Stolen / Damaged Items", "Card Surcharge", "Misc", "Allowance", "Opening Balance",
+        "Pet Charge", "Room Levy", "Discount", "Stolen / Damaged Items", "Card Surcharge", "Misc", "Allowance", "Rate Adjustment", "Opening Balance",
       ],
       hint: "Maps to Folio Charge.charge_type for display on older lines." },
     { field: "disabled", label: "Disabled", type: "check",
