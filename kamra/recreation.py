@@ -62,7 +62,8 @@ def as_time(value) -> time | None:
 	if isinstance(value, timedelta):
 		secs = int(value.total_seconds()) % 86400
 		return time(secs // 3600, (secs % 3600) // 60, secs % 60)
-	parts = str(value).strip().split(":")
+	# nowtime() carries microseconds: "10:00:00.123456"
+	parts = str(value).strip().split(".")[0].split(":")
 	try:
 		return time(int(parts[0]), int(parts[1]), int(parts[2]) if len(parts) > 2 else 0)
 	except (ValueError, IndexError):
