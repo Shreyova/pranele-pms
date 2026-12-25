@@ -1,15 +1,18 @@
 import { useState } from "react"
-import { CheckCircle2, Download, FileUp, ShieldAlert } from "lucide-react"
+import { CheckCircle2, Download, FileUp, Scale, ShieldAlert } from "lucide-react"
 
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
-import { Card, CardContent } from "../components/ui/card"
+import { InfoTip } from "../components/InfoTip"
+import { PageTitle } from "../components/ui/page-title"
+import { Problem } from "../components/ui/section-card"
 import { cn } from "../lib/utils"
 import { fmtMoney } from "../lib/money"
-import { useT, t as translate, useUILanguage } from "../lib/i18n"
-
+import { useT, t as translate } from "../lib/i18n"
+import { inputCls } from "./settings/ModulePage"
+import { SettingsCard, cardBody } from "./settings/SettingsCard"
 
 /** Go-live import: move a hotel off its old system on one night, from
  *  Kamra's own CSV templates. Bookings (kamra.migrate), companies and
@@ -116,10 +119,6 @@ const PLACEHOLDER: Record<FileKind, string> = {
     "City ledger,,,Acme Travels,INV-881,10/09/2026,18000,\n" +
     "Deposit,R-1077,,,,,3000,Card",
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 function money(n: number | null | undefined) {
   return n === null || n === undefined ? "-" : fmtMoney(n)
@@ -247,53 +246,77 @@ export default function GoLiveImport({
   const kind = tab === "reconcile" ? null : tab
   const preview = kind ? previews[kind] : undefined
 
+  const step = TABS.find((x) => x.id === tab)!
+  // while a file is being read or imported it stays as it was sent
   return (
     <div className="space-y-4">
       {!embedded && (
-        <header className="flex flex-wrap items-center gap-2">
-          <FileUp className="size-5 text-brand-600" aria-hidden />
-          <h1 className="text-xl font-semibold tracking-tight">{t("Go-live import")}</h1>
-          <p className="ml-2 text-sm text-zinc-500">
+        <>
+          <PageTitle>{t("Go-live import")}</PageTitle>
+          <InfoTip label="Go-live import">
             {t("Bring bookings, companies and opening balances over from your old system, then reconcile before you switch.")}
-          </p>
-        </header>
+          </InfoTip>
+        </>
       )}
       {!property && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {t("Pick a property first.")}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 rounded-xl bg-zinc-100 p-1" role="tablist">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 lg:grid-cols-4" role="tablist">
         {TABS.map((tb) => (
           <button
             key={tb.id}
+            type="button"
             role="tab"
             aria-selected={tab === tb.id}
-            onClick={() => setTab(tb.id)}
+            onClick={() => {
+              setTab(tb.id)
+              setError(null)
+            }}
             className={cn(
-              "flex-1 rounded-lg px-3 py-2 text-left text-sm transition",
-              tab === tb.id ? "bg-white font-semibold text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900",
+              "rounded-lg px-3 py-2 text-start text-sm transition",
+              tab === tb.id ? "bg-white font-semibold text-brand-700 shadow-sm" : "text-zinc-700 hover:text-zinc-900",
             )}
           >
-            <span className="block">{t(tb.label)}</span>
-            <span className="block text-xs font-normal text-zinc-500">{t(tb.hint)}</span>
+            <span className="flex items-center gap-1.5">
+              {t(tb.label)}
+              {tb.id !== "reconcile" && reports[tb.id] && !reportErrors[tb.id]?.length && (
+                <CheckCircle2 className="size-4 text-emerald-600" aria-label={t("Done")} />
+              )}
+            </span>
+            <span className="block text-xs font-normal text-zinc-600">{t(tb.hint)}</span>
           </button>
         ))}
       </div>
 
       {kind && (
-        <Card>
-          <CardContent className="space-y-3 pt-4">
+        <SettingsCard
+          id="golive-file"
+          icon={FileUp}
+          title={step.label}
+          action={
+            <Button variant="outline" onClick={() => downloadTemplate(kind)}>
+              <Download className="size-4" aria-hidden />
+              {t("Download template")}
+            </Button>
+          }
+        >
+          <div className={cardBody}>
+            {kind === "opening" && (
+              <p className="text-zinc-600">
+                {t(
+                  "One row per balance. Type is In-house (what the guest owes; negative if in credit, 0 if settled), City ledger (an unpaid company invoice; negative for money paid ahead) or Deposit (an advance a future booking has paid). Use the closing figures from the old system's last night audit.",
+                )}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" onClick={() => downloadTemplate(kind)}>
-                <Download className="size-4" aria-hidden />
-                {t("Download template")}
-              </Button>
               {kind === "bookings" && (
                 <select
-                  className={cn(inputCls, "w-auto py-2 text-sm")}
+                  className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
                   value={preset}
+                  disabled={busy}
                   onChange={(e) => {
                     setPreset(e.target.value)
                     setPreviews((p) => ({ ...p, bookings: undefined }))
@@ -305,45 +328,48 @@ export default function GoLiveImport({
                   <option value="cloudbeds">{t("Cloudbeds export")}</option>
                 </select>
               )}
-              <label className="cursor-pointer rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:border-brand-400">
+              <label className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-100 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600",
+                busy && "pointer-events-none opacity-50",
+              )}>
+                <FileUp className="size-4" aria-hidden />
                 {t("Upload CSV file")}
                 <input
                   type="file"
                   accept=".csv,text/csv"
-                  className="hidden"
+                  className="sr-only"
+                  disabled={busy}
                   onChange={async (e) => {
-                    const f = e.target.files?.[0]
+                    const input = e.target
+                    const f = input.files?.[0]
                     if (f) setFile(kind, await f.text())
-                    e.target.value = ""
+                    input.value = ""
                   }}
                 />
               </label>
-              <span className="text-xs text-zinc-400">{t("or paste it below")}</span>
+              <span className="text-xs text-zinc-600">{t("or paste it below")}</span>
             </div>
-            {kind === "opening" && (
-              <p className="text-sm text-zinc-600">
-                {t(
-                  "One row per balance. Type is In-house (what the guest owes; negative if in credit, 0 if settled), City ledger (an unpaid company invoice; negative for money paid ahead) or Deposit (an advance a future booking has paid). Use the closing figures from the old system's last night audit.",
-                )}
-              </p>
-            )}
             <textarea
+              dir="ltr"
+              aria-label={t(step.label)}
               className={cn(inputCls, "font-mono text-xs")}
               rows={7}
               placeholder={translate(PLACEHOLDER[kind])}
               value={files[kind]}
+              disabled={busy}
               onChange={(e) => setFile(kind, e.target.value)}
             />
 
             {preview && <PreviewPanel kind={kind} preview={preview} />}
 
             {reports[kind] && (
-              <div className="rounded-lg bg-zinc-50 px-4 py-3 text-sm">
-                <p className="font-medium text-emerald-700">{reports[kind]}</p>
+              <div role="status" className="rounded-lg bg-emerald-50 px-4 py-3">
+                <p className="font-medium text-emerald-800">{reports[kind]}</p>
                 <IssueList issues={reportErrors[kind] ?? []} />
               </div>
             )}
 
+            <Problem text={error} />
             <div className="flex justify-end gap-2">
               {!preview ? (
                 <Button disabled={busy || !property || !files[kind].trim()} onClick={() => runStep(kind, "preview")}>
@@ -360,56 +386,53 @@ export default function GoLiveImport({
                 </>
               )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </SettingsCard>
       )}
 
       {tab === "reconcile" && (
-        <Card>
-          <CardContent className="space-y-4 pt-4">
-            <p className="text-sm text-zinc-600">
+        <SettingsCard id="golive-reconcile" icon={Scale} tone={1} title={step.label}>
+          <div className={cn(cardBody, "space-y-4")}>
+            <p className="text-zinc-600">
               {t(
                 "Compares the files loaded in steps 1-3 with what is now in Kamra: counts and totals per category. Go live only when every line matches.",
               )}
             </p>
-            <div className="flex flex-wrap gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
               {(["bookings", "companies", "opening"] as FileKind[]).map((k) => (
                 <Badge key={k} tone={files[k].trim() ? "green" : "zinc"}>
                   {t(k === "opening" ? "Opening balances" : k === "bookings" ? "Bookings" : "Companies")}
                   {files[k].trim() ? "" : ` · ${t("no file")}`}
                 </Badge>
               ))}
-            </div>
-            <div className="flex justify-end">
               <Button
+                className="ms-auto"
                 disabled={busy || !property || !(files.bookings.trim() || files.companies.trim() || files.opening.trim())}
                 onClick={reconcile}
               >
                 {busy ? t("Checking…") : t("Reconcile")}
               </Button>
             </div>
+            <Problem text={error} />
             {recon && <ReconView recon={recon} />}
-          </CardContent>
-        </Card>
-      )}
-
-      {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+          </div>
+        </SettingsCard>
       )}
     </div>
   )
 }
 
 function IssueList({ issues }: { issues: Issue[] }) {
-  useUILanguage()
+  const { t } = useT()
   if (!issues.length) return null
   return (
     <ul className="mt-1 space-y-0.5">
       {issues.map((iss, i) => {
         const who = iss.guest || iss.name || iss.who
         return (
-          <li key={`${iss.row}-${i}`} className="text-rose-600">{translate("Row ")}{iss.row}
-            {who ? ` (${who})` : ""}: {translate(iss.error)}
+          <li key={`${iss.row}-${i}`} className="text-rose-700">
+            {t("Row ")}{iss.row}
+            {who ? ` (${who})` : ""}: {t(iss.error)}
           </li>
         )
       })}
@@ -424,15 +447,15 @@ function PreviewPanel({ kind, preview }: { kind: FileKind; preview: Preview }) {
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-medium text-emerald-700">{t("{n} ready to import", { n: preview.ok })}</span>
         {preview.skipped > 0 && (
-          <span className="font-medium text-rose-600">{t("{n} will be skipped", { n: preview.skipped })}</span>
+          <span className="font-medium text-rose-700">{t("{n} will be skipped", { n: preview.skipped })}</span>
         )}
         {kind === "bookings" && (preview as BookingsPreview).already_imported > 0 && (
-          <span className="text-zinc-500">
+          <span className="text-zinc-600">
             {t("{n} already in Kamra (left alone)", { n: (preview as BookingsPreview).already_imported })}
           </span>
         )}
         {kind === "companies" && (
-          <span className="text-zinc-500">
+          <span className="text-zinc-600">
             {t("{n} new, {e} existing (updated), {c} on credit", {
               n: (preview as CompaniesPreview).new,
               e: (preview as CompaniesPreview).existing,
@@ -441,10 +464,10 @@ function PreviewPanel({ kind, preview }: { kind: FileKind; preview: Preview }) {
           </span>
         )}
         {"date_format" in preview && (
-          <span className="text-zinc-400">{t("dates read as {format}", { format: preview.date_format })}</span>
+          <span className="text-zinc-600">{t("dates read as {format}", { format: preview.date_format })}</span>
         )}
         {kind === "opening" && (
-          <span className="text-zinc-400">
+          <span className="text-zinc-600">
             {t("posts on business date {date}", { date: (preview as OpeningPreview).business_date })}
           </span>
         )}
@@ -462,22 +485,22 @@ function PreviewPanel({ kind, preview }: { kind: FileKind; preview: Preview }) {
         ))}
       </div>
       {kind === "opening" && (
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-zinc-500">
+        <table className="w-full text-start text-sm">
+          <thead className="text-xs text-zinc-600">
             <tr>
-              <th className="py-1 font-medium">{t("Category")}</th>
-              <th className="py-1 text-right font-medium">{t("Rows")}</th>
-              <th className="py-1 text-right font-medium">{t("Total")}</th>
-              <th className="py-1 text-right font-medium">{t("Already posted")}</th>
+              <th className="py-1 text-start font-medium">{t("Category")}</th>
+              <th className="py-1 text-end font-medium">{t("Rows")}</th>
+              <th className="py-1 text-end font-medium">{t("Total")}</th>
+              <th className="py-1 text-end font-medium">{t("Already posted")}</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {(preview as OpeningPreview).categories.map((c) => (
               <tr key={c.category} className="border-t border-zinc-200">
                 <td className="py-1">{t(c.label)}</td>
-                <td className="py-1 text-right">{c.count}</td>
-                <td className="py-1 text-right">{fmtMoney(c.total)}</td>
-                <td className="py-1 text-right">{c.already_posted}</td>
+                <td className="py-1 text-end">{c.count}</td>
+                <td className="py-1 text-end">{fmtMoney(c.total)}</td>
+                <td className="py-1 text-end">{c.already_posted}</td>
               </tr>
             ))}
           </tbody>
@@ -520,26 +543,26 @@ function ReconView({ recon }: { recon: Reconciliation }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-left text-sm">
-          <thead className="text-xs uppercase text-zinc-500">
+        <table className="w-full min-w-[34rem] text-start text-sm">
+          <thead className="text-xs text-zinc-600">
             <tr>
-              <th className="py-1.5 font-medium">{t("Category")}</th>
-              <th className="py-1.5 text-right font-medium">{t("File rows")}</th>
-              <th className="py-1.5 text-right font-medium">{t("File total")}</th>
-              <th className="py-1.5 text-right font-medium">{t("In Kamra")}</th>
-              <th className="py-1.5 text-right font-medium">{t("Kamra total")}</th>
-              <th className="py-1.5 text-right font-medium">{t("Status")}</th>
+              <th className="py-1.5 text-start font-medium">{t("Category")}</th>
+              <th className="py-1.5 text-end font-medium">{t("File rows")}</th>
+              <th className="py-1.5 text-end font-medium">{t("File total")}</th>
+              <th className="py-1.5 text-end font-medium">{t("In Kamra")}</th>
+              <th className="py-1.5 text-end font-medium">{t("Kamra total")}</th>
+              <th className="py-1.5 text-end font-medium">{t("Status")}</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {recon.categories.map((c) => (
               <tr key={c.category} className="border-t border-zinc-200 align-top">
                 <td className="py-1.5">{t(c.label)}</td>
-                <td className="py-1.5 text-right">{c.file_count}</td>
-                <td className="py-1.5 text-right">{c.category === "companies" ? "-" : money(c.file_total)}</td>
-                <td className="py-1.5 text-right">{c.kamra_count}</td>
-                <td className="py-1.5 text-right">{money(c.kamra_total)}</td>
-                <td className="py-1.5 text-right">
+                <td className="py-1.5 text-end">{c.file_count}</td>
+                <td className="py-1.5 text-end">{c.category === "companies" ? "-" : money(c.file_total)}</td>
+                <td className="py-1.5 text-end">{c.kamra_count}</td>
+                <td className="py-1.5 text-end">{money(c.kamra_total)}</td>
+                <td className="py-1.5 text-end">
                   <Badge tone={c.matched ? "green" : "rose"}>{c.matched ? t("Matches") : t("Differs")}</Badge>
                 </td>
               </tr>
@@ -552,23 +575,23 @@ function ReconView({ recon }: { recon: Reconciliation }) {
         .filter((c) => c.by_company && c.by_company.length > 0)
         .map((c) => (
           <div key={`${c.category}-co`} className="overflow-x-auto">
-            <p className="mb-1 text-xs font-semibold uppercase text-zinc-500">{t("City ledger by company")}</p>
-            <table className="w-full min-w-[30rem] text-left text-sm">
-              <thead className="text-xs text-zinc-500">
+            <p className="mb-1 text-xs font-semibold text-zinc-600">{t("City ledger by company")}</p>
+            <table className="w-full min-w-[30rem] text-start text-sm">
+              <thead className="text-xs text-zinc-600">
                 <tr>
-                  <th className="py-1 font-medium">{t("Company")}</th>
-                  <th className="py-1 text-right font-medium">{t("File")}</th>
-                  <th className="py-1 text-right font-medium">{t("Carried over")}</th>
-                  <th className="py-1 text-right font-medium">{t("Account balance")}</th>
+                  <th className="py-1 text-start font-medium">{t("Company")}</th>
+                  <th className="py-1 text-end font-medium">{t("File")}</th>
+                  <th className="py-1 text-end font-medium">{t("Carried over")}</th>
+                  <th className="py-1 text-end font-medium">{t("Account balance")}</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {c.by_company!.map((b) => (
                   <tr key={b.company} className="border-t border-zinc-200">
-                    <td className={cn("py-1", !b.matched && "text-rose-600")}>{b.company}</td>
-                    <td className="py-1 text-right">{fmtMoney(b.file)}</td>
-                    <td className="py-1 text-right">{fmtMoney(b.kamra)}</td>
-                    <td className="py-1 text-right">{fmtMoney(b.balance)}</td>
+                    <td className={cn("py-1", !b.matched && "text-rose-700")}>{b.company}</td>
+                    <td className="py-1 text-end">{fmtMoney(b.file)}</td>
+                    <td className="py-1 text-end">{fmtMoney(b.kamra)}</td>
+                    <td className="py-1 text-end">{fmtMoney(b.balance)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -577,9 +600,9 @@ function ReconView({ recon }: { recon: Reconciliation }) {
         ))}
 
       {recon.blockers.length > 0 && (
-        <div className="rounded-lg bg-zinc-50 px-4 py-3 text-sm">
-          <p className="mb-1 font-medium text-zinc-800">{t("To fix before go-live")}</p>
-          <ul className="list-disc space-y-0.5 pl-5 text-rose-700">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+          <p className="mb-1 font-medium text-zinc-900">{t("To fix before go-live")}</p>
+          <ul className="list-disc space-y-0.5 ps-5 text-rose-700">
             {recon.blockers.map((b, i) => (
               <li key={i}>{b}</li>
             ))}
@@ -588,8 +611,8 @@ function ReconView({ recon }: { recon: Reconciliation }) {
             .filter((c) => c.problems.length > 0)
             .map((c) => (
               <div key={`${c.category}-p`} className="mt-2">
-                <p className="text-xs font-semibold uppercase text-zinc-500">{t(c.label)}</p>
-                <ul className="list-disc pl-5 text-zinc-700">
+                <p className="text-xs font-semibold text-zinc-600">{t(c.label)}</p>
+                <ul className="list-disc ps-5 text-zinc-700">
                   {c.problems.map((p, i) => (
                     <li key={i}>{p}</li>
                   ))}
