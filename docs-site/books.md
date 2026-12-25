@@ -38,8 +38,9 @@ Use one or the other for each expense, never both, so it is counted once.
    ID are optional.
 3. Press **Save**.
 
-Click a vendor in the **Vendors** tab to edit it. A disabled vendor takes
-no new bills.
+The **Vendors** tab lists each supplier's contact, phone, email and terms,
+and what you owe them. Click a vendor's name to edit it. A vendor marked
+**Disabled** takes no new bills.
 
 ## Enter a bill
 
@@ -49,7 +50,7 @@ no new bills.
    the total.
 3. Leave **Due date** empty to use the vendor's terms (bill date plus
    their days), or type the date printed on the bill.
-4. Press **Save**. The bill is **Awaiting approval**.
+4. Press **Save**. The bill is **Awaiting Approval**.
 
 Finance and Hotel Admin can enter bills. The same supplier bill number
 can't be entered twice.
@@ -59,25 +60,30 @@ can't be entered twice.
 A **Hotel Admin** approves a bill. Once it is approved, **Finance** or a
 **Hotel Admin** can pay it.
 
-1. A Hotel Admin presses **Approve** on a bill that is awaiting approval.
+1. A Hotel Admin presses **Approve** on a bill that is awaiting approval,
+   or ticks several bills and picks **Approve** under **Actions**.
 2. Press **Pay**, enter the amount (all of it or part), the date, how it
    was paid and a reference such as the bank transfer number.
-3. Press **Record payment**. The bill shows **Part paid** until it is
+3. Press **Record payment**. The bill shows **Part Paid** until it is
    fully paid.
 
 Payments stay in accounts payable: recording one does not post to a
 general ledger and does not take cash out of a till. A bill entered by
 mistake can be cancelled with a reason, as long as nothing has been paid
-on it.
+on it. A cancelled bill stays in the list, with nothing left to pay.
 
 ## See what you owe
 
-The top of **Payables** shows what you owe suppliers, how much is overdue
-and how many bills wait for approval. The strip below ages it by due
-date: not due, 1 to 30 days overdue, 31 to 60, 61 to 90 and 90+, the
-same buckets as company accounts.
+The top of **Payables** shows what you owe suppliers and how many bills
+wait for approval, how much is overdue and how much is not due yet. The
+overdue figure is split by how late it is: 1 to 30 days, 31 to 60, 61 to
+90 and 90+, the same buckets as company accounts.
 
-![Payables: owed to suppliers, overdue and awaiting approval, the aging strip, and the bills with their vendor, category, due date, total, owed and status](/img/books/payables.png)
+The **Bills** tab starts with all bills: what is still to pay first, the
+earliest due date on top, then the paid and cancelled ones. Pick a status
+to see only those. A bill past its due date is marked **Overdue**.
+
+![Payables: owed to suppliers, overdue and not due, and the bills with their vendor, dates, total, what is still to pay and status](/img/books/payables.png)
 
 ## Cash outlook
 
