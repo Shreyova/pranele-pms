@@ -509,7 +509,8 @@ menu**.
 back in, or write a shortage note.
 
 **Escalations don't arrive on WhatsApp.** Check that the property has an
-active WhatsApp connection in **Operations → Channels**, and that the
+active WhatsApp connection in **Settings → Guests and messages →
+Channels**, and that the
 Front Desk and Hotel Admin users have a mobile number on their user
 record.
 

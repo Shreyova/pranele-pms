@@ -88,7 +88,9 @@ const Tickets = lazy(() => import("./screens/Tickets"))
 const Enquiries = lazy(() => import("./screens/Enquiries"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const FinanceCodes = lazy(() => import("./screens/FinanceCodes"))
+const Partners = lazy(() => import("./screens/Partners"))
 const RateSettings = lazy(() => import("./screens/RateSettings"))
+const RoomBlocks = lazy(() => import("./screens/RoomBlocks"))
 const LostFound = lazy(() => import("./screens/LostFound"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
@@ -279,10 +281,7 @@ export default function App() {
             path="room-types"
             element={<ConfiguredScreen config="roomTypesConfig" />}
           />
-          <Route
-            path="room-blocks"
-            element={<ConfiguredScreen config="roomBlocksConfig" />}
-          />
+          <Route path="room-blocks" element={<RoomBlocks />} />
           <Route
             path="rate-plans"
             element={<RateSettings list="rate-plans" />}
@@ -340,14 +339,8 @@ export default function App() {
           <Route path="receivables" element={<Receivables />} />
           <Route path="receivables/:account" element={<Receivables />} />
           <Route path="folio-history" element={<FolioHistory />} />
-          <Route
-            path="companies"
-            element={<ConfiguredScreen config="companiesConfig" />}
-          />
-          <Route
-            path="travel-agents"
-            element={<ConfiguredScreen config="travelAgentsConfig" />}
-          />
+          <Route path="companies" element={<Partners list="companies" />} />
+          <Route path="travel-agents" element={<Partners list="travel-agents" />} />
           <Route
             path="events"
             element={<Functions />}
@@ -403,10 +396,7 @@ export default function App() {
           <Route path="ops-sla" element={<OpsSLA />} />
           <Route path="whatsapp" element={<WhatsAppChat />} />
           <Route path="channel-inbox" element={<GuestInbox />} />
-          <Route
-            path="channels"
-            element={<ConfiguredScreen config="channelConnectionsConfig" />}
-          />
+          <Route path="channels" element={<Partners list="channels" />} />
           <Route
             path="channel-manager"
             element={<ChannelManager />}
@@ -415,10 +405,7 @@ export default function App() {
             path="ical-sync"
             element={<ConfiguredScreen config="icalFeedsConfig" />}
           />
-          <Route
-            path="ota-mappings"
-            element={<ConfiguredScreen config="channelRoomMappingsConfig" />}
-          />
+          <Route path="ota-mappings" element={<Partners list="ota-mappings" />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="owner" element={<Owner />} />
           <Route path="crs" element={<CRS />} />

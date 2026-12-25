@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo } from "react"
 
 import {
   experiencesLook,
@@ -10,9 +10,8 @@ import {
   seasonsLook,
 } from "../components/ratesLook"
 import { ResourceScreen, type ListLook, type ScreenConfig } from "../components/ResourceScreen"
-import { getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
-import { listResource } from "../lib/resource"
+import { useLinkNames, type LinkSpecs } from "../lib/linkNames"
 import {
   experiencesConfig,
   guardrailsConfig,
@@ -25,6 +24,9 @@ import {
 
 const ADMINS = ["Hotel Admin", "System Manager"]
 const REVENUE = ["Revenue Manager", ...ADMINS]
+
+const NONE: LinkSpecs = {}
+const ROOM_TYPES: LinkSpecs = { room_type: { doctype: "Room Type", name: "room_type_name" } }
 
 const LISTS = {
   "rate-plans": { config: ratePlansConfig, look: ratePlansLook, edits: REVENUE, deletes: REVENUE },
@@ -44,23 +46,12 @@ export default function RateSettings({ list }: { list: keyof typeof LISTS }) {
   const { config, look, edits, deletes } = LISTS[list]
   const canEdit = allowed(config.doctype, "write", edits)
   const canDelete = allowed(config.doctype, "delete", deletes)
-  const byRoomType = config.form.some((f) => f.field === "room_type")
-  const [names, setNames] = useState<Record<string, string>>({})
-  useEffect(() => {
-    if (!byRoomType) return
-    listResource("Room Type", {
-      fields: ["name", "room_type_name"],
-      filters: [["property", "=", getCurrentProperty()]],
-      limit: 500,
-    })
-      .then((rows) => setNames(Object.fromEntries(rows.map((r) => [r.name, String(r.room_type_name || r.name)]))))
-      .catch(() => {}) // the list then shows the ids, as it did before
-  }, [byRoomType])
+  const names = useLinkNames(config.form.some((f) => f.field === "room_type") ? ROOM_TYPES : NONE)
   const mine = useMemo<ScreenConfig>(() => ({
     ...config,
     allowCreate: canEdit,
     allowDelete: canDelete,
-    form: config.form.map((f) => (f.field === "room_type" ? { ...f, linkPropertyScoped: true, labels: names } : f)),
+    form: config.form.map((f) => (f.field === "room_type" ? { ...f, linkPropertyScoped: true, labels: names.room_type } : f)),
   }), [config, canEdit, canDelete, names])
   return <ResourceScreen key={list} config={mine} look={look} readOnly={!canEdit} />
 }

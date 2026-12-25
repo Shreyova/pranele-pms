@@ -6562,6 +6562,13 @@ Show on the public booking page,Show on the public booking page,العرض في 
 Show only the pages used every day,Show only the pages used every day,عرض الصفحات المستخدمة يوميًا فقط,Mostrar solo las páginas que se usan a diario,Mostrar só as páginas usadas todos os dias,只显示每天使用的页面,AppShell.tsx,,translated
 Show or print the registration card and have the guest sign it.,Show or print the registration card and have the guest sign it.,اعرض بطاقة التسجيل أو اطبعها واطلب من الضيف توقيعها.,Muestre o imprima la ficha de registro y solicite la firma del huésped.,Mostre ou imprima a ficha de registro e solicite a assinatura do hóspede.,展示或打印入住登记卡，请宾客签名。,components/CheckInDialog.tsx,,translated
 Show pass,Show pass,عرض التصريح,Mostrar pase,Mostrar passe,出示通行证,screens/Recreation.tsx,,translated
+Choose a channel,Choose a channel,اختر قناة,Elige un canal,Escolha um canal,请选择渠道,,,translated
+Choose a provider,Choose a provider,اختر مزوّدًا,Elige un proveedor,Escolha um provedor,请选择服务商,,,translated
+Choose a reason,Choose a reason,اختر سببًا,Elige un motivo,Escolha um motivo,请选择原因,,,translated
+Unit Block,Unit Block,حجب وحدة,Bloqueo de unidad,Bloqueio de unidade,单元保留,,,translated
+Unit Blocks,Unit Blocks,حجوبات الوحدات,Bloqueos de unidades,Bloqueios de unidades,单元保留,,,translated
+Line,Line,الخط,Línea,Linha,线路,,,translated
+Templates,Templates,القوالب,Plantillas,Modelos,模板,,,translated
 Day-use,Day-use,الاستخدام النهاري,Uso diurno,Uso diurno,日间使用,,,translated
 Day-use billing,Day-use billing,فوترة الاستخدام النهاري,Facturación de uso diurno,Cobrança de uso diurno,日间使用计费,,,translated
 Price modifier,Price modifier,تعديل السعر,Ajuste de precio,Ajuste de preço,价格调整,,,translated

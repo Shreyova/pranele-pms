@@ -551,6 +551,10 @@ function FieldInput(props: {
           onChange={(e) => onChange(e.target.value)}
         >
           <option value="">-</option>
+          {/* a stored link this person may not list still shows */}
+          {value && !(props.linkOptions[spec.linkDoctype ?? ""] ?? []).includes(String(value)) ? (
+            <option value={String(value)}>{spec.labels?.[String(value)] ?? String(value)}</option>
+          ) : null}
           {(props.linkOptions[spec.linkDoctype ?? ""] ?? []).map((o) => (
             <option key={o} value={o}>
               {spec.labels?.[o] ?? o}

@@ -41,7 +41,8 @@ minutes, free:
 
 ## Step 2 - connect it in Kamra
 
-*Operations → Channels → New* (you need the Hotel Admin role):
+*Settings → Guests and messages → Channels*, then **Add Channel** (you need
+the Hotel Admin role):
 
 | Field | Value |
 |---|---|
