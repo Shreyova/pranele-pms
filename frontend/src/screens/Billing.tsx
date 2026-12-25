@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { CircleCheck, CircleDot, MoonStar } from "lucide-react"
+import { MoonStar } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
 import AuditRunRow from "../components/AuditRunRow"
 import BookingStatus from "../components/BookingStatus"
 import { HouseAccountsCard } from "../components/DeskExtras"
+import FolioStatus from "../components/FolioStatus"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { DataTable } from "../components/ui/data-table"
@@ -137,18 +138,6 @@ function OwingCard() {
         )}
       </CardContent>
     </Section>
-  )
-}
-
-function FolioStatus({ status }: { status: string }) {
-  const { t } = useT()
-  const open = status === "Open"
-  const Icon = open ? CircleDot : CircleCheck
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-zinc-700">
-      <Icon className={cn("size-3.5 shrink-0", open ? "text-amber-600" : "text-emerald-600")} aria-hidden />
-      {t(status)}
-    </span>
   )
 }
 

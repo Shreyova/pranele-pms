@@ -36,9 +36,13 @@ number, total, paid and balance. A minus in **Balance** is money the hotel
 holds for the guest. Click a row to open the folio. You can also reach a stay's folio
 from the reservation.
 
-**Money → Past bills** lists closed bills and invoices. Search by
-guest, invoice or folio, filter by status, or set **Closed from** and
-**To** to see the bills closed in a date range.
+**Money → Past bills** lists the latest 200 bills, open and closed, last
+changed first. Search by guest, invoice, reservation or folio, pick **Open**
+or **Closed**, or set **Closed from** and **To** to see the bills closed in a
+date range. Click a row to open the bill. To record a reprint of several bills
+at once, tick them and choose **Actions → Batch print**. **Reprints** counts
+how often each bill was printed again. A role that can't bill doesn't see
+**Batch print**.
 
 ![The Bills screen: the Daily close card with its recent runs beside the Cashier till card, the Guests left owing list, and the list of bills with their balances](/img/billing/billing-list.png)
 
