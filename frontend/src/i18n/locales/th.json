@@ -7248,6 +7248,8 @@
   "Settle the bill and free the room": "ปิดบัญชีบิลและปล่อยห้อง",
   "Show guest name and phone": "แสดงชื่อและโทรศัพท์ของแขก",
   "Show pass": "แสดงบัตรผ่าน",
+  "No owners yet.": "ยังไม่มีเจ้าของ",
+  "The calendar shows the first {n} days.": "ปฏิทินแสดง {n} วันแรก",
   "Cancel this booking?": "ยกเลิกการจองนี้หรือไม่",
   "Pick a customer to see their memberships and pass.": "เลือกลูกค้าเพื่อดูสมาชิกภาพและบัตรผ่าน",
   "Give this membership to {v0}? The holder now is no longer covered.": "โอนสมาชิกภาพนี้ให้ {v0} หรือไม่ ผู้ถือปัจจุบันจะใช้ไม่ได้อีก",

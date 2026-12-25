@@ -5,8 +5,9 @@ apartments, holiday rentals, hotels with investor-owned rooms). Each
 owner gets a login that sees **only their own units**: a calendar,
 occupancy, bookings, room revenue and a monthly statement.
 
-Open it from **Admin → Unit owners** (Hotel Admin). An owner signs in
-and lands on their portal.
+Open it from **Money → Unit owners** at a rental property, or search for
+"unit owners" anywhere (Hotel Admin). An owner signs in
+and lands on it: their units and nothing else.
 
 ## Set up an owner
 
