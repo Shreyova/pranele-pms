@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { Search, ShieldCheck, Unplug } from "lucide-react"
+import { Ban, Bot, Link2, Search, ShieldCheck, TriangleAlert, Unplug, Users } from "lucide-react"
 
 import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
+import { Problem } from "../../components/ui/section-card"
 import { call, getCurrentProperty } from "../../lib/api"
-import { useT, uiDateLocale } from "../../lib/i18n"
+import { useT } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
+import { dayTime } from "../../lib/shortDay"
 import { cn } from "../../lib/utils"
 import { inputCls, Switch } from "./ModulePage"
+import { Done, SettingsCard, SwitchRow, cardBody } from "./SettingsCard"
 
 
 /** Settings, AI access (MCP): who may connect Claude or another MCP client,
@@ -60,14 +62,6 @@ const LEVELS: { value: Exclude<Level, "admin">; label: string }[] = [
   { value: "manage", label: "MCP Manage" },
 ]
 
-function when(d: string | null): string {
-  if (!d) return "-"
-  const dt = new Date(d.replace(" ", "T"))
-  return dt.toLocaleString(uiDateLocale(undefined), {
-    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-  })
-}
-
 export function McpAccessPage() {
   const { t } = useT()
   const property = getCurrentProperty()
@@ -77,15 +71,13 @@ export function McpAccessPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [q, setQ] = useState("")
   const [toolQ, setToolQ] = useState("")
-  const [redirects, setRedirects] = useState("")
+  // the addresses as typed; null shows the saved ones
+  const [redirects, setRedirects] = useState<string | null>(null)
 
   const load = useCallback(() => {
     if (!property) return
     call<Overview>("kamra.mcp_access.access_overview", { property })
-      .then((d) => {
-        setData(d)
-        setRedirects(d.redirect_uris.join("\n"))
-      })
+      .then(setData)
       .catch((e) => setError(serverError(e)))
   }, [property])
   useEffect(load, [load])
@@ -123,8 +115,8 @@ export function McpAccessPage() {
     )
   }, [data, toolQ])
 
-  if (error && !data) return <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{t(error)}</p>
-  if (!data) return <p className="py-10 text-center text-sm text-zinc-400">{t("Loading…")}</p>
+  if (error && !data) return <Problem text={error} />
+  if (!data) return <p className="py-10 text-center text-sm text-zinc-600">{t("Loading…")}</p>
 
   const blocked = new Set(data.blocked_tools)
   const toggleTool = (name: string) => {
@@ -134,183 +126,148 @@ export function McpAccessPage() {
     setPolicy({ blocked_tools: JSON.stringify([...next]) })
   }
 
+  const addresses = redirects ?? data.redirect_uris.join("\n")
+  const row = "flex flex-wrap items-center justify-between gap-3 px-5 py-2.5"
+
   return (
     <div className="space-y-4">
       {data.site_disabled && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {t("MCP is turned off for this whole site (kamra_mcp_disabled), so nothing below takes effect until IT turns it back on.")}
         </p>
       )}
-      {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
-      {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{t(error)}</p>}
+      <Done>{notice}</Done>
+      <Problem text={error} />
 
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{t("AI access at this property")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              {t("Claude and other MCP clients act as the person who connected them, within that person's roles, and every change lands in Activity under their name.")}
-            </p>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="font-medium text-zinc-800">{t("AI access over MCP")}</p>
-              <p className="text-xs text-zinc-500">{t("Off: nobody can connect an AI client to this property, and existing connections stop working.")}</p>
-            </div>
-            <Switch on={data.enabled} label="AI access over MCP" disabled={busy === "policy"}
-              onToggle={() => setPolicy({ enabled: data.enabled ? 0 : 1 })} />
-          </div>
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="font-medium text-zinc-800">{t("Block write tools")}</p>
-              <p className="text-xs text-zinc-500">{t("AI clients can look but never change anything here, even for people with MCP Manage.")}</p>
-            </div>
-            <Switch on={data.read_only} label="Block write tools" disabled={busy === "policy"}
-              onToggle={() => setPolicy({ read_only: data.read_only ? 0 : 1 })} />
-          </div>
-          <p className="text-xs text-zinc-500">
-            {t("In Claude, set write tools to Needs approval as well: Kamra marks every tool as read-only or as making changes, and the destructive ones (cancel, void, check-out, night audit) separately.")}
-          </p>
-        </CardContent>
-      </Card>
+      <SettingsCard id="card-mcp" icon={Bot} title="AI access at this property"
+        tip="Claude and other MCP clients act as the person who connected them, within that person's roles, and every change lands in Activity under their name.">
+        <SwitchRow title="AI access over MCP" on={data.enabled} disabled={busy === "policy"}
+          hint={t("Off: nobody can connect an AI client to this property, and existing connections stop working.")}
+          onToggle={() => setPolicy({ enabled: data.enabled ? 0 : 1 })} />
+        <SwitchRow title="Block write tools" on={data.read_only} disabled={busy === "policy"}
+          hint={t("AI clients can look but never change anything here, even for people with MCP Manage.")}
+          onToggle={() => setPolicy({ read_only: data.read_only ? 0 : 1 })} />
+        <p className="px-5 py-3 text-xs leading-relaxed text-zinc-600">
+          {t("In Claude, set write tools to Needs approval as well: Kamra marks every tool as read-only or as making changes, and the destructive ones (cancel, void, check-out, night audit) separately.")}
+        </p>
+      </SettingsCard>
 
-      <Card className="overflow-hidden">
-        <CardHeader>
-          <div>
-            <CardTitle>{t("Who can use MCP")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              {t("MCP Read lets the AI look; MCP Manage also lets it make changes. Hotel admins and IT always have full access. A person never gets more through the AI than their own roles allow. A change applies to their next request, no reconnect needed.")}
-            </p>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+      <SettingsCard id="card-mcp-people" icon={Users} tone={1} title="Who can use MCP"
+        tip="MCP Read lets the AI look; MCP Manage also lets it make changes. Hotel admins and IT always have full access. A person never gets more through the AI than their own roles allow. A change applies to their next request, no reconnect needed.">
+        <div className="px-5 py-3">
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
             <input className={cn(inputCls, "ps-9")} placeholder={t("Search name or email")}
               value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Search staff")} />
           </div>
+        </div>
+        <ul className="divide-y divide-zinc-100">
+          {shownStaff.map((s) => (
+            <li key={s.user} className={row}>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-zinc-900">{s.full_name || s.email}</p>
+                <p className="truncate text-xs text-zinc-600">{s.email} · {s.roles.map((r) => t(r)).join(", ")}</p>
+              </div>
+              {s.level === "admin" ? (
+                <Badge tone="brand">{t("Full access (admin)")}</Badge>
+              ) : (
+                <select
+                  className={cn(inputCls, "w-auto!")}
+                  value={s.level}
+                  disabled={!s.editable || s.is_self || busy === s.user}
+                  aria-label={t("AI access for {name}", { name: s.full_name || s.email })}
+                  onChange={(e) => run(s.user, () => call("kamra.mcp_access.set_mcp_level", {
+                    property, user: s.user, level: e.target.value,
+                  }), t("AI access updated for {name}.", { name: s.full_name || s.email }))}
+                >
+                  {LEVELS.map((l) => <option key={l.value} value={l.value}>{t(l.label)}</option>)}
+                </select>
+              )}
+            </li>
+          ))}
+          {shownStaff.length === 0 && <li className="px-5 py-6 text-center text-sm text-zinc-600">{t("No one matches.")}</li>}
+        </ul>
+      </SettingsCard>
+
+      <SettingsCard id="card-mcp-clients" icon={Link2} tone={2} title="Connected AI clients"
+        tip="Each sign-in from Claude, ChatGPT or another MCP client. Disconnect one and it has to sign in again.">
+        {data.connections.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-zinc-600">{t("No AI client is connected to this property.")}</p>
+        ) : (
           <ul className="divide-y divide-zinc-100">
-            {shownStaff.map((s) => (
-              <li key={s.user} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+            {data.connections.map((c) => (
+              <li key={c.name} className={cn(row, "text-sm")}>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-zinc-800">{s.full_name || s.email}</p>
-                  <p className="truncate text-xs text-zinc-500">{s.email} · {s.roles.map((r) => t(r)).join(", ")}</p>
+                  <p className="font-medium text-zinc-900">{c.client_name} · {c.full_name}</p>
+                  <p className="text-xs text-zinc-600">
+                    {t("Connected {when}", { when: dayTime(c.created) || "-" })} · {t("Last used {when}", { when: dayTime(c.last_used) || "-" })}
+                  </p>
                 </div>
-                {s.level === "admin" ? (
-                  <Badge tone="brand">{t("Full access (admin)")}</Badge>
-                ) : (
-                  <select
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-60"
-                    value={s.level}
-                    disabled={!s.editable || s.is_self || busy === s.user}
-                    aria-label={t("AI access for {name}", { name: s.full_name || s.email })}
-                    onChange={(e) => run(s.user, () => call("kamra.mcp_access.set_mcp_level", {
-                      property, user: s.user, level: e.target.value,
-                    }), t("AI access updated for {name}.", { name: s.full_name || s.email }))}
-                  >
-                    {LEVELS.map((l) => <option key={l.value} value={l.value}>{t(l.label)}</option>)}
-                  </select>
-                )}
+                <Button variant="outline" disabled={busy === c.name}
+                  onClick={() => run(c.name, () => call("kamra.mcp_access.revoke_connection", {
+                    property, grant: c.name,
+                  }), t("Disconnected."))}>
+                  <Unplug className="size-4" aria-hidden />{t("Disconnect")}
+                </Button>
               </li>
             ))}
-            {shownStaff.length === 0 && <li className="py-6 text-center text-sm text-zinc-400">{t("No one matches.")}</li>}
           </ul>
-        </CardContent>
-      </Card>
+        )}
+        <p className="px-5 py-3 text-xs text-zinc-600">
+          <Link to="/activity" className="font-medium text-brand-700 hover:underline">{t("See every AI action in Activity")}</Link>
+          {data.recent.length > 0 && <> · {t("Last: {action} by {actor}, {when}", {
+            action: data.recent[0].action_type, actor: data.recent[0].actor, when: dayTime(data.recent[0].creation),
+          })}</>}
+        </p>
+      </SettingsCard>
 
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{t("Connected AI clients")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">{t("Each sign-in from Claude, ChatGPT or another MCP client. Disconnect one and it has to sign in again.")}</p>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {data.connections.length === 0 ? (
-            <p className="py-4 text-sm text-zinc-400">{t("No AI client is connected to this property.")}</p>
-          ) : (
-            <ul className="divide-y divide-zinc-100">
-              {data.connections.map((c) => (
-                <li key={c.name} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
-                  <div className="min-w-0">
-                    <p className="font-medium text-zinc-800">{c.client_name} · {c.full_name}</p>
-                    <p className="text-xs text-zinc-500">
-                      {t("Connected {when}", { when: when(c.created) })} · {t("Last used {when}", { when: when(c.last_used) })}
-                    </p>
-                  </div>
-                  <Button variant="outline" disabled={busy === c.name}
-                    onClick={() => run(c.name, () => call("kamra.mcp_access.revoke_connection", {
-                      property, grant: c.name,
-                    }), t("Disconnected."))}>
-                    <Unplug className="size-4" aria-hidden />{t("Disconnect")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-xs text-zinc-500">
-            <Link to="/activity" className="font-medium text-brand-700 hover:underline">{t("See every AI action in Activity")}</Link>
-            {data.recent.length > 0 && <> · {t("Last: {action} by {actor}, {when}", {
-              action: data.recent[0].action_type, actor: data.recent[0].actor, when: when(data.recent[0].creation),
-            })}</>}
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{t("Blocked tools")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">{t("Switch off single tools for AI clients at this property. Staff can still do the same thing in Kamra.")}</p>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <input className={inputCls} placeholder={t("Find a tool")} value={toolQ}
+      <SettingsCard id="card-mcp-tools" icon={Ban} tone={3} title="Blocked tools"
+        tip="Switch off single tools for AI clients at this property. Staff can still do the same thing in Kamra.">
+        <div className={cardBody}>
+          <input className={cn(inputCls, "max-w-md")} placeholder={t("Find a tool")} value={toolQ}
             onChange={(e) => setToolQ(e.target.value)} aria-label={t("Find a tool")} />
-          <ul className="grid max-h-80 gap-1 overflow-y-auto sm:grid-cols-2">
+          <ul className="grid max-h-80 gap-x-6 gap-y-1 overflow-y-auto lg:grid-cols-2">
             {shownTools.map((tool) => (
-              <li key={tool.name} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-zinc-50">
-                <span className="min-w-0 truncate text-sm">
-                  <code className="text-xs">{tool.name}</code>
-                  <span className="ms-2 text-xs text-zinc-400">{t(tool.group)}</span>
-                  {tool.mutating && <Badge tone="amber" className="ms-2">{t("changes data")}</Badge>}
+              <li key={tool.name} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-zinc-50">
+                <span className="min-w-0 flex-1">
+                  <code dir="ltr" className="block truncate text-xs text-zinc-800">{tool.name}</code>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-600">
+                    {t(tool.group)}
+                    {tool.mutating && <Badge tone="amber">{t("changes data")}</Badge>}
+                  </span>
                 </span>
+                <span className="text-xs text-zinc-600" aria-hidden>{blocked.has(tool.name) ? t("Off") : t("On")}</span>
                 <Switch on={!blocked.has(tool.name)} label={tool.name} disabled={busy === "policy"}
                   onToggle={() => toggleTool(tool.name)} />
               </li>
             ))}
           </ul>
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsCard>
 
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4 text-zinc-400" aria-hidden />{t("Extra sign-in addresses")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              {t("Claude, Claude Code and ChatGPT work out of the box. For another client, such as your own n8n, add its exact OAuth redirect address: https only, no wildcards, one per line. Applies to every property on this site.")}
-            </p>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <textarea className={cn(inputCls, "min-h-24 font-mono text-xs")} value={redirects}
+      <SettingsCard id="card-mcp-addresses" icon={ShieldCheck} tone={4} title="Extra sign-in addresses"
+        tip="Claude, Claude Code and ChatGPT work out of the box. For another client, such as your own n8n, add its exact OAuth redirect address: https only, no wildcards, one per line. Applies to every property on this site.">
+        <div className={cardBody}>
+          <textarea dir="ltr" className={cn(inputCls, "min-h-24 font-mono text-xs")} value={addresses}
             disabled={!data.can_edit_redirects}
             placeholder="https://n8n.yourhotel.com/rest/oauth2-credential/callback"
             onChange={(e) => setRedirects(e.target.value)} aria-label={t("Extra sign-in addresses")} />
           {data.can_edit_redirects ? (
             <Button disabled={busy === "redirects"}
-              onClick={() => run("redirects", () => call("kamra.mcp_access.set_extra_redirect_uris", {
-                uris: JSON.stringify(redirects.split("\n").map((u) => u.trim()).filter(Boolean)),
-              }), t("Saved."))}>
+              onClick={() => run("redirects", async () => {
+                await call("kamra.mcp_access.set_extra_redirect_uris", {
+                  uris: JSON.stringify(addresses.split("\n").map((u) => u.trim()).filter(Boolean)),
+                })
+                setRedirects(null)
+              }, t("Saved."))}>
               {t("Save addresses")}
             </Button>
           ) : (
-            <p className="text-xs text-zinc-500">{t("Only IT can change these.")}</p>
+            <p className="text-xs text-zinc-600">{t("Only IT can change these.")}</p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsCard>
     </div>
   )
 }
