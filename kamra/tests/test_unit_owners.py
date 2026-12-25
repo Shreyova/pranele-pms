@@ -151,6 +151,9 @@ class UnitOwnerTest(AuditTestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "already booked") as caught:
 				owners.block_unit(PROP_A, self.room_b, TODAY, d(2))
 			self.assertNotIn("Omar", str(caught.exception))
+			# nor in the messages the browser shows, nor behind the traceback
+			self.assertNotIn("Omar", str(frappe.get_message_log()))
+			self.assertIsNone(caught.exception.__context__)
 			held = owners.block_unit(PROP_A, self.room_b, d(3), d(5))
 			owners.release_block(held["name"])
 		finally:

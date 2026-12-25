@@ -624,11 +624,17 @@ def block_unit(property: str, room: str, from_date: str, to_date: str,
 		           rationale=f"Owner: {room} {from_date}→{to_date}")
 		return {"name": doc.name}
 	except frappe.ValidationError as exc:
-		# the desk's clash message names the guest; an owner does not get that
-		if "booked" in str(exc).lower():
-			frappe.throw(_("That unit is already booked for those dates."),
-			             frappe.ValidationError)
-		raise
+		if "booked" not in str(exc).lower():
+			raise
+	_refuse_unnamed(_("That unit is already booked for those dates."))
+
+
+def _refuse_unnamed(message: str) -> None:
+	"""Refuse in the owner's words. The desk's clash message names the other
+	guest, and it is already on its way to the browser: drop it. Called
+	outside the except block, so the traceback doesn't carry it either."""
+	frappe.clear_last_message()
+	frappe.throw(message, frappe.ValidationError)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -673,6 +679,7 @@ def book_unit(property: str, room: str, check_in_date: str, check_out_date: str,
 	from kamra.authz import act_as
 	from kamra.install import AGENT_EMAIL
 	me = frappe.session.user
+	out = None
 	try:
 		with act_as(AGENT_EMAIL):
 			out = create_booking(
@@ -683,10 +690,10 @@ def book_unit(property: str, room: str, check_in_date: str, check_out_date: str,
 				room=room, assign_room=1, booked_by_name=me,
 				booker_relation="Other")
 	except frappe.ValidationError as exc:
-		# the desk's clash message can name another guest
-		if "booked" in str(exc).lower() or "available" in str(exc).lower():
-			frappe.throw(_("That unit is not free for those dates."), frappe.ValidationError)
-		raise
+		if "booked" not in str(exc).lower() and "available" not in str(exc).lower():
+			raise
+	if out is None:
+		_refuse_unnamed(_("That unit is not free for those dates."))
 	from kamra.savings import log_action
 	log_action("owner_booking", "Reservation", out["reservation"],
 	           property, rationale=f"Booked by owner {me}: {room} "
