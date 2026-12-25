@@ -7249,6 +7249,7 @@
   "Settle group bill ({v0})": "تسوية فاتورة المجموعة ({v0})",
   "Settle the bill and free the room": "تسوية الفاتورة وتحرير الغرفة",
   "Show pass": "عرض التصريح",
+  "No tiers yet. For example: from 80% occupancy, +15% premium and a minimum of {amount}.": "لا توجد مستويات بعد. مثال: من إشغال 80%، علاوة +15% وحد أدنى {amount}.",
   "Payment Reversal": "عكس دفعة",
   "POS Refund": "استرداد نقطة البيع",
   "Rate Adjustment": "تعديل السعر",
