@@ -99,6 +99,7 @@ const MenuItems = lazy(() => import("./screens/MenuItems"))
 const Venues = lazy(() => import("./screens/Venues"))
 const Ingredients = lazy(() => import("./screens/Ingredients"))
 const Outlets = lazy(() => import("./screens/Outlets"))
+const RoomTypes = lazy(() => import("./screens/RoomTypes"))
 const RoomsSetup = lazy(() => import("./screens/RoomsSetup"))
 const Groups = lazy(() => import("./screens/Groups"))
 const KitchenPrinters = lazy(() => import("./screens/KitchenPrinters"))
@@ -275,10 +276,7 @@ export default function App() {
           <Route path="guests/:name" element={<GuestJourney />} />
           <Route path="rooms" element={<RoomsSetup />} />
           <Route path="floors" element={<Floors />} />
-          <Route
-            path="room-types"
-            element={<ConfiguredScreen config="roomTypesConfig" />}
-          />
+          <Route path="room-types" element={<RoomTypes />} />
           <Route path="room-blocks" element={<RoomBlocks />} />
           <Route
             path="rate-plans"

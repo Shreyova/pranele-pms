@@ -26,9 +26,11 @@ interface RTDoc {
 export default function RoomTypeMedia({
   row,
   reload,
+  readOnly = false,
 }: {
   row: Row
   reload: () => void
+  readOnly?: boolean
 }) {
   useUILanguage()
   const name = String(row.name)
@@ -103,7 +105,7 @@ export default function RoomTypeMedia({
   }
 
   return (
-    <div className="space-y-4 border-t border-zinc-200 pt-4">
+    <fieldset disabled={readOnly} className="min-w-0 space-y-4 border-t border-zinc-200 pt-4">
       <div>
         <div className="mb-1 text-sm font-medium text-zinc-600">{translate("Photos")}</div>
         <p className="mb-2 text-xs text-zinc-400">{translate("Shown on the public listing page. Uploads save automatically - images 1600×900px (16:9) JPG/WebP, or a walkthrough video (MP4, up to ~10 MB).")}</p>
@@ -204,9 +206,11 @@ export default function RoomTypeMedia({
       {savedFlash && !error && (
         <p className="text-xs font-medium text-emerald-600">{translate("Photos saved")}</p>
       )}
-      <Button disabled={busy} onClick={save}>
-        {busy ? translate("Saving…") : translate("Save photos & details")}
-      </Button>
-    </div>
+      {!readOnly && (
+        <Button disabled={busy} onClick={save}>
+          {busy ? translate("Saving…") : translate("Save photos & details")}
+        </Button>
+      )}
+    </fieldset>
   )
 }
