@@ -1760,6 +1760,8 @@
   "Check-out Time": "退房时间",
   "Check-out time is {time}; it is now {now}.": "退房时间为 {time}；现在是 {now}。",
   "Check-out total": "退房合计",
+  "Check-out routine": "退房流程",
+  "Take {amount} and check out": "收取 {amount} 并退房",
   "Check-out waits for these. Go back to the Bill step and post them to the room, or settle them at the outlet.": "以下账单尚未处理，暂不能退房。请返回账单步骤挂房账，或在营业点结清。",
   "Checked availability": "已查询可售房",
   "checked in": "已入住",

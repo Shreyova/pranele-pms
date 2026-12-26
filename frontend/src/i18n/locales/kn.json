@@ -1619,6 +1619,8 @@
   "Check-out Time": "ಚೆಕ್-ಔಟ್ ಸಮಯ",
   "Check-out time is {time}; it is now {now}.": "ಚೆಕ್-ಔಟ್ ಸಮಯ {time}; ಈಗ {now}.",
   "Check-out total": "ಚೆಕ್-ಔಟ್ ಒಟ್ಟು",
+  "Check-out routine": "ಚೆಕ್-ಔಟ್ ಕ್ರಮ",
+  "Take {amount} and check out": "{amount} ಪಡೆದು ಚೆಕ್-ಔಟ್ ಮಾಡಿ",
   "Checked availability": "ಲಭ್ಯತೆ ಪರಿಶೀಲಿಸಿದ್ದಾರೆ",
   "Checked in": "ಚೆಕ್-ಇನ್ ಆಗಿದೆ",
   "Checked In": "ಚೆಕ್-ಇನ್ ಆಗಿದೆ",

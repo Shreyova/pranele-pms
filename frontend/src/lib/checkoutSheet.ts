@@ -40,3 +40,13 @@ export function checkoutWaitsFor(f: CheckoutFacts): CheckoutWait | null {
   if (!f.settled) return f.tillOpen ? "settle" : "till"
   return f.serverSaysYes ? null : "blocked"
 }
+
+/** Can one press take what is owed and check the guest out? Only when the
+ *  money is all it still waits for: nothing to give back, and no other reason from the server. */
+export function takesAndLeaves(wait: CheckoutWait | null, f: {
+  owed: number
+  refund: number
+  otherProblems: number
+}): boolean {
+  return wait === "settle" && f.owed > 0 && f.refund <= 0 && f.otherProblems === 0
+}

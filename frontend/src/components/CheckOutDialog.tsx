@@ -16,7 +16,7 @@ import { Button } from "./ui/button"
 import { Sheet } from "./ui/sheet"
 import { StepFlowFooter } from "./StepFlow"
 import { stayDates } from "./EnquiryClashWarning"
-import { checkoutWaitsFor, type CheckoutWait } from "../lib/checkoutSheet"
+import { checkoutWaitsFor, takesAndLeaves, type CheckoutWait } from "../lib/checkoutSheet"
 import TillCard, { type TillState } from "./TillCard"
 import ChangeCompany from "./ChangeCompany"
 import FolioDiscount from "./FolioDiscount"
@@ -32,7 +32,8 @@ import { ExpressCheckout, useDeskFeatures } from "./DeskExtras"
    stay leaving early, missing room items and bills not on the folio yet),
    the money on the other (company, payment or refund, group bill, the
    property's own routine), and one Check out button that says what it is
-   still waiting for. Once the guest has left, the sheet shows the invoices.
+   still waiting for. When that is only the money, the same button takes it
+   and checks the guest out. Once the guest has left, the sheet shows the invoices.
    Every number and refusal comes from kamra.api.checkout_context, which
    writes nothing; each button calls the one existing endpoint for that
    action, and check_out stays the only write that departs the guest.
@@ -503,15 +504,32 @@ export default function CheckOutDialog(props: {
     setPayLines((ls) => ls.length > 1 ? ls.filter((l) => l.id !== id) : ls)
   }
 
-  function collect() {
-    return run(async () => {
-      // every line is posted in one request: all of them or none
-      await call("kamra.api.add_folio_payments", {
-        payments: allocate(payLines, (ctx?.collect ?? []).map((c) => ({ ...c, reservation: props.reservation }))),
-      })
-      // a fresh single line for whatever is owed next
-      setPayLines([])
+  async function postPayments() {
+    // every line is posted in one request: all of them or none
+    await call("kamra.api.add_folio_payments", {
+      payments: allocate(payLines, (ctx?.collect ?? []).map((c) => ({ ...c, reservation: props.reservation }))),
     })
+    // a fresh single line for whatever is owed next
+    setPayLines([])
+  }
+
+  const collect = () => run(postPayments)
+
+  /** Take what is owed, then check the guest out. A payment that fails stops
+   *  here; once it is posted, a refused check-out leaves it on the bill. */
+  async function collectAndCheckOut() {
+    setBusy(true)
+    setError(null)
+    try {
+      if (ctx?.pin_required) await ensureUnlocked()
+      await postPayments()
+    } catch (e) {
+      setError(serverError(e))
+      await load()
+      setBusy(false)
+      return
+    }
+    await doCheckOut()
   }
 
   function refund() {
@@ -729,7 +747,16 @@ export default function CheckOutDialog(props: {
     }
   }
 
-  const waitingFor = waits ? waitText(waits)
+  // the money is all that is left: one press takes it and checks out
+  const onlyMoney = takesAndLeaves(waits, {
+    owed: collectTotal > EPS ? collectTotal : 0,
+    refund: refundTotal > EPS ? refundTotal : 0,
+    otherProblems: problems.length + (creditBlocked && !creditOverridden ? 1 : 0),
+  })
+
+  const payAndGo = onlyMoney && payLines.length > 0 && !splitIssue
+
+  const waitingFor = payAndGo ? undefined : onlyMoney && splitIssue ? splitIssue : waits ? waitText(waits)
     : tillBlocksInvoice ? t("Open your till above to issue the invoice.") : undefined
 
   const footer = (
@@ -737,10 +764,11 @@ export default function CheckOutDialog(props: {
       start={<Button variant="outline" onClick={close}>{checkedOut ? t("Close") : t("Cancel")}</Button>}
       error={error}
       busy={busy || !ctx}
-      onContinue={() => void (checkedOut ? finishCheckout() : doCheckOut())}
+      onContinue={() => void (checkedOut ? finishCheckout() : payAndGo ? collectAndCheckOut() : doCheckOut())}
       continueLabel={checkedOut
         ? invoicesPending ? t("Generate invoices & finish") : t("Finish")
-        : busy ? t("Saving…") : t("Check out")}
+        : busy ? t("Saving…")
+          : onlyMoney ? t("Take {amount} and check out", { amount: fmt(collectTotal) }) : t("Check out")}
       continueDisabled={!ctx || Boolean(waitingFor)}
       disabledReason={waitingFor}
     />
@@ -1122,57 +1150,59 @@ export default function CheckOutDialog(props: {
                     </Section>
                   )}
                   {guestSteps.length > 0 && (
-                    <div className="space-y-2" onKeyDown={onGuestKey}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm text-zinc-600">
-                          {t("Your property's check-out routine. Tick each one as you go.")}
-                          <span className="ms-1 text-zinc-400">
-                            {t("Keys {range} · {all} all", {
-                              range: `1-${Math.min(guestSteps.length, 9)}`,
-                              all: "A",
-                            })}
-                          </span>
-                        </p>
-                        <Button type="button" variant="outline" className="h-8 shrink-0 text-xs"
-                          onClick={tickAll}>
-                          {t("Tick all")}
-                          <kbd className="ms-1.5 rounded border border-zinc-300 bg-zinc-50 px-1 py-0.5 text-xs font-semibold text-zinc-500">A</kbd>
-                        </Button>
+                    <Fold title={`${t("Check-out routine")} · ${guestSteps.filter((g) => ticked[g.step_key] || g.state === "done").length}/${guestSteps.length}`}>
+                      <div className="space-y-2" onKeyDown={onGuestKey}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm text-zinc-600">
+                            {t("Your property's check-out routine. Tick each one as you go.")}
+                            <span className="ms-1 text-zinc-400">
+                              {t("Keys {range} · {all} all", {
+                                range: `1-${Math.min(guestSteps.length, 9)}`,
+                                all: "A",
+                              })}
+                            </span>
+                          </p>
+                          <Button type="button" variant="outline" className="h-8 shrink-0 text-xs"
+                            onClick={tickAll}>
+                            {t("Tick all")}
+                            <kbd className="ms-1.5 rounded border border-zinc-300 bg-zinc-50 px-1 py-0.5 text-xs font-semibold text-zinc-500">A</kbd>
+                          </Button>
+                        </div>
+                        {guestSteps.map((s, i) => {
+                          const done = ticked[s.step_key] || s.state === "done"
+                          const hotkey = i < 9 ? String(i + 1) : null
+                          return (
+                            <button key={s.step_key || s.title} type="button"
+                              onClick={() => setTicked((p) => ({ ...p, [s.step_key]: !p[s.step_key] }))}
+                              className={cn(
+                                "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-start",
+                                done ? "border-emerald-200 bg-emerald-50/60" : "border-zinc-200 hover:border-brand-300",
+                              )}>
+                              <span className={cn(
+                                "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+                                done ? "border-emerald-500 bg-emerald-500 text-white" : "border-zinc-300",
+                              )}>
+                                {done ? <Check className="size-3" aria-hidden /> : null}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center gap-2">
+                                  <span className="block text-sm font-semibold text-zinc-800">{t(s.title)}</span>
+                                  {hotkey && (
+                                    <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-500"
+                                      title={t("Press {key} to tick", { key: hotkey })}>
+                                      {hotkey}
+                                    </kbd>
+                                  )}
+                                </span>
+                                <span className="block text-xs text-zinc-500">
+                                  {s.prompt_to_guest ? `"${t(s.prompt_to_guest)}"` : s.tip || t(s.instruction)}
+                                </span>
+                              </span>
+                            </button>
+                          )
+                        })}
                       </div>
-                      {guestSteps.map((s, i) => {
-                        const done = ticked[s.step_key] || s.state === "done"
-                        const hotkey = i < 9 ? String(i + 1) : null
-                        return (
-                          <button key={s.step_key || s.title} type="button"
-                            onClick={() => setTicked((p) => ({ ...p, [s.step_key]: !p[s.step_key] }))}
-                            className={cn(
-                              "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-start",
-                              done ? "border-emerald-200 bg-emerald-50/60" : "border-zinc-200 hover:border-brand-300",
-                            )}>
-                            <span className={cn(
-                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
-                              done ? "border-emerald-500 bg-emerald-500 text-white" : "border-zinc-300",
-                            )}>
-                              {done ? <Check className="size-3" aria-hidden /> : null}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-2">
-                                <span className="block text-sm font-semibold text-zinc-800">{t(s.title)}</span>
-                                {hotkey && (
-                                  <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-500"
-                                    title={t("Press {key} to tick", { key: hotkey })}>
-                                    {hotkey}
-                                  </kbd>
-                                )}
-                              </span>
-                              <span className="block text-xs text-zinc-500">
-                                {s.prompt_to_guest ? `"${t(s.prompt_to_guest)}"` : s.tip || t(s.instruction)}
-                              </span>
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
+                    </Fold>
                   )}
                   <ul className="space-y-1 text-xs text-zinc-500">
                     {ctx.folios.map((f) => (
@@ -1343,9 +1373,25 @@ export default function CheckOutDialog(props: {
                         </button>
                       )}
                       <div className="space-y-2">
+                        {payLines.length === 1 && (
+                          <div role="radiogroup" aria-label={t("Payment mode")} className="flex flex-wrap gap-2">
+                            {ctx.payment_modes.map((m) => (
+                              <button key={m} type="button" role="radio" aria-checked={payLines[0].mode === m}
+                                onClick={() => updateLine(payLines[0].id, { mode: m })}
+                                className={cn(
+                                  "rounded-lg border px-3 py-2 text-sm font-medium",
+                                  payLines[0].mode === m
+                                    ? "border-brand-600 bg-brand-50 text-brand-800"
+                                    : "border-zinc-200 bg-white text-zinc-700 hover:border-brand-300",
+                                )}>
+                                {t(m)}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                         {payLines.map((l, i) => (
-                          <div key={l.id} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2 lg:grid-cols-[1fr_7rem_auto]">
-                            <label className="block text-xs">
+                          <div key={l.id} className={cn("grid items-end gap-2", payLines.length > 1 && "grid-cols-[1fr_7rem_auto]")}>
+                            <label className={cn("block text-xs", payLines.length === 1 && "hidden")}>
                               <span className="mb-1 block text-zinc-500">{t("Payment mode")}</span>
                               <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>
                                 {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
@@ -1364,8 +1410,8 @@ export default function CheckOutDialog(props: {
                                 onChange={(e) => updateLine(l.id, { reference: e.target.value })} />
                             </label>
                             <button type="button" aria-label={t("Remove payment line")}
-                              className="mb-1 rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100 disabled:opacity-30"
-                              disabled={payLines.length < 2} onClick={() => removeLine(l.id)}>
+                              className={cn("mb-1 rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100", payLines.length === 1 && "hidden")}
+                              onClick={() => removeLine(l.id)}>
                               &times;<span className="sr-only">{i + 1}</span>
                             </button>
                             {isCard(l.mode) && (
@@ -1391,12 +1437,15 @@ export default function CheckOutDialog(props: {
                           {t("Entered {entered} · Left {left}", { entered: fmt(splitTotal.entered), left: fmt(splitTotal.left) })}
                         </span>
                       </div>
-                      {splitIssue && payLines.length > 0 && (
+                      {!onlyMoney && splitIssue && payLines.length > 0 && (
                         <p className="mt-1 text-xs text-amber-700">{splitIssue}</p>
                       )}
-                      <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue) || earlyOpen} onClick={() => void collect()}>
-                        {t("Collect {amount}", { amount: fmt(collectTotal) })}
-                      </Button>
+                      {/* the button at the bottom takes it, unless something else holds the check-out */}
+                      {!onlyMoney && (
+                        <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue) || earlyOpen} onClick={() => void collect()}>
+                          {t("Collect {amount}", { amount: fmt(collectTotal) })}
+                        </Button>
+                      )}
                     </Section>
                   )}
 

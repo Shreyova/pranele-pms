@@ -48,4 +48,12 @@ assert.equal(waits({ ...blocked, mayOverrideCredit: true, overrideReason: true, 
 // the server has the last word
 assert.equal(waits({ serverSaysYes: false }), "blocked")
 
+// one press for the money and the check-out, only when the money is all that is left
+const owed = { owed: 500, refund: 0, otherProblems: 0 }
+assert.equal(mod.takesAndLeaves("settle", owed), true)
+assert.equal(mod.takesAndLeaves("settle", { ...owed, refund: 100 }), false, "money to give back first")
+assert.equal(mod.takesAndLeaves("settle", { ...owed, otherProblems: 1 }), false, "a laundry bill still open")
+assert.equal(mod.takesAndLeaves("settle", { ...owed, owed: 0 }), false)
+for (const w of ["early", "company", "till", "room", null]) assert.equal(mod.takesAndLeaves(w, owed), false, String(w))
+
 console.log("checkout-sheet: when Check out is on is right")

@@ -1619,6 +1619,8 @@
   "Check-out Time": "Muda wa Kutoka",
   "Check-out time is {time}; it is now {now}.": "Muda wa kutoka ni {time}; sasa ni {now}.",
   "Check-out total": "Jumla wakati wa kutoka",
+  "Check-out routine": "Utaratibu wa kutoka",
+  "Take {amount} and check out": "Pokea {amount} na umtoe mgeni",
   "Checked availability": "Ameangalia upatikanaji",
   "Checked in": "Ameingia",
   "Checked In": "Ameingia",

@@ -1619,6 +1619,8 @@
   "Check-out Time": "चेक-आउट समय",
   "Check-out time is {time}; it is now {now}.": "चेक-आउट समय {time} है; अभी {now} है।",
   "Check-out total": "चेक-आउट कुल",
+  "Check-out routine": "चेक-आउट की प्रक्रिया",
+  "Take {amount} and check out": "{amount} लें और चेक-आउट करें",
   "Checked availability": "अवेलेबिलिटी जाँची",
   "Checked in": "चेक-इन हुआ",
   "Checked In": "चेक-इन हुआ",

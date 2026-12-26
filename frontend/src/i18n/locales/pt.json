@@ -1622,6 +1622,8 @@
   "Check-out Time": "Horário de check-out",
   "Check-out time is {time}; it is now {now}.": "O horário de check-out é {time}; agora é {now}.",
   "Check-out total": "Total de saídas",
+  "Check-out routine": "Rotina de check-out",
+  "Take {amount} and check out": "Receber {amount} e fazer check-out",
   "Checked availability": "Disponibilidade verificada",
   "Checked in": "Checked in",
   "Checked In": "Checked in",
