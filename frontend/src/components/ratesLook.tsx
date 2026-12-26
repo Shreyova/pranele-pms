@@ -69,6 +69,29 @@ export const card = (title: ReactNode, side: ReactNode, rest: ReactNode[]) => (
 const span = (row: Row, shows: Shows) =>
   [shows("start_date") && shortDay(row.start_date), shows("end_date") && shortDay(row.end_date)].filter(Boolean).join(" - ")
 
+/** The kinds of room, cheapest first. */
+export const roomTypesLook: ListLook = {
+  nameField: "room_type_name",
+  fields: [],
+  cells: [
+    named("room_type_name", "Name"),
+    plain("room_type_code", "Code", (row) => <Badge>{text(row.room_type_code)}</Badge>),
+    plain("room_category", "Unit kind", (row) => (row.room_category ? t(String(row.room_category)) : "-")),
+    // a free extra adult says 0.00
+    plain("base_price", "Base price / night", (row) => fmtAmount(row.base_price), { money: true, end: true, tone: "text-zinc-900" }),
+    plain("base_occupancy", "Base occ.", (row) => num(row.base_occupancy), { end: true }),
+    plain("extra_adult_price", "Extra adult / night", (row) => fmtAmount(row.extra_adult_price), { money: true, end: true }),
+    plain("tax_percent", "Tax %", (row) => `${num(row.tax_percent)}%`, { end: true }),
+  ],
+  phone: (row, shows) => card(text(row.room_type_name), shows("base_price") && fmtMoney(row.base_price), [
+    shows("room_type_code") && <Badge>{text(row.room_type_code)}</Badge>,
+    shows("room_category") && row.room_category ? t(String(row.room_category)) : null,
+    shows("base_occupancy") && `${t("Base occ.")} ${num(row.base_occupancy)}`,
+    shows("extra_adult_price") && `${t("Extra adult / night")} ${fmtMoney(row.extra_adult_price)}`,
+    shows("tax_percent") && `${t("Tax %")} ${num(row.tax_percent)}`,
+  ]),
+}
+
 /** The price rules, drawn like All bookings. Each list keeps the columns,
  *  and their order, that it had. */
 export const ratePlansLook: ListLook = {
