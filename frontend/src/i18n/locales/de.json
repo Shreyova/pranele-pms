@@ -4429,6 +4429,7 @@
   "Ready / unpaid": "Bereit / unbezahlt",
   "Ready at the pass": "Bereit am Pass",
   "Ready by": "Bereit bis",
+  "Ready by {time}": "Bereit bis {time}",
   "Ready by:": "Bereit bis:",
   "Ready for go-live": "Bereit für den Go-live",
   "Ready to check out": "Bereit zum Auschecken",

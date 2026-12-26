@@ -69,6 +69,8 @@ interface Room {
   name: string
   room_number: string
   housekeeping_status: string
+  /** when its open cleaning is due, while it is not ready */
+  ready_by: string | null
 }
 
 interface Flow {
@@ -174,6 +176,7 @@ interface Flow {
     room: string | null
     room_number: string | null
     housekeeping_status: string | null
+    ready_by: string | null
     entire_place: string[] | null
     room_type_name: string | null
     assigned_by: string | null
@@ -1395,6 +1398,7 @@ export default function CheckInDialog(props: {
                               {t(flow.room.housekeeping_status)}
                             </span>
                           )}
+                          {flow.room.ready_by && <ReadyBy at={flow.room.ready_by} />}
                           {r.status === "Confirmed" && (
                             <Button variant="outline" className="ms-auto" onClick={() => setUpgrade(true)}>
                               {rental ? t("Change unit") : t("Change room or upgrade")}
@@ -1434,6 +1438,7 @@ export default function CheckInDialog(props: {
                                 <span className={cn("mt-1 inline-block rounded-full border px-2 py-0.5 text-xs font-semibold", hkTone[x.housekeeping_status] ?? "border-zinc-200 text-zinc-600")}>
                                   {t(x.housekeeping_status || "Unknown")}
                                 </span>
+                                {x.ready_by && <ReadyBy at={x.ready_by} className="mt-1 block" />}
                               </button>
                             ))}
                           </div>
@@ -1776,6 +1781,17 @@ function StayInfoCard({ flow }: { flow: Flow }) {
       </div>
     </div>
   )
+}
+
+/** When a room still being cleaned is due; the day is added unless it is today. */
+function ReadyBy(props: { at: string; className?: string }) {
+  const { t } = useT()
+  const at = new Date(props.at.replace(" ", "T"))
+  const today = at.toDateString() === new Date().toDateString()
+  const time = at.toLocaleString(uiDateLocale(undefined), {
+    ...(today ? {} : { day: "numeric", month: "short" }), hour: "numeric", minute: "2-digit",
+  })
+  return <span className={cn("text-xs text-zinc-600", props.className)}>{t("Ready by {time}", { time })}</span>
 }
 
 /** The time Check in will record: the present, not the policy time. Check-out

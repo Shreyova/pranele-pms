@@ -5748,6 +5748,7 @@ READY,READY,جاهز,LISTO,PRONTO,已备好,screens/Kitchen.tsx,,translated
 Ready / unpaid,Ready / unpaid,جاهز / غير مدفوع,Listo / pendiente de pago,Pronto/não pago,就绪 / 未付款,screens/POS.tsx; screens/pos/OpenBillsPopup.tsx,,translated
 Ready at the pass,Ready at the pass,جاهز عند نافذة التسليم,Listo en el pase,Pronto no passe,出菜口就绪,screens/POS.tsx,,translated
 Ready by,Ready by,جاهز بحلول,Entrega prevista para,Preparado por,就绪时间,screens/Laundry.tsx,,translated
+Ready by {time},Ready by {time},جاهزة بحلول {time},Lista a las {time},Pronto até {time},{time} 前就绪,,time,translated
 Ready by:,Ready by:,جاهز بحلول:,Entrega prevista:,Preparado por:,就绪时间：,lib/thermal.ts,,translated
 Ready for go-live,Ready for go-live,جاهز للتشغيل الفعلي,Listo para entrar en funcionamiento,Pronto para entrar em operação,可上线,screens/GoLiveImport.tsx,,translated
 Ready to check out,Ready to check out,جاهز لتسجيل المغادرة,Listo para registrar la salida,Pronto para conferir,可退房,components/CheckOutDialog.tsx,,translated

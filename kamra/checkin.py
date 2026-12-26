@@ -348,8 +348,9 @@ def _ota_offer(res) -> dict | None:
 def _room(res) -> dict:
 	from kamra.kamra.doctype.reservation.reservation import (
 		entire_place_rooms, uses_member_rooms)
+	from kamra.stay_details import ready_times
 	out = {"room": res.room, "room_number": None, "housekeeping_status": None,
-	       "entire_place": None,
+	       "ready_by": None, "entire_place": None,
 	       "room_type": res.room_type,
 	       "room_type_name": frappe.db.get_value("Room Type", res.room_type,
 	                                             "room_type_name"),
@@ -360,6 +361,7 @@ def _room(res) -> dict:
 		                        ["room_number", "housekeeping_status"], as_dict=True) or {}
 		out["room_number"] = r.get("room_number") or res.room
 		out["housekeeping_status"] = r.get("housekeeping_status")
+		out["ready_by"] = ready_times([res.room]).get(res.room)
 	elif uses_member_rooms(res.property, res.room_type):
 		out["entire_place"] = [r.room_number or r.name for r in
 		                       entire_place_rooms(res.property, res.room_type)]
@@ -371,6 +373,7 @@ def _free_rooms(res) -> list[dict]:
 	if res.status != "Confirmed":
 		return []
 	from kamra.api import available_rooms
+	from kamra.stay_details import ready_times
 	rank = {"Inspected": 0, "Clean": 1, "Dirty": 3}
 	rows = [{"name": r["name"], "room_number": r["room_number"],
 	         "housekeeping_status": r["housekeeping_status"]}
@@ -378,6 +381,9 @@ def _free_rooms(res) -> list[dict]:
 	                                 str(res.check_in_date), str(res.check_out_date),
 	                                 group_booking=res.group_booking, ready_now=1)
 	        if r["name"] != res.room]
+	ready = ready_times([r["name"] for r in rows])
+	for r in rows:
+		r["ready_by"] = ready.get(r["name"])
 	rows.sort(key=lambda r: (rank.get(r["housekeeping_status"] or "", 2),
 	                         len(str(r["room_number"])), str(r["room_number"])))
 	return rows

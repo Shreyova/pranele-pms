@@ -4265,6 +4265,7 @@
   "Ready / unpaid": "พร้อมแล้ว / ยังไม่ชำระ",
   "Ready at the pass": "พร้อมเสิร์ฟที่จุดส่งอาหาร",
   "Ready by": "พร้อมภายใน",
+  "Ready by {time}": "พร้อมภายใน {time}",
   "Ready by:": "พร้อมภายใน:",
   "Ready for go-live": "พร้อมเริ่มใช้งานจริง",
   "Ready to check out": "พร้อมเช็คเอาท์",

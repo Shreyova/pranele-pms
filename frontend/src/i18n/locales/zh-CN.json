@@ -5123,6 +5123,7 @@
   "Ready / unpaid": "就绪 / 未付款",
   "Ready at the pass": "出菜口就绪",
   "Ready by": "就绪时间",
+  "Ready by {time}": "{time} 前就绪",
   "Ready by:": "就绪时间：",
   "Ready for go-live": "可上线",
   "Ready to check out": "可退房",

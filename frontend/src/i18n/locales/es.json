@@ -4261,6 +4261,7 @@
   "Ready / unpaid": "Listo / pendiente de pago",
   "Ready at the pass": "Listo en el pase",
   "Ready by": "Entrega prevista para",
+  "Ready by {time}": "Lista a las {time}",
   "Ready by:": "Entrega prevista:",
   "Ready for go-live": "Listo para entrar en funcionamiento",
   "Ready to check out": "Listo para registrar la salida",
