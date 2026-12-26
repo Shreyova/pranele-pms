@@ -3364,6 +3364,12 @@ Guest agrees to offers on WhatsApp,Guest agrees to offers on WhatsApp,يوافق
 Guest alerts,Guest alerts,تنبيهات النزيل,Avisos al huésped,Alertas ao hóspede,宾客提醒,,,translated
 Guest allergy,Guest allergy,حساسية الضيف,Alergia del huésped,Alergia do hóspede,宾客过敏,screens/Kitchen.tsx,,translated
 Guest and IDs,Guest and IDs,الضيف والهويات,Huésped y documentos de identidad,Hóspede e Documentos,宾客与证件,components/CheckInDialog.tsx; screens/settings/cards.tsx,,translated
+Guest details,Guest details,بيانات الضيف,Datos del huésped,Dados do hóspede,宾客信息,,,translated
+More details,More details,تفاصيل أكثر,Más datos,Mais detalhes,更多信息,,,translated
+Open your till to take the payment.,Open your till to take the payment.,افتح صندوقك لتحصيل الدفعة.,Abra su caja registradora para cobrar el pago.,Abra sua caixa para receber o pagamento.,请先开班，再收款。,,,translated
+Recorded when you check the guest in.,Recorded when you check the guest in.,تُسجَّل عند تسجيل وصول الضيف.,Se registra al hacer la entrada del huésped.,Registrado quando você faz o check-in do hóspede.,为宾客办理入住时记录。,,,translated
+Take {amount} and check in,Take {amount} and check in,تحصيل {amount} وتسجيل الوصول,Cobrar {amount} y registrar entrada,Receber {amount} e fazer check-in,收取 {amount} 并入住,,amount,translated
+Type an amount up to {amount}.,Type an amount up to {amount}.,اكتب مبلغًا لا يتجاوز {amount}.,Escriba un importe de hasta {amount}.,Digite um valor de até {amount}.,请输入不超过 {amount} 的金额。,,amount,translated
 guest and the booker ({v0}),guest and the booker ({v0}),الضيف ومن قام بالحجز ({v0}),huésped y persona que reserva ({v0}),hóspede e quem reservou ({v0}),宾客与订房人（{v0}）,,v0,translated
 Guest balances ({n} open bills),Guest balances ({n} open bills),أرصدة الضيوف ({n} فواتير مفتوحة),Saldos de huéspedes ({n} cuentas abiertas),Saldos de hóspedes ({n} faturas em aberto),宾客余额（{n} 张未结账单）,screens/Owner.tsx,n,translated
 Guest category,Guest category,فئة الضيف,Categoría de huésped,Categoria de hóspede,宾客分类,components/BookingDialog.tsx,,translated
