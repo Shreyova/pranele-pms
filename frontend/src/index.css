@@ -173,6 +173,20 @@ body {
   @apply bg-canvas text-zinc-900 antialiased;
 }
 
+/* The till is used by touch: everything pressed there is at least 44px high.
+   In the base layer, so a screen's own min-h-* can still ask for more. */
+@layer base {
+  [data-till] :is(button, select, input:not([type="checkbox"], [type="radio"])) {
+    min-height: 2.75rem;
+  }
+  [data-till] button {
+    min-width: 2.75rem;
+  }
+  [data-till] label:has(> :is([type="checkbox"], [type="radio"])) {
+    min-height: 2.75rem;
+  }
+}
+
 /* Dropdowns: the browser's own arrow sits flush against the border. Draw
    our own chevron with room around it. Unlayered on purpose - it outranks
    Tailwind's padding utilities (px-3 etc.), so every select gets the space
