@@ -22,7 +22,7 @@ export const columnLabel = (key: ColumnKey, rental: boolean) =>
   key === "room" && rental ? "Unit" : COLUMN_LABEL[key]
 
 /** A toolbar button with a small panel under it. */
-function Drop({ icon: Icon, label, iconOnly, on, end, children }: {
+export function Drop({ icon: Icon, label, iconOnly, on, end, children }: {
   icon: LucideIcon
   label: string
   iconOnly?: boolean

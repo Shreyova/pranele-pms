@@ -89,7 +89,6 @@ const Enquiries = lazy(() => import("./screens/Enquiries"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const FinanceCodes = lazy(() => import("./screens/FinanceCodes"))
 const Partners = lazy(() => import("./screens/Partners"))
-const Floors = lazy(() => import("./screens/Floors"))
 const RateSettings = lazy(() => import("./screens/RateSettings"))
 const RoomBlocks = lazy(() => import("./screens/RoomBlocks"))
 const LostFound = lazy(() => import("./screens/LostFound"))
@@ -200,6 +199,14 @@ function CalendarScreen() {
   )
 }
 
+/** Floors is a tab of Rooms and floors; the old address, with what follows
+ *  it, still opens it. */
+function ToFloors() {
+  const params = new URLSearchParams(useLocation().search)
+  params.set("tab", "floors")
+  return <Navigate to={`/rooms?${params}`} replace />
+}
+
 export default function App() {
   useUILanguage()
   // guest pages and the desk keep separate languages; re-apply on crossing
@@ -275,7 +282,7 @@ export default function App() {
           <Route path="guests" element={<Guests />} />
           <Route path="guests/:name" element={<GuestJourney />} />
           <Route path="rooms" element={<RoomsSetup />} />
-          <Route path="floors" element={<Floors />} />
+          <Route path="floors" element={<ToFloors />} />
           <Route path="room-types" element={<RoomTypes />} />
           <Route path="room-blocks" element={<RoomBlocks />} />
           <Route

@@ -23,6 +23,11 @@ export const floorsConfig: ScreenConfig = {
   recordName: "Floor",
   bulk: { toggle: "disabled", edit: true, delete: true },
   description: "The floors of the property, in the order the room boards and filters show them.",
+  searchFields: ["floor_name"],
+  words: { search: "Search floor", saved: "Saved" },
+  formDialog: true,
+  saveWords: { save: "Save floor", close: "Save floor and close", next: "Save floor and add next" },
+  filters: [{ field: "disabled", label: "Status", options: ["0", "1"], optionLabels: { "0": "Active", "1": "Disabled" } }],
   propertyScoped: true,
   orderBy: "sort_order asc, floor_name asc",
   columns: [
@@ -44,6 +49,9 @@ export const roomsConfig: ScreenConfig = {
   bulk: { edit: true, delete: true },
   description: "Physical rooms - number, type, floor and live status.",
   searchFields: ["room_number", "name"],
+  words: { search: "Search room number", saved: "Saved" },
+  formDialog: true,
+  saveWords: { save: "Save room", close: "Save room and close", next: "Save room and add next" },
   filters: [
     { field: "housekeeping_status", label: "Status", options: ["Clean", "Dirty", "Inspected", "Ready", "Out of Order"] },
     { field: "room_type", label: "Room type", linkDoctype: "Room Type", labelField: "room_type_name", propertyScoped: true },
@@ -63,7 +71,7 @@ export const roomsConfig: ScreenConfig = {
   form: [
     { field: "room_number", label: "Room number", type: "data", required: true },
     { field: "room_type", label: "Room type", type: "link", linkDoctype: "Room Type", required: true },
-    { field: "floor", label: "Floor", type: "select", source: floorSource, allowNew: "Add a floor", hint: "Floors are set up in Admin > Floors. Pick one or add a new floor here." },
+    { field: "floor", label: "Floor", type: "select", source: floorSource, allowNew: "Add a floor", hint: "Pick a floor, or add a new one." },
     { field: "housekeeping_status", label: "Housekeeping status", type: "select", options: ["Clean", "Dirty", "Inspected", "Ready", "Out of Order"] },
     { field: "notes", label: "Notes", type: "data" },
     { field: "accessible", label: "Accessible room", type: "check", hint: "Allocation gives it to guests who need an accessible room." },
