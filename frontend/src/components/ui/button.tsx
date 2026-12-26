@@ -5,7 +5,7 @@ type Variant = "primary" | "soft" | "outline" | "ghost"
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-brand-600 text-white hover:bg-brand-700 dark:hover:bg-blue-700 focus-visible:outline-brand-600",
+    "bg-brand-600 text-white hover:bg-brand-700 dark:hover:bg-brand-400 focus-visible:outline-brand-600",
   // the second thing to do, beside a primary button
   soft: "bg-brand-50 text-brand-700 hover:bg-brand-100 focus-visible:outline-brand-600",
   outline:

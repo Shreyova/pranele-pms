@@ -3,9 +3,9 @@
 Kept in this one file of our own (like fork_flags.py), so upstream syncs
 never conflict here; upstream files only call it.
 
-PRANELE_BLUE is the staff app's own blue: --color-brand-600 in
-frontend/src/index.css. Guest emails and the default booking-page accent
-use it, so everything a guest sees matches the app.
+PRANELE_BLUE is the blue of guest emails and the default booking-page
+accent. The staff app has its own: --color-brand-600 in
+frontend/src/index.css.
 """
 
 import frappe

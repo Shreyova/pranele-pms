@@ -678,7 +678,7 @@ function AvailabilityTab({ room }: { room: string }) {
                   }
                   className={cn(
                     "min-w-0 rounded-lg border px-1 py-1.5 text-center",
-                    c.state === "booked" && "border-brand-700 bg-brand-700 dark:bg-blue-700 text-white",
+                    c.state === "booked" && "border-brand-700 bg-brand-700 dark:bg-brand-600 text-white",
                     c.state === "blocked" && "border-rose-300 bg-rose-100 text-rose-900",
                     c.state === "free" && "border-zinc-200 bg-white text-zinc-700",
                   )}
@@ -702,7 +702,7 @@ function AvailabilityTab({ room }: { room: string }) {
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-zinc-500">
             <span className="inline-flex items-center gap-1">
-              <span className="size-3 rounded bg-brand-700 dark:bg-blue-700" /> {t("Booked")}
+              <span className="size-3 rounded bg-brand-700 dark:bg-brand-600" /> {t("Booked")}
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="size-3 rounded border border-rose-300 bg-rose-100" /> {t("Held / out of service")}
