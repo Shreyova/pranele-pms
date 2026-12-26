@@ -65,7 +65,7 @@ const STR_LISTING_DEFAULT: RoomTypeRow = {
 /** What can be switched on. The owner picks; anything left off can be
  *  turned on later in Settings. Front desk and admin are always on. */
 const MODULE_CHOICES: { id: string; label: string; blurb: string; info: string; doc: string; locked?: boolean; hotelOnly?: boolean }[] = [
-  { id: "front-desk", label: "Front desk and reservations", blurb: "Bookings, check-in and out, folios, the tape chart.", info: "The core of Kamra: taking bookings, checking guests in and out, billing. Always on.", doc: "front-desk", locked: true },
+  { id: "front-desk", label: "Front desk and reservations", blurb: "Bookings, check-in and out, bills, the room plan.", info: "The core of Kamra: taking bookings, checking guests in and out, billing. Always on.", doc: "front-desk", locked: true },
   { id: "booking-engine", label: "Online booking page", blurb: "A simple page guests book and pay on, no other system needed.", info: "A public /book page for your property. Good for direct bookings and small places. You can run it on its own or alongside a channel manager.", doc: "booking-engine" },
   { id: "housekeeping", label: "Housekeeping", blurb: "Room status, cleaning tasks, a phone app for attendants.", info: "Assigns and tracks room cleaning, inspections and lost and found.", doc: "housekeeping" },
   { id: "operations", label: "Guest requests", blurb: "Tickets with deadlines (SLA) and who solved what.", info: "Guest requests become tickets with a promised time. You see who has each and who solved it.", doc: "operations", hotelOnly: true },

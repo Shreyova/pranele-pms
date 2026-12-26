@@ -96,7 +96,7 @@ type Preview = BookingsPreview | CompaniesPreview | OpeningPreview
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: "bookings", label: "1 · Bookings", hint: "Future, in-house and past stays" },
   { id: "companies", label: "2 · Companies", hint: "Corporate accounts and credit terms" },
-  { id: "opening", label: "3 · Opening balances", hint: "In-house folios, city ledger, deposits" },
+  { id: "opening", label: "3 · Opening balances", hint: "In-house bills, city ledger, deposits" },
   { id: "reconcile", label: "4 · Reconcile", hint: "Tie every file to Kamra" },
 ]
 

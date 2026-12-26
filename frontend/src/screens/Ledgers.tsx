@@ -24,18 +24,18 @@ type Translate = ReturnType<typeof useT>["t"]
  *  how a mistake is put right, for the (i) on the card. */
 const helpFor = (t: Translate): Record<string, { what: string; where: string; changes: string; fix: string; drill: string; link?: [string, string] }> => ({
   Guest: {
-    what: t("What guests owe on their bills right now: every charge posted to a guest's folio (room nights, restaurant and laundry charged to the room, extras) less what they paid, advances applied at check-in, and bills moved to a company. Positive means guests owe the hotel."),
-    where: t("Billing and each guest's folio; departed guests who still owe are under Guests left owing in Billing."),
+    what: t("What guests owe on their bills right now: every charge posted to a guest's bill (room nights, restaurant and laundry charged to the room, extras) less what they paid, advances applied at check-in, and bills moved to a company. Positive means guests owe the hotel."),
+    where: t("Billing and each guest's bill; departed guests who still owe are under Guests left owing in Billing."),
     changes: t("Added automatically: the night audit posts room nights, the restaurant and laundry post their bills, the desk adds charges and takes payments, check-out moves company bills to the city ledger."),
-    fix: t("Entries are never edited or deleted. Void a wrong charge on the open folio, post a discount (allowance), refund an overpayment, or cancel a closed invoice and reissue it. Each one adds a correcting entry."),
-    drill: t("Click the card: every folio with a balance, biggest first. Open a folio to see each line."),
+    fix: t("Entries are never edited or deleted. Void a wrong charge on the open bill, post a discount (allowance), refund an overpayment, or cancel a closed invoice and reissue it. Each one adds a correcting entry."),
+    drill: t("Click the card: every bill with a balance, biggest first. Open a bill to see each line."),
     link: ["/billing", t("Open Billing")],
   },
   Deposit: {
     what: t("Advances held for guests who have not arrived yet. Negative means the hotel holds that money for them. An advance leaves this ledger when the guest checks in (it pays the stay) or when a no-show or cancellation fee uses it."),
-    where: t("Each booking's folio; the total is Advances held in Receivables, and the night audit pack lists every booking holding one."),
+    where: t("Each booking's bill; the total is Advances held in Receivables, and the daily close pack lists every booking holding one."),
     changes: t("Added when an advance or security deposit is taken on a booking; moved out at check-in, by a no-show or cancellation fee, or by a refund."),
-    fix: t("Refund the advance from the booking's folio, or cancel the payment the same day. Nothing is edited in place."),
+    fix: t("Refund the advance from the booking's bill, or cancel the payment the same day. Nothing is edited in place."),
     drill: t("Click the card: every booking still holding an advance, with its status. A Cancelled or No Show one needs a refund or a fee."),
   },
   AR: {
@@ -124,7 +124,7 @@ export default function Ledgers() {
             {t("To")}
             <input type="date" className={controlCls} value={day} onChange={(e) => setTo(e.target.value)} />
           </label>
-          <InfoTip label={t("Books check")}>{t("Guest, deposit, company and package ledgers against every folio")}</InfoTip>
+          <InfoTip label={t("Books check")}>{t("Guest, deposit, company and package ledgers against every bill")}</InfoTip>
         </div>
 
         {balances.error ? <LoadFailedBanner error={balances.error} onRetry={balances.retry} /> : null}
@@ -237,7 +237,7 @@ function Verdict({ books }: { books: Balances }) {
     return (
       <p className="flex items-start gap-2 rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
         <Info className="mt-0.5 size-4 shrink-0 text-zinc-500" aria-hidden />
-        {t("Balances as of {v0}. The check against folios runs for the current business date only.", { v0: shortDay(books.business_date) })}
+        {t("Balances as of {v0}. The check against bills runs for the current business date only.", { v0: shortDay(books.business_date) })}
       </p>
     )
   }
@@ -245,7 +245,7 @@ function Verdict({ books }: { books: Balances }) {
     return (
       <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
         <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-        {t("Folios and ledgers agree.")}
+        {t("Bills and ledgers agree.")}
       </p>
     )
   }
@@ -254,9 +254,9 @@ function Verdict({ books }: { books: Balances }) {
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="font-medium">
-          {t("{v0} folio(s) do not match the ledger · {v1} apart", { v0: String(recon?.folios_out ?? 0), v1: fmtMoney(recon?.difference ?? 0) })}
+          {t("{v0} bill(s) do not match the ledger · {v1} apart", { v0: String(recon?.folios_out ?? 0), v1: fmtMoney(recon?.difference ?? 0) })}
         </p>
-        <p className="mt-0.5">{t("Open a folio to find the posting that reached one side and not the other.")}</p>
+        <p className="mt-0.5">{t("Open a bill to find the posting that reached one side and not the other.")}</p>
         <ul className="mt-2 flex flex-wrap gap-2">
           {(recon?.folios ?? []).map((f) => (
             <li key={f.folio}>
@@ -286,14 +286,14 @@ function Detail({ ledger, day, onClose }: { ledger: string; day: string; onClose
           <div className={cn("overflow-x-auto", !current && "opacity-60")} aria-busy={!current}>
             {data.truncated ? (
               <p className="mb-2 text-xs text-amber-800">
-                {t("Showing the {n} biggest balances. The ledger total above includes every folio.", { n: data.rows.length })}
+                {t("Showing the {n} biggest balances. The ledger total above includes every bill.", { n: data.rows.length })}
               </p>
             ) : null}
             <DataTable<DetailRow> selectable plain
               id={`ledgers.detail.${ledger}`} exportName={`${ledger.toLowerCase()}-ledger-${day}`}
               rows={data.rows} rowKey={(r) => r.folio} empty={t("Nothing on this ledger.")}
               columns={[
-                { key: "folio", label: t("Folio"), value: (r) => r.invoice_number || r.folio,
+                { key: "folio", label: t("Bill"), value: (r) => r.invoice_number || r.folio,
                   render: (r) => <Link className="font-medium text-brand-700 hover:underline @[48rem]:whitespace-nowrap" to={`/billing/${encodeURIComponent(r.folio)}`}>{r.invoice_number || r.folio}</Link> },
                 { key: "guest_name", label: t("Guest"), render: (r) => (<>{r.guest_name || "-"}
                   {r.company ? <span className="block text-xs text-zinc-500">{r.company}</span> : null}</>) },

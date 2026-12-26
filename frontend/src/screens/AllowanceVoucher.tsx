@@ -94,7 +94,7 @@ export default function AllowanceVoucher() {
 
         <Row label={t("Guest")}>{v.bill_to_name || v.guest_name || "-"}</Row>
         <Row label={t("Room")}>{v.room || "-"}</Row>
-        <Row label={t("Folio")}>{v.folio}</Row>
+        <Row label={t("Bill")}>{v.folio}</Row>
         {v.reservation && <Row label={t("Reservation")}>{v.reservation}</Row>}
 
         <div className="my-4 rounded-lg bg-zinc-50 px-4 py-3">

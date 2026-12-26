@@ -95,7 +95,7 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
               </p>
               <p className="mt-0.5">
                 {done.fee > 0
-                  ? t("Cancellation fee {amount} posted to the folio.", {
+                  ? t("Cancellation fee {amount} posted to the bill.", {
                       amount: `${cur()}${inr(done.fee)}`,
                     })
                   : t("No fee applied.")}{" "}

@@ -65,10 +65,10 @@ export default function EventLinks({
             }
           }}
         >
-          <Receipt className="size-4" aria-hidden />{translate("Open group folio (bill this event)")}</Button>
+          <Receipt className="size-4" aria-hidden />{translate("Open the group bill for this event")}</Button>
       )}
       {!group && (
-        <p className="text-xs text-zinc-500">{translate("To bill this event, attach it to a group in Groups & Blocks - rooms and banquet then land on one folio.")}</p>
+        <p className="text-xs text-zinc-500">{translate("To bill this event, attach it to a group in Groups & Blocks - rooms and banquet then land on one bill.")}</p>
       )}
       {error && <p className="text-xs text-rose-600">{translate(error)}</p>}
     </div>

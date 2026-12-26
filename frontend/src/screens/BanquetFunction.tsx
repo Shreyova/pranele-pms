@@ -546,7 +546,7 @@ function GroupLinkField({
       hint={
         (fn.group_detail
           ? `${fn.group_detail.check_in_date} → ${fn.group_detail.check_out_date} · ${fn.group_detail.status}`
-          : translate("Tie it to the group staying for the event to bill both on one master folio"))
+          : translate("Tie it to the group staying for the event to put both on one master bill"))
       }
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -2182,7 +2182,7 @@ function MoneyTab({
         </CardHeader>
         <CardContent className="space-y-2">
           {fn.posted_to_folio ? (
-            <p className="text-sm text-emerald-700">{translate("Billed to folio")}{" "}
+            <p className="text-sm text-emerald-700">{translate("On bill")}{" "}
               <Link
                 className="font-medium hover:underline"
                 to={`/billing/${encodeURIComponent(fn.folio ?? "")}`}
@@ -2195,8 +2195,8 @@ function MoneyTab({
             <>
               <p className="text-sm text-zinc-500">
                 {fn.group_detail
-                  ? translate("Posts to {v0}'s master folio - one bill for the rooms and the function.", { v0: String(fn.group_detail.group_name) })
-                  : translate("Tie this function to a group booking to bill it onto the group's master folio.")}
+                  ? translate("Posts to {v0}'s master bill, with the rooms and the function together.", { v0: String(fn.group_detail.group_name) })
+                  : translate("Tie this function to a group booking to put it on the group's master bill.")}
               </p>
               <p className="text-sm text-zinc-500">{translate("The service charge and the money already received go on the bill too. Security deposits stay off it.")}</p>
               <GroupLinkField fn={fn} busy={busy} act={act} />

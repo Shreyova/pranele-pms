@@ -343,7 +343,7 @@ export function ServiceSheet({ draft, busy, error, onClose, onSave, onDelete }: 
               checked={Boolean(s.is_alcohol)}
               onChange={(v) => set("is_alcohol", v ? 1 : 0)}
               label={translate("Alcohol")}
-              hint={translate("Alcohol never rides a company or group folio - it settles separately.")}
+              hint={translate("Alcohol never goes on a company or group bill - it settles separately.")}
             />
           )}
         </div>

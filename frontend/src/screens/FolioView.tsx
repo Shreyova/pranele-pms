@@ -591,8 +591,8 @@ export default function FolioView() {
                     </Link>
                     {canDelete && (
                       <button
-                        aria-label={t("Delete empty {label} folio", { label: folioLabel(siblings, s, t) })}
-                        title={t("Delete this empty folio")}
+                        aria-label={t("Delete empty {label} bill", { label: folioLabel(siblings, s, t) })}
+                        title={t("Delete this empty bill")}
                         disabled={busy}
                         onClick={() => removeFolio(s)}
                         className="pr-1.5 text-zinc-300 hover:text-rose-500"
@@ -657,7 +657,7 @@ export default function FolioView() {
                 )
               }
             >
-              {t("Split folio")}
+              {t("Split bill")}
             </Button>
           )}
           {open && siblings.find((s) => s.folio_type === "Guest" && s.status === "Open")?.name === folio.name && (
@@ -696,7 +696,7 @@ export default function FolioView() {
                   )
                 }
               >
-                {t("Group folio")}
+                {t("Group bill")}
               </Button>
             )}
           <Button variant="outline" disabled={busy} onClick={() =>
@@ -730,7 +730,7 @@ export default function FolioView() {
           ) : null}
           <Button variant="outline" onClick={printCopy}>
             <Printer className="size-4" aria-hidden />
-            {folio.invoice_number ? t("Print invoice") : t("Print folio")}
+            {folio.invoice_number ? t("Print invoice") : t("Print bill")}
           </Button>
           {folio.invoice_number && (
             <Button
@@ -751,7 +751,7 @@ export default function FolioView() {
               <Button
                 variant="outline"
                 disabled={busy}
-                title={translate("Interim invoice: freeze this paid folio and keep the stay running on a fresh one - for long stays settled every few days")}
+                title={translate("Interim invoice: freeze this paid bill and keep the stay running on a fresh one - for long stays settled every few days")}
                 onClick={() =>
                   act(async () => {
                     const r = await call<{ new_folio: string }>(
@@ -790,7 +790,7 @@ export default function FolioView() {
       {showCancel && !open && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm print:hidden">
           <span className="text-amber-800">
-            {t("Cancel {invoice}? The number goes on the cancelled register and the folio reopens for correction.", {
+            {t("Cancel {invoice}? The number goes on the cancelled register and the bill reopens for correction.", {
               invoice: folio.invoice_number ?? "",
             })}
           </span>
@@ -841,7 +841,7 @@ export default function FolioView() {
             {pinStatus.unlocked
               ? t("Cashier unlocked - money actions are open for {n} minutes.", { n: pinStatus.unlock_minutes ?? 15 })
               : pinStatus.must_reset || !pinStatus.has_pin
-                ? t("Set your cashier PIN to post payments and settle folios.")
+                ? t("Set your cashier PIN to post payments and settle bills.")
                 : t("Cashier PIN required for money actions.")}
           </span>
           {!pinStatus.unlocked ? (
@@ -996,7 +996,7 @@ export default function FolioView() {
               )}
               {!doc?.is_final && (
                 <p className="mt-1 max-w-52 text-xs text-amber-700">
-                  {t("Not a tax invoice yet - the number is issued when the folio is settled.")}
+                  {t("Not a tax invoice yet - the number is issued when the bill is settled.")}
                 </p>
               )}
               <Badge tone={open ? "amber" : "green"}>{t(folio.status)}</Badge>
@@ -1234,14 +1234,14 @@ export default function FolioView() {
                           disabled={busy || partBad}
                           onClick={() => moveToNew("Company")}
                         >
-                          {t("+ New Company folio")}
+                          {t("+ New Company bill")}
                         </button>
                         <button
                           className="rounded-lg border border-dashed border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-600 hover:border-brand-400 disabled:opacity-50"
                           disabled={busy || partBad}
                           onClick={() => moveToNew("Extra")}
                         >
-                          {t("+ New Extra folio")}
+                          {t("+ New Extra bill")}
                         </button>
                         {otherRooms.length > 0 && (
                           <span className="inline-flex items-center gap-1">

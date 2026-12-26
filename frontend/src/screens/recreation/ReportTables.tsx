@@ -76,7 +76,7 @@ export function ReportTables({ property, facilities, from, to, onReceipt }: {
       </button>
     ) : r.folio ? (
       <Link className="font-medium text-brand-700 hover:underline" to={`/billing/${encodeURIComponent(String(r.folio))}`}>
-        {t("Folio")} {String(r.folio)}
+        {t("Bill")} {String(r.folio)}
       </Link>
     ) : String(r.ref ?? ""),
   }
@@ -89,7 +89,7 @@ export function ReportTables({ property, facilities, from, to, onReceipt }: {
   ]
   const groupCols = (label: string): Column<Row>[] => [
     col("label", label), col("count", t("Count"), "right"),
-    money("folio", t("Folio")), money("cash", t("Cash")), money("membership", t("Membership")),
+    money("folio", t("Bill")), money("cash", t("Cash")), money("membership", t("Membership")),
     money("amount", t("Amount")),
   ]
   const columns: Record<Report, Column<Row>[]> = {
@@ -126,7 +126,7 @@ export function ReportTables({ property, facilities, from, to, onReceipt }: {
   const totalLabel: Record<string, string> = {
     visits: t("Visits"), guests: t("Hotel guests"), external: t("Outside customers"),
     avg_minutes: t("Average minutes"), occupied_hours: t("Hours inside"),
-    available_hours: t("Hours available"), count: t("Count"), folio: t("Folio"), cash: t("Cash"),
+    available_hours: t("Hours available"), count: t("Count"), folio: t("Bill"), cash: t("Cash"),
     membership: t("Membership"), amount: t("Total"), list_price: t("Price not charged"),
     new: t("New"), renewals: t("Renewals"), new_amount: t("New"), renewal_amount: t("Renewals"),
     unpaid: t("Unpaid"), renewed: t("Renewed"),

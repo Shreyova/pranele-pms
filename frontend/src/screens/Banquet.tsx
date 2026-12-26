@@ -925,7 +925,7 @@ function EnquirySheet({
           </Field>
           <Field
             label={t("Corporate Account")}
-            hint={t("Set for corporate business - it also decides which folio the bill lands on.")}
+            hint={t("Set for corporate business - it also decides whose bill this goes on.")}
           >
             <select className={inputCls} value={form.company} onChange={(e) => set("company", e.target.value)}>
               <option value="">{t("Not a corporate booking")}</option>

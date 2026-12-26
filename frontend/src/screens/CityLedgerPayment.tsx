@@ -148,7 +148,7 @@ export default function CityLedgerPayment(props: {
           return translate("{v0} owes {v1}.", { v0: it.invoice_number || it.folio, v1: fmtMoney(it.outstanding) })
       }
       if (applied > amt + 0.005)
-        return translate("The folios add up to more than the payment.")
+        return translate("The bills add up to more than the payment.")
     }
     return null
   })()
@@ -271,7 +271,7 @@ export default function CityLedgerPayment(props: {
           </p>
           <div className="rounded-lg border border-zinc-200">
             <div className="border-b border-zinc-100 px-4 py-2 text-xs text-zinc-500">
-              {manual ? translate("Applied to the folios you picked") : translate("Applied oldest bill first")}
+              {manual ? translate("Applied to the bills you picked") : translate("Applied oldest bill first")}
             </div>
             <ul className="divide-y divide-zinc-100">
               {plan.map((p) => (
@@ -281,7 +281,7 @@ export default function CityLedgerPayment(props: {
                 </li>
               ))}
               {!plan.length ? (
-                <li className="px-4 py-2 text-zinc-400">{translate("No folio. All of it stays as credit.")}</li>
+                <li className="px-4 py-2 text-zinc-400">{translate("No bill. All of it stays as credit.")}</li>
               ) : null}
             </ul>
           </div>
@@ -401,7 +401,7 @@ export default function CityLedgerPayment(props: {
             <label className="flex items-center gap-1.5">
               <input type="radio" checked={!manual} onChange={() => setManual(false)} />{translate("Allocate oldest first")}</label>
             <label className="flex items-center gap-1.5">
-              <input type="radio" checked={manual} onChange={() => setManual(true)} />{translate("Pick folios")}</label>
+              <input type="radio" checked={manual} onChange={() => setManual(true)} />{translate("Pick bills")}</label>
           </div>
 
           <div className="overflow-x-auto">

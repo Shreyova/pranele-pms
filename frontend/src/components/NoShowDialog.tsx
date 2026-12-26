@@ -106,7 +106,7 @@ export default function NoShowDialog(props: {
   const feeLine = !pre
     ? ""
     : pre.fee === "charge"
-      ? t("No-show fee ({basis}): {amount} with tax, posted to the folio.", {
+      ? t("No-show fee ({basis}): {amount} with tax, posted to the bill.", {
           basis: t(pre.fee_basis), amount: fmtMoney(pre.fee_total),
         })
       : pre.fee === "waived"
@@ -140,7 +140,7 @@ export default function NoShowDialog(props: {
           {credit > 0 ? (
             <>
               <p className="text-zinc-700">
-                {t("{amount} paid beyond the no-show fee is still on the folio.", { amount: fmtMoney(credit) })}
+                {t("{amount} paid beyond the no-show fee is still on the bill.", { amount: fmtMoney(credit) })}
               </p>
               <div role="radiogroup" aria-label={t("What to do with it")} className="space-y-1.5">
                 {(["Refund", "Keep as forfeited deposit"] as const).map((a) => (

@@ -261,7 +261,7 @@ const STAY_COLS: Column[] = [GUEST_COL, ROOM_COL, STAY_COL, RATE_COL, { key: "ba
 const ARRIVAL_COLS: Column[] = [GUEST_COL, ROOM_COL, STAY_COL, RATE_COL]
 
 const FOLIO_COLS: Column[] = [
-  { key: "folio", label: "Folio", render: folioLink },
+  { key: "folio", label: "Bill", render: folioLink },
   { key: "folio_type", label: "Type" },
   { key: "reservation", label: "Confirmation", render: resLink },
   { key: "guest_name", label: "Guest" },
@@ -286,7 +286,7 @@ const POSTING_COLS: Column[] = [
   { key: "room", label: "Room" },
   { key: "bill_room", label: "Bill's room" },
   { key: "guest_name", label: "Guest" },
-  { key: "folio", label: "Folio", render: folioLink },
+  { key: "folio", label: "Bill", render: folioLink },
   { key: "total", label: "Amount", kind: "money" },
 ]
 
@@ -657,7 +657,7 @@ export default function EndOfDayWizard() {
             {c.enabled && (
               <p className="text-xs text-zinc-500">{t("Threshold {cur}{n}", { cur: cur(), n: money(c.threshold) })}</p>
             )}
-            <StepTable cols={FOLIO_COLS} rows={items} empty={translate("No in-house folio is over the threshold.")} />
+            <StepTable cols={FOLIO_COLS} rows={items} empty={translate("No in-house bill is over the threshold.")} />
           </>
         )
       case "departed_balances":
@@ -669,7 +669,7 @@ export default function EndOfDayWizard() {
               { key: "company", label: "Company" },
               { key: "credit_limit", label: "Credit limit", kind: "money" },
               { key: "ar_balance", label: "AR balance", kind: "money" },
-              { key: "in_house", label: "In-house folios", kind: "money" },
+              { key: "in_house", label: "In-house bills", kind: "money" },
               { key: "exposure", label: "Exposure", kind: "money" },
               { key: "over_by", label: "Over by", kind: "money" },
             ]}
@@ -700,7 +700,7 @@ export default function EndOfDayWizard() {
         return (
           <>
             {(c.mismatches ?? 0) > 0 && (
-              <Message tone="warn">{t("{n} bill(s) were taken for a different room than the folio they posted to.", { n: c.mismatches! })}</Message>
+              <Message tone="warn">{t("{n} bill(s) were taken for a different room than the one they were posted to.", { n: c.mismatches! })}</Message>
             )}
             <StepTable
               cols={[
@@ -727,7 +727,7 @@ export default function EndOfDayWizard() {
               { key: "posted", label: "Posted", kind: "money" },
               { key: "difference", label: "Difference", kind: "money" },
               { key: "manual", label: "Manual", render: (r) => (r.manual ? t("Yes") : t("No")) },
-              { key: "folio", label: "Folio", render: folioLink },
+              { key: "folio", label: "Bill", render: folioLink },
             ]}
             rows={items}
             empty={translate("Every room night posted so far matches its booked rate.")}

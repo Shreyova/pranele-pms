@@ -505,7 +505,7 @@ export const experiencesConfig: ScreenConfig = {
     { field: "category", label: "Category", type: "select", options: ["Spa", "Tour", "Dining", "Activity", "Transport", "Other"] },
     { field: "price", label: "Price", type: "currency" },
     { field: "gst_rate", label: "Tax %", type: "float" },
-    { field: "posts_as", label: "Posts as (Credit: comes off the bill, given on the folio)", type: "select", options: ["Charge", "Credit"], defaultValue: "Charge" },
+    { field: "posts_as", label: "Posts as (Credit: comes off the bill)", type: "select", options: ["Charge", "Credit"], defaultValue: "Charge" },
     { field: "duration", label: "Duration (e.g. 90 min, half day)", type: "data" },
     { field: "description", label: "Description (shown to guests)", type: "data" },
     { field: "image_url", label: "Photo", type: "image" },
@@ -1100,7 +1100,7 @@ export const menuItemsConfig: ScreenConfig = {
     { field: "is_veg", label: "Vegetarian", type: "check" },
     { field: "available", label: "Available", type: "check", defaultValue: 1 },
     { field: "is_alcohol", label: "Alcohol", type: "check", dependsOn: sellsAlcohol,
-      hint: "Alcohol always bills the guest folio, never the company" },
+      hint: "Alcohol always goes on the guest's bill, never the company's" },
     { field: "description", label: "Description", type: "data" },
     { field: "image", label: "Photo", type: "image",
       hint: "800x600px landscape JPG/WebP, under 500 KB - shows on the POS card" },
@@ -1310,7 +1310,7 @@ export const transactionCodesConfig: ScreenConfig = {
   recordName: "Transaction Code",
   bulk: { toggle: "disabled", edit: true, delete: true },
   description:
-    "Chart of posting codes for the folio journal - revenue, payment, tax, package and adjustment. Ledgers and night audit group by these. Leave Property blank for every property; set it to override for one hotel only.",
+    "Chart of posting codes for the bill journal - revenue, payment, tax, package and adjustment. Ledgers and the daily close group by these. Leave Property blank for every property; set it to override for one hotel only.",
   searchFields: ["code", "description", "revenue_group"],
   filters: [
     { field: "txn_type", label: "Type",
@@ -1345,7 +1345,7 @@ export const transactionCodesConfig: ScreenConfig = {
     { field: "subgroup", label: "Subgroup", type: "data" },
     { field: "default_tax_rate", label: "Default tax %", type: "float" },
     { field: "is_alcohol", label: "Alcohol", type: "check", dependsOn: sellsAlcohol,
-      hint: "Alcohol never bills a Company folio." },
+      hint: "Alcohol never goes on a company bill." },
     { field: "charge_type", label: "Legacy charge type", type: "select",
       options: [
         "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
