@@ -103,8 +103,8 @@ export default function BillingRulesEditor({ row, readOnly }: { row: Row; reload
     <div className="rounded-xl border border-zinc-200 p-4">
       <h3 className="text-sm font-semibold text-zinc-800">{translate("Billing rules")}</h3>
       <p className="mb-2 mt-0.5 text-xs text-zinc-500">{sellsAlcohol()
-        ? translate("Ticked charge types post to the Company folio on corporate stays. Everything else - and alcohol, always - bills to the guest.")
-        : translate("Ticked charge types post to the Company folio on corporate stays. Everything else bills to the guest.")}</p>
+        ? translate("Ticked charge types post to the Company bill on corporate stays. Everything else - and alcohol, always - bills to the guest.")
+        : translate("Ticked charge types post to the Company bill on corporate stays. Everything else bills to the guest.")}</p>
       {fallback?.applies && (
         <p className="mb-2 rounded-md bg-brand-50 px-2 py-1.5 text-xs text-brand-700">{translate("No rules: using the property default - ")}{translate(shortLabel(fallback))}
           {fallback.charge_types === null

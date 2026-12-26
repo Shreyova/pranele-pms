@@ -110,7 +110,7 @@ export default function FolioHistory() {
       icon: <Printer className="size-4" aria-hidden />,
       kind: "change" as const,
       hidden: !prints,
-      confirm: (list: FolioRow[]) => t("Record a reprint for {n} folios?", { n: list.length }),
+      confirm: (list: FolioRow[]) => t("Record a reprint for {n} bills?", { n: list.length }),
       run: async (list: FolioRow[]) => {
         try {
           await call("kamra.ledger.batch_print_folios", { folios: JSON.stringify(list.map((r) => r.name)) })

@@ -774,7 +774,7 @@ export function PaymentsSection({ property }: { property: string }) {
         id="card-gateway"
         icon={CreditCard}
         title="Payment gateway"
-        description="Payment links for advances and folio settlement. Money goes straight to this property's own account. Secrets are write-only."
+        description="Payment links for advances and bill settlement. Money goes straight to this property's own account. Secrets are write-only."
         specs={gatewaySpecs(gateways)}
         doc={{ ...gateway, gateway: gateway.gateway || gateways[0] }}
         onSave={async (changes) => {

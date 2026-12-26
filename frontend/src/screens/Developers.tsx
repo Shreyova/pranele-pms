@@ -60,7 +60,7 @@ const ENDPOINTS: { group: string; rows: [string, string][] }[] = [
   {
     group: "Money",
     rows: [
-      ["get_folio / reservation_folios", "Folios for a stay"],
+      ["get_folio / reservation_folios", "Bills for a stay"],
       ["add_folio_charge / add_folio_payment", "Post charges & payments"],
       ["folio_invoice / close_folio", "GST invoice + number assignment"],
       ["record_advance / folio_payment_link", "Deposits & payment links"],
@@ -225,7 +225,7 @@ export default function Developers() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Webhook className="size-4 text-zinc-400" />{translate(" Webhooks & POS room charges")}</CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-400">{translate("Push events out instead of polling, and let a third-party POS post to guest folios.")}</p>
+          <p className="mt-0.5 text-xs text-zinc-400">{translate("Push events out instead of polling, and let a third-party POS post to guest bills.")}</p>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-zinc-600">
           <p>{translate("Subscribe endpoints to ")}<code className="text-xs">reservation.*</code>,{" "}

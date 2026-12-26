@@ -712,7 +712,7 @@ export function OrderView({ name, onBack, onOpenBill }: {
                 {d.state === "cancelled" ? ` · ${t("Credited back to the company")}` : ""}
               </p>
             )}
-            {d.state === "room" && <p className="text-xs text-violet-700">{t("Posted to the room folio")} · {t("Correct this on the room's bill at the desk.")}</p>}
+            {d.state === "room" && <p className="text-xs text-violet-700">{t("Posted to the room's bill")} · {t("Correct this on the room's bill at the desk.")}</p>}
             {d.state === "nc" && <p className="text-xs text-amber-700">{t("Complimentary, authorized by {who}", { who: d.nc_authorized_by || "" })}</p>}
           </div>
           {d.state === "cancelled" && (

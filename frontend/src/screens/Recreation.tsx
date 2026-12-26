@@ -74,7 +74,7 @@ export default function Recreation() {
             <Segments tabs={t("Recreation")} value={section} onChange={go}
               options={reader ? all.filter(([k]) => k === "overview" || k === "report") : all} />
             <InfoTip>
-              {t("In-house guests can use the gym free or on the folio. External customers come in on a membership or pay cash at the desk. Cash is not a hotel invoice.")}
+              {t("In-house guests can use the gym free or on the bill. External customers come in on a membership or pay cash at the desk. Cash is not a hotel invoice.")}
             </InfoTip>
           </div>
           {error ? <LoadFailedBanner error={error} onRetry={reload} /> : null}

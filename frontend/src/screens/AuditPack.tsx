@@ -333,7 +333,7 @@ function GuestLedger({ p }: { p: Pack }) {
         { key: "check_in_date", label: "Arrival", kind: "date" },
         { key: "check_out_date", label: "Departure", kind: "date" },
         { key: "rate", label: "Rate", kind: "money" },
-        { key: "folio", label: "Folio" },
+        { key: "folio", label: "Bill" },
         { key: "balance", label: "Balance", kind: "money" },
       ]}
       rows={rows}
@@ -393,7 +393,7 @@ function DepositLedger({ p }: { p: Pack }) {
         { key: "guest_name", label: "Guest" },
         { key: "check_in_date", label: "Arrival", kind: "date" },
         { key: "status", label: "Status" },
-        { key: "folio", label: "Folio" },
+        { key: "folio", label: "Bill" },
         { key: "balance", label: "Balance", kind: "money" },
       ]}
       rows={d.items || []}
@@ -426,8 +426,8 @@ function TrialBalance({ p }: { p: Pack }) {
           // never match while guests owe money - show the net instead
           balance: tb.reconciliation
             ? tb.in_balance
-              ? t("Agrees with folios")
-              : t("Differs from folios by {amount}", { amount: money(tb.reconciliation.difference) })
+              ? t("Agrees with bills")
+              : t("Differs from bills by {amount}", { amount: money(tb.reconciliation.difference) })
             : money(Number(tb.total_debit ?? 0) - Number(tb.total_credit ?? 0)),
         }}
       />

@@ -199,7 +199,7 @@ function BudgetVsActual() {
         )}
         {data && (
           <div className="mt-3 space-y-1 text-xs text-zinc-500">
-            <p>{translate("Actual counts room nights posted to folios - End of Day posts each night, so tonight counts after tonight's audit.")}{" "}
+            <p>{translate("Actual counts room nights posted to bills - End of Day posts each night, so tonight counts after tonight's audit.")}{" "}
               {(getLang() !== "en") ? translate("Posted room nights: {n}. Through {date}. Occupancy and RevPAR use {elapsed} of {total} elapsed days.", {
                 n: String(data.posted_nights ?? 0), date: String(data.posted_through ?? "-"), elapsed: String(data.days_elapsed), total: String(data.total_days),
               }) : <>

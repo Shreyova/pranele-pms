@@ -232,7 +232,7 @@ function PropertyView({ data }: { data: PropDash | null }) {
           to={gates.has("finance") ? "/billing" : undefined}
           rows={[
             [t("Collected today"), money(data?.finance.collections_today)],
-            [t("Open folios"), count(data?.finance.open_folios)],
+            [t("Open bills"), count(data?.finance.open_folios)],
           ]} />
         <Department icon={ConciergeBell} tone="bg-amber-50 text-amber-800" title={t("Front desk")} ready={ready}
           to={gates.has("front-desk") ? "/in-house" : undefined}

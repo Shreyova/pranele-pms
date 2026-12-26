@@ -283,7 +283,7 @@ export function WebhooksPage({ property }: { property: string }) {
         )}
         {hooks.length === 0 && editing === null && (
           <p className="px-5 py-4 text-sm text-zinc-600">
-            {t("No webhooks yet. Add one to send bookings, check-ins, folio postings and the night audit to another system.")}
+            {t("No webhooks yet. Add one to send bookings, check-ins, bill postings and the daily close to another system.")}
           </p>
         )}
         {hooks.map((h) =>

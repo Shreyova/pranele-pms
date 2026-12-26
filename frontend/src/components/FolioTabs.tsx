@@ -73,7 +73,7 @@ export default function FolioTabs({ folio, canEdit }: { folio: string; canEdit: 
   return (
     <Card className="print:hidden">
       <CardHeader>
-        <CardTitle>{t("Folio notes and history")}</CardTitle>
+        <CardTitle>{t("Bill notes and history")}</CardTitle>
         <div className="flex gap-1 rounded-lg bg-zinc-100 p-1" role="tablist">
           {(Object.keys(labels) as Tab[]).map((k) => (
             <button key={k} role="tab" aria-selected={tab === k}

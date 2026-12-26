@@ -47,7 +47,7 @@ export function Reports({ property, facilities, onReceipt }: {
             <Stat tint="bg-sky-50" label={t("Hotel guests / outside")}>{data.use.guest} / {data.use.external}</Stat>
             <Stat tint="bg-amber-50" label={t("Active memberships")}>{data.memberships.active}</Stat>
             <Stat tint="bg-amber-50" label={t("Expired memberships")}>{data.memberships.expired}</Stat>
-            <Stat tint="bg-emerald-50" label={t("Revenue from guests (folio)")}>{fmtMoney(data.revenue.guest)}</Stat>
+            <Stat tint="bg-emerald-50" label={t("Revenue from guests (on the bill)")}>{fmtMoney(data.revenue.guest)}</Stat>
             <Stat tint="bg-emerald-50" label={t("Walk-in payments")}>{fmtMoney(data.revenue.external)}</Stat>
             <Stat tint="bg-emerald-50" label={t("Membership fees")}>{fmtMoney(data.revenue.membership)}</Stat>
             <Stat tint="bg-emerald-50" label={t("Outside customers in all")}>{fmtMoney(data.revenue.external_total)}</Stat>

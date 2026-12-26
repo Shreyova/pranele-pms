@@ -92,7 +92,7 @@ export default function VoidAllowanceReport() {
   const selection = useRowSelection<Row>(shown, rowKey, [from, to, only, q])
   const headState = selection.state(shown)
   const tableOf = (list: Row[]) => ({
-    header: [translate("When"), translate("Action"), translate("Folio"), translate("By"), translate("Approved by"),
+    header: [translate("When"), translate("Action"), translate("Bill"), translate("By"), translate("Approved by"),
       translate("Voucher"), translate("Detail")],
     rows: list.map((r) => [r.when.slice(0, 16), r.action, r.folio || r.pos_order, r.actor, r.approver, r.serial, r.detail]),
   })
@@ -167,7 +167,7 @@ export default function VoidAllowanceReport() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={t("Search folio, staff or reason")}
+            placeholder={t("Search bill, staff or reason")}
             className="w-64 rounded-lg border border-zinc-300 bg-white py-1.5 ps-8 pe-2 text-sm"
           />
         </label>
@@ -183,7 +183,7 @@ export default function VoidAllowanceReport() {
               </th>
               <th className="px-3 py-2">{t("When")}</th>
               <th className="px-3 py-2">{t("Action")}</th>
-              <th className="px-3 py-2">{t("Folio")}</th>
+              <th className="px-3 py-2">{t("Bill")}</th>
               <th className="px-3 py-2">{t("By")}</th>
               <th className="px-3 py-2">{t("Detail")}</th>
             </tr>

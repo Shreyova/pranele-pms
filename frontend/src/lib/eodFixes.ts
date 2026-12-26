@@ -64,8 +64,8 @@ export const CHECK_FIXES: Record<string, CheckFix> = {
   rate_variance: {
     why: "Room nights posted at a different rate from the one booked.",
     steps: [
-      { text: "Open the folio and check why: a manual rate change is fine if intended.", cta: "Open folio" },
-      { text: "A wrong rate: correct the night on the folio before the audit posts." },
+      { text: "Open the bill and check why: a manual rate change is fine if intended.", cta: "Open bill" },
+      { text: "A wrong rate: correct the night on the bill before the audit posts." },
     ],
     override: "The audit posts as it stands.",
     ask: (n, d) => `${n} room nights for ${d} differ from the booked rate. List them with the reason, manual or not.`,
@@ -74,21 +74,21 @@ export const CHECK_FIXES: Record<string, CheckFix> = {
     why: "Outlet bills charged to rooms. A bill for the wrong room means the wrong guest pays.",
     steps: [
       { text: "Check each row marked 'Wrong room?' against the guest's room.", to: "/pos", cta: "Open POS" },
-      { text: "If wrong, move the charge to the right folio." },
+      { text: "If wrong, move the charge to the right bill." },
     ],
     override: "The bills stay where they are posted.",
-    ask: (n, d) => `${n} outlet bills for ${d} were charged to rooms. Flag any where the bill's room differs from the folio it posted to.`,
+    ask: (n, d) => `${n} outlet bills for ${d} were charged to rooms. Flag any where the bill's room differs from the room it was posted to.`,
   },
   high_balance: {
     why: "In-house guests whose balance is above the alert threshold.",
     steps: [{ text: "Ask the guest for a payment on account, or confirm a company will pay.", to: "/billing", cta: "Open billing" }],
     override: "Nothing is blocked. It is only flagged.",
-    ask: (n, d) => `${n} in-house folios are over the balance threshold on ${d}. List them with what each owes and any deposit held.`,
+    ask: (n, d) => `${n} in-house bills are over the balance threshold on ${d}. List them with what each owes and any deposit held.`,
   },
   departed_balances: {
     why: "Guests who left with an unpaid balance.",
     steps: [{ text: "Collect it, move it to a company or city ledger account, or write it off with approval.", to: "/billing", cta: "Open billing" }],
-    override: "The balance stays on the departed folio.",
+    override: "The balance stays on the departed guest's bill.",
     ask: (n, d) => `${n} departed stays still have a balance on ${d}. List them with the amount and whether a company can be billed.`,
   },
   credit_limit: {

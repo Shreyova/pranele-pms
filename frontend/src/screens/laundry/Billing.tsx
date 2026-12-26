@@ -108,7 +108,7 @@ export default function Billing({ recent, property, seesRevenue }: {
                 <th className={`${th} text-end @max-[36rem]:hidden`}>{t("Pieces")}</th>
                 <th className={`${th} text-end`}>{t("Total")}</th>
                 <th className={`${th} text-start`}>{t("Status")}</th>
-                <th className="py-2 text-start font-medium">{t("Folio")}</th>
+                <th className="py-2 text-start font-medium">{t("Bill")}</th>
               </tr>
             </thead>
             <tbody>

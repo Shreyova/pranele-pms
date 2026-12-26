@@ -1004,7 +1004,7 @@ export default function POS() {
     const toRoom = !!detail?.room && !detail.nc
     await act(async () => {
       await call("kamra.pos.deliver_order", { order: selected })
-      if (toRoom) pushDone(t("Posted to the room folio"))
+      if (toRoom) pushDone(t("Posted to the room's bill"))
       newOrder()
     })
   }
@@ -1016,7 +1016,7 @@ export default function POS() {
     await act(async () => {
       await call("kamra.pos.charge_to_room", { order, room: postRoom })
       await call("kamra.pos.deliver_order", { order })
-      pushDone(t("Posted to the room folio"))
+      pushDone(t("Posted to the room's bill"))
       setPostRoom("")
       newOrder()
     })

@@ -76,7 +76,7 @@ const TOOL_LABEL: Record<string, string> = {
   promote_waitlist: "Promoted from waitlist",
   booking_options: "Read booking options",
   checkout_context: "Read the check-out bill",
-  get_folio: "Opened the folio",
+  get_folio: "Opened the bill",
   record_payment: "Recorded a payment",
   cancellation_preview: "Priced the cancellation",
   cancel_booking: "Cancelled a booking",
@@ -91,7 +91,7 @@ const toolLabel = (t: string) =>
 
 const SUGGESTIONS = [
   "What does today look like - arrivals, departures, occupancy?",
-  "Find the reservation for room 101 and show me the folio.",
+  "Find the reservation for room 101 and show me the bill.",
   "Quote 2 nights in a Deluxe for 2 adults from this Friday.",
   "Which waitlisted guests can I now give a room?",
 ]
