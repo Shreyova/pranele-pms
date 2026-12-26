@@ -1,1 +1,0 @@
-import{d as o,o as a}from"./index-ko2BrPMN.js";const p=t=>new Date(t.replace(" ","T")).toLocaleString(o(a()),{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}),r=t=>t.replace(/^copilot_/,"").replace(/_/g," ").replace(/\b(pos|kot|ota)\b/g,e=>e.toUpperCase());export{p as f,r as p};
