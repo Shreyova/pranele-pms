@@ -1848,6 +1848,8 @@
   "Check-out time": "Jam check-out",
   "Check-out time is {time}; it is now {now}.": "Jam check-out adalah {time}; sekarang pukul {now}.",
   "Check-out total": "Total saat check-out",
+  "Check-out routine": "Rutinitas check-out",
+  "Take {amount} and check out": "Terima {amount} dan check-out",
   "Checked In": "Sudah Check-in",
   "Checked Out": "Sudah Check-out",
   "Checked availability": "Memeriksa ketersediaan",

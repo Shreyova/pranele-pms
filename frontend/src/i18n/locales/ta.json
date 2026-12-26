@@ -1619,6 +1619,8 @@
   "Check-out Time": "செக்-அவுட் நேரம்",
   "Check-out time is {time}; it is now {now}.": "செக்-அவுட் நேரம் {time}; இப்போது {now}.",
   "Check-out total": "செக்-அவுட் மொத்தம்",
+  "Check-out routine": "செக்-அவுட் நடைமுறை",
+  "Take {amount} and check out": "{amount} பெற்று செக்-அவுட் செய்",
   "Checked availability": "கிடைக்கும் நிலை சரிபார்க்கப்பட்டது",
   "Checked in": "செக்-இன் செய்யப்பட்டது",
   "Checked In": "செக்-இன் செய்யப்பட்டது",

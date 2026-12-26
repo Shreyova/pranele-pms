@@ -1789,6 +1789,8 @@
   "Check-out Time": "Giờ trả phòng",
   "Check-out time is {time}; it is now {now}.": "Giờ trả phòng là {time}; bây giờ là {now}.",
   "Check-out total": "Tổng tiền khi trả phòng",
+  "Check-out routine": "Quy trình trả phòng",
+  "Take {amount} and check out": "Thu {amount} và trả phòng",
   "Check-out waits for these. Go back to the Bill step and post them to the room, or settle them at the outlet.": "Trả phòng đang chờ các mục này. Quay lại bước Hóa đơn và ghi chúng vào phòng, hoặc thanh toán tại điểm bán.",
   "Checked availability": "Đã kiểm tra tình trạng phòng",
   "checked in": "đã nhận phòng",

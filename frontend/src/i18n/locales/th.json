@@ -1510,6 +1510,8 @@
   "Check-out time": "เวลาเช็คเอาท์",
   "Check-out time is {time}; it is now {now}.": "เวลาเช็คเอาท์คือ {time} ขณะนี้ {now}",
   "Check-out total": "ยอดรวมเช็คเอาท์",
+  "Check-out routine": "ขั้นตอนการเช็คเอาท์",
+  "Take {amount} and check out": "รับ {amount} และเช็คเอาท์",
   "Checked In": "เช็คอินแล้ว",
   "Checked Out": "เช็คเอาท์แล้ว",
   "Checked availability": "ตรวจห้องว่างแล้ว",

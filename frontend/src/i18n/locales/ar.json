@@ -3738,6 +3738,8 @@
   "Check-in not finished": "تسجيل الوصول غير مكتمل",
   "Check-out posts the remaining nights first, and that failed: {v0}": "يُرحّل تسجيل المغادرة الليالي المتبقية أولاً، وقد فشل ذلك: {v0}",
   "Check-out total": "إجمالي المغادرة",
+  "Check-out routine": "خطوات تسجيل المغادرة",
+  "Take {amount} and check out": "تحصيل {amount} وتسجيل المغادرة",
   "Checked availability": "تحقق من التوفر",
   "Checked out": "تم تسجيل المغادرة",
   "Checked today's desk": "راجع مكتب الاستقبال اليوم",

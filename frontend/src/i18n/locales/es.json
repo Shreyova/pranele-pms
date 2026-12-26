@@ -1510,6 +1510,8 @@
   "Check-out time": "Hora de salida",
   "Check-out time is {time}; it is now {now}.": "La hora de salida es {time}; ahora es {now}.",
   "Check-out total": "Total al registrar la salida",
+  "Check-out routine": "Rutina de salida",
+  "Take {amount} and check out": "Cobrar {amount} y registrar salida",
   "Checked In": "Entrada registrada",
   "Checked Out": "Salida registrada",
   "Checked availability": "Disponibilidad consultada",
