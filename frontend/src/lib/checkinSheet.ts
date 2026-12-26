@@ -64,3 +64,25 @@ export function willFinish(f: SheetFacts, s: SheetStep, d: SheetDraft): boolean 
 export function holdsCheckIn(f: SheetFacts, s: SheetStep & { is_blocking?: unknown }, d: SheetDraft): boolean {
   return !!s.is_blocking && s.step_key !== "security_deposit" && !willFinish(f, s, d)
 }
+
+/** The three parts of the sheet, in this order. Every other step, and any the
+ *  property added, folds under More. */
+export const MAIN_PARTS: readonly string[] = ["guest_ids", ROOM_STEP, "billing_check"]
+
+export function sheetParts<S extends { step_key: string }>(sections: S[]): { main: S[]; more: S[] } {
+  return {
+    main: MAIN_PARTS.flatMap((k) => sections.filter((s) => s.step_key === k)),
+    more: sections.filter((s) => !MAIN_PARTS.includes(s.step_key)),
+  }
+}
+
+/** Does the guest settle the room at the desk, or does someone else pay it? */
+export const guestPays = (payer: string) => payer === "Guest" || payer === "OTA, guest pays here"
+
+/** What the desk is about to take with Check in: 0 when nothing, null when
+ *  the amount typed is not one that can be taken. */
+export function takingNow(mode: string, typed: string, balance: number): number | null {
+  if (!mode) return 0
+  const n = Number(typed)
+  return typed.trim() && Number.isFinite(n) && n > 0 && n <= balance + 0.001 ? n : null
+}

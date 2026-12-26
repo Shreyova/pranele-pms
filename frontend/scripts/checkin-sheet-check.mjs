@@ -11,7 +11,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { settled, willFinish, holdsCheckIn } = mod
+const { settled, willFinish, holdsCheckIn, sheetParts, guestPays, takingNow } = mod
 
 const facts = (o = {}) => ({
   reservation: { status: "Confirmed" },
@@ -54,4 +54,18 @@ assert.equal(holdsCheckIn(facts(), must("security_deposit"), none), false)
 // a missing ID does, until it is typed in
 assert.equal(holdsCheckIn(facts(), must("guest_ids"), none), true)
 assert.equal(holdsCheckIn(facts(), { ...step("guest_ids"), is_blocking: 0 }, none), false)
+
+// guest, room, payment, whatever order the property set; the rest is More, in its order
+const keys = (xs) => xs.map((s) => s.step_key)
+const all = ["billing_check", "welcome_drink", "assign_room", "guest_ids", "registration_card"].map((k) => step(k))
+assert.deepEqual(keys(sheetParts(all).main), ["guest_ids", "assign_room", "billing_check"])
+assert.deepEqual(keys(sheetParts(all).more), ["welcome_drink", "registration_card"])
+assert.deepEqual(keys(sheetParts([step("guest_ids")]).main), ["guest_ids"], "a step switched off leaves no gap")
+// the desk is not offered money someone else pays
+assert.deepEqual(["Guest", "OTA, guest pays here", "OTA prepaid", "Company", "Group"].map(guestPays), [true, true, false, false, false])
+// nothing is taken unless a way to pay is picked, and never more than is owed
+assert.equal(takingNow("", "500", 900), 0)
+assert.equal(takingNow("Cash", "500", 900), 500)
+assert.equal(takingNow("Cash", "900.50", 900.5), 900.5)
+for (const bad of ["", "0", "901", "1.2.3"]) assert.equal(takingNow("UPI", bad, 900), null, bad)
 console.log("checkin-sheet: ok")

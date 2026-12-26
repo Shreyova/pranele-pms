@@ -7,7 +7,7 @@
     and age only, unless the country's register needs their ID. */
 
 import { useEffect, useState, type ReactNode, type RefObject } from "react"
-import { Camera, Check, IdCard, Loader2, ScanLine, Trash2, UserRound } from "lucide-react"
+import { Camera, Check, ChevronDown, IdCard, Loader2, ScanLine, Trash2, UserRound } from "lucide-react"
 import { call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useLocale } from "../lib/money"
@@ -70,7 +70,7 @@ const inputCls =
 type Shot = { who: "main" } | { who: number; kind: "id" | "photo" }
 
 export default function CheckInGuests({ reservation, guest, guestName, guestPhone, onlineCheckIn, guestHasPhoto,
-  mainAge, mainGender, onMainChange, adults, children, occupants, idTypes, onChanged, onMainRead: fillMain, saveRef, mainDetails }: {
+  mainAge, mainGender, onMainChange, adults, children, occupants, idTypes, onChanged, onMainRead: fillMain, saveRef, mainDetails, mainMore }: {
   reservation: string
   guest: string | null
   guestName: string
@@ -81,6 +81,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
   mainAge: string
   /** contact and ID fields, shown on the main guest's card */
   mainDetails?: ReactNode
+  /** the fields seldom needed, under More details with the age and gender */
+  mainMore?: ReactNode
   mainGender: string
   onMainChange: (patch: { age?: string; gender?: string }) => void
   adults: number
@@ -328,12 +330,15 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
           </Button>
         </div>
         {mainDetails && <div className="mt-2 space-y-2">{mainDetails}</div>}
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric"
-            value={mainAge}
-            onChange={(e) => onMainChange({ age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
-          <GenderSelect value={mainGender} onChange={(gender) => onMainChange({ gender })} />
-        </div>
+        <MoreDetails>
+          {mainMore}
+          <div className="grid grid-cols-2 gap-2">
+            <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric"
+              value={mainAge}
+              onChange={(e) => onMainChange({ age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
+            <GenderSelect value={mainGender} onChange={(gender) => onMainChange({ gender })} />
+          </div>
+        </MoreDetails>
         {scanning === "main" && (
           <div className="mt-2"><IdScan onRead={onMainRead} onClose={() => setScanning(null)} /></div>
         )}
@@ -355,8 +360,6 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
             </span>
             {!noId(d) && (
               <>
-                <PhotoButton has={d.has_photo} disabled={busy || !d.full_name.trim()}
-                  onClick={() => setShot({ who: i, kind: "photo" })} />
                 <Button type="button" variant="outline" disabled={busy || !d.full_name.trim()}
                   onClick={() => setShot({ who: i, kind: "id" })}
                   title={t("Take a picture of this guest's ID")}>
@@ -379,14 +382,13 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
           {scanning === i && (
             <div className="mb-2"><IdScan onRead={(r) => onOtherRead(i, r)} onClose={() => setScanning(null)} /></div>
           )}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input className={cn(inputCls, "col-span-2")} placeholder={t("Full name")} value={d.full_name}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1.6fr_4.5rem_1fr_1.2fr]">
+            <input className={inputCls} placeholder={t("Full name")} value={d.full_name}
               onChange={(e) => set(i, { full_name: e.target.value })} />
             <input className={inputCls} placeholder={t("Age")} inputMode="numeric" value={d.age}
               onChange={(e) => set(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
-            <GenderSelect value={d.gender} onChange={(gender) => set(i, { gender })} />
             {noId(d) ? (
-              <p className="col-span-2 self-center text-xs text-zinc-500 sm:col-span-4">
+              <p className="col-span-2 self-center text-xs text-zinc-500 sm:col-span-1">
                 {t("Child: name and age are enough, no ID needed.")}
               </p>
             ) : (
@@ -398,17 +400,26 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
                 </select>
                 <input className={inputCls} placeholder={t("ID number")} value={d.id_number} autoComplete="off"
                   onChange={(e) => set(i, { id_number: e.target.value })} />
-                <input className={cn(inputCls, "col-span-2")} placeholder={t("Nationality")} value={d.nationality}
-                  list="checkin-guest-nationalities" autoComplete="off"
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) => set(i, { nationality: e.target.value })}
-                  onBlur={(e) => {
-                    const tidy = normalizeNationality(e.target.value)
-                    if (tidy !== e.target.value) set(i, { nationality: tidy })
-                  }} />
               </>
             )}
           </div>
+          <MoreDetails>
+            <div className="grid grid-cols-2 gap-2">
+              <input className={inputCls} placeholder={t("Nationality")} value={d.nationality}
+                list="checkin-guest-nationalities" autoComplete="off"
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => set(i, { nationality: e.target.value })}
+                onBlur={(e) => {
+                  const tidy = normalizeNationality(e.target.value)
+                  if (tidy !== e.target.value) set(i, { nationality: tidy })
+                }} />
+              <GenderSelect value={d.gender} onChange={(gender) => set(i, { gender })} />
+            </div>
+            {!noId(d) && (
+              <PhotoButton has={d.has_photo} disabled={busy || !d.full_name.trim()}
+                onClick={() => setShot({ who: i, kind: "photo" })} />
+            )}
+          </MoreDetails>
           {d.age === "" && d.stated != null && (
             <p className="mt-1 text-xs text-amber-700">
               {t("guest says age {v0}, not confirmed", { v0: String(d.stated) })}
@@ -422,8 +433,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
           onClick={() => setRows((r) => [...r, { ...draft(), added: true }])}>
           {t("Add a guest")}
         </Button>
-        {rows.length > 0 && (
-          <Button type="button" disabled={busy || !dirty} onClick={() => void busyDo(save)}>
+        {rows.length > 0 && dirty && (
+          <Button type="button" disabled={busy} onClick={() => void busyDo(save)}>
             {busy && <Loader2 className="size-4 animate-spin" />}{t("Save guests")}
           </Button>
         )}
@@ -453,6 +464,22 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
         />
       )}
     </section>
+  )
+}
+
+/** Fields seldom needed at the desk, one click away; what is typed stays. */
+function MoreDetails({ children }: { children: ReactNode }) {
+  const { t } = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-2">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
+        {t("More details")}
+        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      <div className={cn("mt-2 space-y-2", !open && "hidden")}>{children}</div>
+    </div>
   )
 }
 
