@@ -4,8 +4,10 @@ import { call } from "../../lib/api"
 import { LANGS, applyEnabledLanguages } from "../../lib/dir"
 import { useT } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
-import { Switch } from "./ModulePage"
+import { Languages } from "lucide-react"
+import { Badge } from "../../components/ui/badge"
+import { Problem } from "../../components/ui/section-card"
+import { SettingsCard, SwitchRow } from "./SettingsCard"
 
 /** Site-wide on/off list. The rows are the language registry, so a language
  * added later shows up here without a change to this screen. */
@@ -51,53 +53,37 @@ export function LanguagesPage() {
   }
 
   if (!enabled) {
-    return <p className="py-10 text-center text-sm text-zinc-400">{t("Loading…")}</p>
+    if (error) return <Problem text={error} />
+    return <p className="py-10 text-center text-sm text-zinc-600">{t("Loading…")}</p>
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <CardTitle>{t("Languages offered")}</CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-400">
-            {t("Sign-in, the staff app and guest pages only offer these. Applies to the whole site. English stays on.")}
-          </p>
-          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+    <>
+      <Problem text={error} />
+      <SettingsCard id="card-languages" icon={Languages} title="Languages offered"
+        tip="Sign-in, the staff app and guest pages only offer these. Applies to the whole site. English stays on."
+        action={
+          <span className="flex items-center gap-1.5 text-xs text-zinc-600">
             {t("Changed by")}
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600">{t("Hotel Admin")}</span>
-          </p>
-        </div>
-      </CardHeader>
-      <CardContent className="divide-y divide-zinc-100 px-5">
-        {error && (
-          <p className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{t(error)}</p>
-        )}
-        {shipped.map((lang) => {
-          const on = lang.code === "en" || enabled.includes(lang.code)
-          return (
-            <div key={lang.code} className="flex items-center gap-3 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-zinc-800" lang={lang.code}>
-                  {lang.nativeLabel}
-                  {lang.code !== "en" ? <span className="font-normal text-zinc-500"> ({lang.englishLabel})</span> : null}
-                </p>
-                {lang.code === "en" && (
-                  <p className="text-xs text-zinc-400">{t("English is always available.")}</p>
-                )}
-                {lang.dir === "rtl" && (
-                  <p className="text-xs text-zinc-400">{t("Switches the interface to right-to-left.")}</p>
-                )}
-              </div>
-              <Switch
-                on={on}
-                disabled={lang.code === "en" || busy}
-                label={lang.nativeLabel}
-                onToggle={() => toggle(lang.code)}
-              />
-            </div>
-          )
-        })}
-      </CardContent>
-    </Card>
+            <Badge>{t("Hotel Admin")}</Badge>
+          </span>
+        }>
+        {shipped.map((lang) => (
+          <SwitchRow
+            key={lang.code}
+            title={lang.nativeLabel}
+            hint={lang.code === "en"
+              ? t("English is always available.")
+              : lang.dir === "rtl" ? t("Switches the interface to right-to-left.") : undefined}
+            on={lang.code === "en" || enabled.includes(lang.code)}
+            disabled={lang.code === "en" || busy}
+            onToggle={() => toggle(lang.code)}
+          >
+            <span lang={lang.code}>{lang.nativeLabel}</span>
+            {lang.code !== "en" ? <span className="font-normal text-zinc-600"> ({lang.englishLabel})</span> : null}
+          </SwitchRow>
+        ))}
+      </SettingsCard>
+    </>
   )
 }

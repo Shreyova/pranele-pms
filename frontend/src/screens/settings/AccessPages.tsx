@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Copy, KeyRound, Search, ShieldCheck, Smartphone, UserPlus } from "lucide-react"
+import {
+  CalendarDays, ConciergeBell, Copy, Globe, KeyRound, Landmark, Search, Settings2, ShieldCheck, Smartphone, SprayCan,
+  ToggleRight, TrendingUp, UserPlus, Users, UtensilsCrossed, Wrench, type LucideIcon,
+} from "lucide-react"
 
 import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
-import { Card } from "../../components/ui/card"
+import { Problem } from "../../components/ui/section-card"
 import { Sheet } from "../../components/ui/sheet"
 import { myProperties, type PropertyRow } from "../../lib/api"
 import { APP_GATES } from "../../lib/apps"
@@ -26,7 +29,8 @@ import {
   type StaffInput,
   type StaffRow,
 } from "./api"
-import { inputCls, Switch } from "./ModulePage"
+import { inputCls } from "./ModulePage"
+import { Done, SettingsCard, SwitchRow } from "./SettingsCard"
 
 
 const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
@@ -35,6 +39,8 @@ const JOB_TITLES = [
   "Front Office Manager", "Duty Manager", "General Manager", "Finance Manager",
   "F&B Manager", "Night Auditor", "Receptionist",
 ]
+
+const iconBtn = "rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600"
 
 const initials = (name: string) =>
   name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?"
@@ -77,15 +83,23 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
   }
 
   return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <ShieldCheck className={cn("mt-0.5 size-5", s.enabled ? "text-emerald-600" : "text-zinc-400")} aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-zinc-800">
-            {t("Two-step sign-in")}{" "}
-            <Badge tone={s.enabled ? "green" : "zinc"}>{s.enabled ? t("On") : t("Off")}</Badge>
-          </p>
-          <p className="mt-0.5 text-xs text-zinc-500">
+    <SettingsCard id="card-two-step" icon={ShieldCheck} tone={1} title="Two-step sign-in"
+      action={s.can_change && !open ? (
+        <Button
+          variant="outline"
+          disabled={busy || (!s.enabled && !s.can_send_email)}
+          onClick={() => {
+            setPicked(s.enabled ? onRoles.map((r) => r.role) : s.roles.filter((r) => r.suggested).map((r) => r.role))
+            setOpen(true)
+          }}
+        >
+          {s.enabled ? t("Change") : t("Switch on")}
+        </Button>
+      ) : undefined}>
+      <div className="flex items-start gap-3 px-5 py-3">
+        <Badge tone={s.enabled ? "green" : "zinc"}>{s.enabled ? t("On") : t("Off")}</Badge>
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="text-zinc-700">
             {s.enabled
               ? t("After the password, these roles enter a code from an authenticator app: {roles}.", {
                   roles: onRoles.map((r) => t(r.label)).join(", "),
@@ -93,28 +107,16 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
               : t("After the password, staff enter a 6-digit code from an authenticator app on their phone. A stolen password alone can no longer open your hotel.")}
           </p>
           {!s.can_send_email && !s.enabled && (
-            <p className="mt-1 text-xs text-amber-700">
+            <p className="mt-1 text-amber-700 dark:text-amber-300">
               {t("Set up outgoing email first: each person's set-up link arrives by email.")}
             </p>
           )}
-          {!s.can_change && <p className="mt-1 text-xs text-zinc-400">{t("Only IT can change this.")}</p>}
+          {!s.can_change && <p className="mt-1 text-xs text-zinc-600">{t("Only IT can change this.")}</p>}
         </div>
-        {s.can_change && !open && (
-          <Button
-            variant="outline"
-            disabled={busy || (!s.enabled && !s.can_send_email)}
-            onClick={() => {
-              setPicked(s.enabled ? onRoles.map((r) => r.role) : s.roles.filter((r) => r.suggested).map((r) => r.role))
-              setOpen(true)
-            }}
-          >
-            {s.enabled ? t("Change") : t("Switch on")}
-          </Button>
-        )}
       </div>
       {open && (
-        <div className="mt-3 border-t border-zinc-100 pt-3">
-          <p className="text-xs font-medium text-zinc-600">{t("Which roles need a code?")}</p>
+        <div className="px-5 py-4">
+          <p className="text-sm font-medium text-zinc-800">{t("Which roles need a code?")}</p>
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {s.roles.map((r) => (
               <label key={r.role} className="flex items-center gap-2 text-sm text-zinc-700">
@@ -129,10 +131,10 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
               </label>
             ))}
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-zinc-600">
             {t("Each person gets a set-up link by email at their next sign-in, so check that every staff email is a real mailbox first. API keys and connected apps are not affected.")}
           </p>
-          {error && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{translate(error)}</p>}
+          <div className="mt-2"><Problem text={error} /></div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button disabled={busy || picked.length === 0} onClick={() => save(true, picked)}>
               {s.enabled ? t("Save") : t("Switch on")}
@@ -148,7 +150,7 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
           </div>
         </div>
       )}
-    </Card>
+    </SettingsCard>
   )
 }
 
@@ -170,6 +172,18 @@ export function StaffPage() {
   useEffect(() => {
     twoStepStatus().then(setTwoStepState).catch(() => setTwoStepState(null))
   }, [])
+
+  /** one change from a row, and what came of it */
+  async function act(fn: () => Promise<unknown>, done: string) {
+    setNotice(null)
+    setError(null)
+    try {
+      await fn()
+      setNotice(done)
+    } catch (e) {
+      setError(serverError(e))
+    }
+  }
 
   const load = useCallback(() => {
     listStaff().then(setRows).catch((e) => setError(serverError(e)))
@@ -207,7 +221,7 @@ export function StaffPage() {
       {twoStep && <TwoStepCard status={twoStep} onChange={setTwoStepState} />}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
           <input
             className={cn(inputCls, "ps-9")}
             placeholder={t("Search name or email")}
@@ -217,7 +231,7 @@ export function StaffPage() {
           />
         </div>
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          className={cn(inputCls, "w-auto!")}
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
           aria-label={t("Filter by role")}
@@ -237,43 +251,46 @@ export function StaffPage() {
         </Button>
       </div>
 
-      {notice && (
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
-      )}
-      {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{translate(error)}</p>}
+      <Done>{notice}</Done>
+      <Problem text={error} />
 
-      <Card className="overflow-hidden">
+      <SettingsCard id="card-staff" icon={Users} title="Staff">
         {rows === null ? (
-          <p className="py-10 text-center text-sm text-zinc-400">{t("Loading…")}</p>
+          <p className="py-10 text-center text-sm text-zinc-600">{error ? "-" : t("Loading…")}</p>
         ) : shown.length === 0 ? (
-          <p className="py-10 text-center text-sm text-zinc-400">{t("No one matches.")}</p>
+          <p className="py-10 text-center text-sm text-zinc-600">{t("No one matches.")}</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
             {shown.map((r) => {
               const seen = lastSeen(r.last_active || r.last_login)
+              const on = Boolean(Number(r.enabled))
+              const name = r.full_name || r.email
               return (
                 <li
                   key={r.user}
                   className={cn(
-                    "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3",
-                    "md:grid-cols-[auto_minmax(0,14rem)_minmax(0,1fr)_9.5rem_auto]",
-                    !Number(r.enabled) && "opacity-60",
+                    "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3",
+                    "lg:grid-cols-[auto_minmax(0,15rem)_minmax(0,1fr)_8.5rem_minmax(8.5rem,auto)]",
+                    !on && "bg-zinc-50",
                   )}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
-                    {initials(r.full_name || r.email)}
+                  <span className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1",
+                    on ? "bg-brand-50 text-brand-700 ring-brand-100" : "bg-zinc-100 text-zinc-600 ring-zinc-200",
+                  )} aria-hidden>
+                    {initials(name)}
                   </span>
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 truncate text-sm font-medium text-zinc-900">
-                      {r.full_name || r.email}
+                    <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium", on ? "text-zinc-900" : "text-zinc-600")}>
+                      {name}
                       {r.is_self && <Badge tone="zinc">{t("You")}</Badge>}
-                      {!Number(r.enabled) && <Badge tone="zinc">{t("Deactivated")}</Badge>}
+                      {!on && <Badge tone="zinc">{t("Deactivated")}</Badge>}
                     </p>
-                    <p className="truncate text-xs text-zinc-500">
+                    <p className="text-xs text-zinc-600 [overflow-wrap:anywhere]">
                       {r.job_title ? `${translate(r.job_title)} · ${r.email}` : r.email}
                     </p>
                   </div>
-                  <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 flex-wrap gap-1 md:col-span-1 md:col-start-auto md:row-start-auto">
+                  <div className="col-span-2 col-start-2 row-start-2 flex min-w-0 flex-wrap gap-1 lg:col-span-1 lg:col-start-auto lg:row-start-auto">
                     {r.roles.length ? (
                       r.roles.map((role) => (
                         <Badge key={role} tone={ADMIN_ROLES.includes(role) ? "brand" : "zinc"}>
@@ -281,18 +298,18 @@ export function StaffPage() {
                         </Badge>
                       ))
                     ) : (
-                      <span className="text-xs text-zinc-400">{t("No role")}</span>
+                      <span className="text-xs text-zinc-600">{t("No role")}</span>
                     )}
                   </div>
-                  <div className="hidden text-xs text-zinc-500 md:block">
-                    <p>
+                  <div className="hidden text-xs lg:block">
+                    <p className="text-zinc-800">
                       {r.properties === null
                         ? t("All properties")
                         : r.properties.length === 1
                           ? t("1 property")
                           : t("{n} properties", { n: r.properties.length })}
                     </p>
-                    <p className="text-zinc-400">{t(seen.key, { n: seen.n ?? 0, date: seen.date ?? "" })}</p>
+                    <p className="text-zinc-600">{t(seen.key, { n: seen.n ?? 0, date: seen.date ?? "" })}</p>
                   </div>
                   <div className="flex items-center justify-end gap-1">
                     {r.pin === "reset" && <Badge tone="amber">{t("PIN reset")}</Badge>}
@@ -301,18 +318,11 @@ export function StaffPage() {
                         type="button"
                         title={t("Reset cashier PIN")}
                         aria-label={t("Reset cashier PIN")}
-                        onClick={async () => {
-                          const name = r.full_name || r.email
+                        onClick={() => {
                           if (!confirm(t("Reset {name}'s cashier PIN? They set a new one on their next money action.", { name }))) return
-                          try {
-                            await resetCashierPin(r.user)
-                            setNotice(t("PIN reset for {name}.", { name }))
-                            load()
-                          } catch (e) {
-                            setError(serverError(e))
-                          }
+                          void act(async () => { await resetCashierPin(r.user); load() }, t("PIN reset for {name}.", { name }))
                         }}
-                        className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                        className={iconBtn}
                       >
                         <KeyRound className="size-4" aria-hidden />
                       </button>
@@ -322,17 +332,11 @@ export function StaffPage() {
                         type="button"
                         title={t("Reset two-step sign-in")}
                         aria-label={t("Reset two-step sign-in")}
-                        onClick={async () => {
-                          const name = r.full_name || r.email
+                        onClick={() => {
                           if (!confirm(t("Reset two-step sign-in for {name}? Use this for a lost or new phone. Their next sign-in emails them a new set-up link.", { name }))) return
-                          try {
-                            await resetTwoStep(r.user)
-                            setNotice(t("Two-step sign-in reset for {name}.", { name }))
-                          } catch (e) {
-                            setError(serverError(e))
-                          }
+                          void act(() => resetTwoStep(r.user), t("Two-step sign-in reset for {name}.", { name }))
                         }}
-                        className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                        className={iconBtn}
                       >
                         <Smartphone className="size-4" aria-hidden />
                       </button>
@@ -351,11 +355,12 @@ export function StaffPage() {
             })}
           </ul>
         )}
-      </Card>
+      </SettingsCard>
       {inactive > 0 && (
         <button
           type="button"
-          className="text-xs text-zinc-500 hover:text-zinc-800"
+          aria-expanded={showInactive}
+          className="rounded text-sm font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
           onClick={() => setShowInactive((v) => !v)}
         >
           {showInactive ? t("Hide deactivated staff") : t("Show {n} deactivated", { n: inactive })}
@@ -368,6 +373,7 @@ export function StaffPage() {
           onClose={() => setCopying(false)}
           onCopied={(name) => {
             setCopying(false)
+            setError(null)
             setNotice(t("Role {name} created. Give it to people with Manage.", { name }))
             loadRoles()
           }}
@@ -382,6 +388,7 @@ export function StaffPage() {
           onClose={() => setEditing(null)}
           onSaved={(name) => {
             setEditing(null)
+            setError(null)
             setNotice(t("Saved access for {name}.", { name }))
             load()
           }}
@@ -401,7 +408,7 @@ function StaffSheet({
   onSaved: (name: string) => void
 }) {
   const { t } = useT()
-  const [f, setF] = useState<StaffInput>({
+  const [was] = useState<StaffInput>({
     email: row?.email ?? "",
     full_name: row?.full_name ?? "",
     job_title: row?.job_title ?? "",
@@ -410,6 +417,7 @@ function StaffSheet({
     enabled: row ? Boolean(Number(row.enabled)) : true,
     send_welcome: false,
   })
+  const [f, setF] = useState(was)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const all = f.properties === null
@@ -425,6 +433,10 @@ function StaffSheet({
   const invalid =
     !f.email.trim() || !f.full_name.trim() || f.roles.length === 0 ||
     (f.properties !== null && f.properties.length === 0)
+
+  const close = () => {
+    if (JSON.stringify(f) === JSON.stringify(was) || window.confirm(t("Discard changes?"))) onClose()
+  }
 
   async function submit() {
     setBusy(true)
@@ -443,11 +455,11 @@ function StaffSheet({
     <Sheet
       title={(row ? t("Manage access") : t("Add staff"))}
       description={(row ? row.email : t("They sign in with this email."))}
-      onClose={onClose}
+      onClose={close}
       footer={
         <div className="flex w-full items-center gap-2">
-          {err && <p className="flex-1 text-sm text-rose-600">{translate(err)}</p>}
-          <Button variant="ghost" className="ms-auto" onClick={onClose}>{t("Cancel")}</Button>
+          {err && <div className="min-w-0 flex-1 [&>p]:mb-0"><Problem text={err} /></div>}
+          <Button variant="ghost" className="ms-auto" onClick={close}>{t("Cancel")}</Button>
           <Button disabled={busy || invalid} onClick={submit}>
             {busy ? t("Saving…") : row ? t("Save") : t("Add staff")}
           </Button>
@@ -457,11 +469,11 @@ function StaffSheet({
       <div className="space-y-6">
         <div className="space-y-3">
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Full name")}</span>
+            <span className="mb-1 block text-sm font-medium text-zinc-800">{t("Full name")}</span>
             <input className={inputCls} value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />
           </label>
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Job title")}</span>
+            <span className="mb-1 block text-sm font-medium text-zinc-800">{t("Job title")}</span>
             <input
               className={inputCls}
               list="kamra-job-titles"
@@ -473,10 +485,10 @@ function StaffSheet({
             <datalist id="kamra-job-titles">
               {JOB_TITLES.map((j) => <option key={j} value={j}>{t(j)}</option>)}
             </datalist>
-            <span className="mt-1 block text-xs text-zinc-500">{t("Printed on allowance vouchers they approve.")}</span>
+            <span className="mt-1 block text-xs text-zinc-600">{t("Printed on allowance vouchers they approve.")}</span>
           </label>
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Email")}</span>
+            <span className="mb-1 block text-sm font-medium text-zinc-800">{t("Email")}</span>
             <input
               className={inputCls}
               type="email"
@@ -518,16 +530,16 @@ function StaffSheet({
                     <span className="block text-sm font-medium text-zinc-800">
                       {r.custom ? r.label : t(r.label)}
                     </span>
-                    <span className="block text-xs text-zinc-500">{t(r.description)}</span>
+                    <span className="block text-xs text-zinc-600">{t(r.description)}</span>
                     {r.sees_contact === false && (
-                      <span className="mt-1 block text-xs text-amber-700">{t("Guest phone and email hidden")}</span>
+                      <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">{t("Guest phone and email hidden")}</span>
                     )}
                   </span>
                 </label>
               )
             })}
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-zinc-600">
             {t("Need a role that isn't here, or a change to what a role may do? IT creates roles and sets their permissions in Desk (Role Permission Manager). See Roles and access in the docs.")}
           </p>
         </fieldset>
@@ -566,7 +578,7 @@ function StaffSheet({
                       onChange={() => toggleProp(p.name)}
                     />
                     {p.property_name}
-                    {p.city && <span className="text-xs text-zinc-400">· {p.city}</span>}
+                    {p.city && <span className="text-xs text-zinc-600">· {p.city}</span>}
                   </label>
                 ))}
               </div>
@@ -584,7 +596,7 @@ function StaffSheet({
             />
             <span>
               <span className="block text-sm font-medium text-zinc-800">{t("Active")}</span>
-              <span className="block text-xs text-zinc-500">{t("Deactivated staff can't sign in. Their history stays.")}</span>
+              <span className="block text-xs text-zinc-600">{t("Deactivated staff can't sign in. Their history stays.")}</span>
             </span>
           </label>
         ) : (
@@ -597,7 +609,7 @@ function StaffSheet({
             />
             <span>
               <span className="block text-sm font-medium text-zinc-800">{t("Email them a link to set a password")}</span>
-              <span className="block text-xs text-zinc-500">{t("Leave off to share access yourself.")}</span>
+              <span className="block text-xs text-zinc-600">{t("Leave off to share access yourself.")}</span>
             </span>
           </label>
         )}
@@ -641,7 +653,7 @@ function CopyRoleSheet({
       onClose={onClose}
       footer={
         <div className="flex w-full items-center gap-2">
-          {err && <p className="flex-1 text-sm text-rose-600">{translate(err)}</p>}
+          {err && <div className="min-w-0 flex-1 [&>p]:mb-0"><Problem text={err} /></div>}
           <Button variant="ghost" className="ms-auto" onClick={onClose}>{t("Cancel")}</Button>
           <Button disabled={busy || !source || !name.trim()} onClick={submit}>
             {busy ? t("Saving…") : t("Create role")}
@@ -651,7 +663,7 @@ function CopyRoleSheet({
     >
       <div className="space-y-4">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Copy from")}</span>
+          <span className="mb-1 block text-sm font-medium text-zinc-800">{t("Copy from")}</span>
           <select
             className={inputCls}
             value={source}
@@ -666,7 +678,7 @@ function CopyRoleSheet({
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-zinc-700">{t("New role name")}</span>
+          <span className="mb-1 block text-sm font-medium text-zinc-800">{t("New role name")}</span>
           <input
             className={inputCls}
             value={name}
@@ -683,7 +695,7 @@ function CopyRoleSheet({
           />
           <span>
             <span className="block text-sm font-medium text-zinc-800">{t("Can see guest phone and email")}</span>
-            <span className="block text-xs text-zinc-500">
+            <span className="block text-xs text-zinc-600">
               {t("Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.")}
             </span>
           </span>
@@ -694,6 +706,19 @@ function CopyRoleSheet({
 }
 
 // --- Modules on/off ----------------------------------------------------------
+
+/** Each module's sign, in its own colour. */
+const MODULE_LOOK: Record<string, { icon: LucideIcon; tile: string }> = {
+  "front-desk": { icon: ConciergeBell, tile: "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300" },
+  admin: { icon: Settings2, tile: "bg-zinc-100 text-zinc-600" },
+  housekeeping: { icon: SprayCan, tile: "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300" },
+  operations: { icon: Wrench, tile: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" },
+  fnb: { icon: UtensilsCrossed, tile: "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300" },
+  events: { icon: CalendarDays, tile: "bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300" },
+  revenue: { icon: TrendingUp, tile: "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300" },
+  finance: { icon: Landmark, tile: "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300" },
+  "booking-engine": { icon: Globe, tile: "bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300" },
+}
 
 export function ModulesPage({
   modules, canToggle, onChanged,
@@ -707,54 +732,54 @@ export function ModulesPage({
   const [err, setErr] = useState<string | null>(null)
   const blurb = (id: string, fallback: string) => APP_GATES.find((a) => a.id === id)?.description ?? fallback
 
+  const sign = (id: string) => {
+    const { icon: Icon, tile } = MODULE_LOOK[id] ?? { icon: ToggleRight, tile: "bg-zinc-100 text-zinc-600" }
+    return (
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", tile)}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+    )
+  }
+
+  async function toggle(m: SettingsModule) {
+    if (m.enabled && !confirm(t("Switch off {name} for this property?", { name: t(m.title) }))) return
+    setBusy(m.id)
+    setErr(null)
+    try {
+      await setModuleEnabled(m.id, !m.enabled)
+      window.dispatchEvent(new Event("kamra:modules-changed"))
+      onChanged()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
   return (
     <div className="space-y-4">
-      <p className="max-w-3xl text-sm text-zinc-600">
-        {t("Switch off what this property doesn't run. Its apps leave the launcher, search and the AI agent's tools for everyone. Data is kept and comes back when you switch it on.")}
-      </p>
-      {err && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{translate(err)}</p>}
-      <Card className="divide-y divide-zinc-100">
+      <Problem text={err} />
+      <SettingsCard id="card-modules" icon={ToggleRight} title="Modules"
+        tip="Switch off what this property doesn't run. Its apps leave the launcher, search and the AI agent's tools for everyone. Data is kept and comes back when you switch it on.">
         {[
           { id: "front-desk", title: "Front Desk" },
           { id: "admin", title: "Admin" },
         ].map((m) => (
-          <div key={m.id} className="flex items-center gap-4 px-5 py-4">
+          <div key={m.id} className="flex items-center gap-4 px-5 py-3">
+            {sign(m.id)}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-zinc-800">{t(m.title)}</p>
-              <p className="text-xs text-zinc-500">{t(blurb(m.id, ""))}</p>
+              <p className="mt-0.5 text-xs text-zinc-600">{t(blurb(m.id, ""))}</p>
             </div>
             <Badge tone="zinc">{t("Always on")}</Badge>
           </div>
         ))}
         {modules.filter((m) => m.toggle).map((m) => (
-          <div key={m.id} className="flex items-center gap-4 px-5 py-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-zinc-800">{t(m.title)}</p>
-              <p className="text-xs text-zinc-500">{t(blurb(m.id, m.description))}</p>
-            </div>
-            <Switch
-              on={m.enabled}
-              label={t(m.title)}
-              disabled={!canToggle || busy === m.id}
-              onToggle={async () => {
-                if (m.enabled && !confirm(t("Switch off {name} for this property?", { name: t(m.title) }))) return
-                setBusy(m.id)
-                setErr(null)
-                try {
-                  await setModuleEnabled(m.id, !m.enabled)
-                  window.dispatchEvent(new Event("kamra:modules-changed"))
-                  onChanged()
-                } catch (e) {
-                  setErr(serverError(e))
-                } finally {
-                  setBusy(null)
-                }
-              }}
-            />
-          </div>
+          <SwitchRow key={m.id} title={m.title} hint={t(blurb(m.id, m.description))} icon={sign(m.id)}
+            on={m.enabled} disabled={!canToggle || busy === m.id} onToggle={() => void toggle(m)} />
         ))}
-      </Card>
-      {!canToggle && <p className="text-xs text-zinc-400">{t("Only Hotel Admin can switch modules.")}</p>}
+      </SettingsCard>
+      {!canToggle && <p className="text-xs text-zinc-600">{t("Only Hotel Admin can switch modules.")}</p>}
     </div>
   )
 }

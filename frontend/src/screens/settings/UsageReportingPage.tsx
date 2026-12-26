@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react"
+import { Activity, Building2 } from "lucide-react"
 
 import { Button } from "../../components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
+import { Problem } from "../../components/ui/section-card"
 import { call } from "../../lib/api"
 import { HIDE_KAMRA_OFFERS } from "../../lib/forkFlags"
 import { useT } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { Switch } from "./ModulePage"
+import { SettingsCard, SwitchRow, cardBody } from "./SettingsCard"
 
 /** Settings → Usage reporting (#657): the anonymous daily heartbeat (on by
  *  default, one click off, shows exactly what it sends) and the separate,
@@ -43,10 +45,13 @@ export function UsageReportingPage() {
   }, [])
   useEffect(load, [load])
 
-  if (error) return <p className="text-sm text-rose-700">{error}</p>
-  if (!status) return <p className="text-sm text-zinc-500">{t("Loading…")}</p>
+  if (!status) {
+    if (error) return <Problem text={error} />
+    return <p className="py-10 text-center text-sm text-zinc-600">{t("Loading…")}</p>
+  }
 
   async function toggle() {
+    setError(null)
     try {
       setStatus(await call<Status>(`${M}set_telemetry`, { enabled: status!.enabled ? 0 : 1 }))
     } catch (e) {
@@ -56,36 +61,30 @@ export function UsageReportingPage() {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("Anonymous usage heartbeat")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex items-start justify-between gap-4">
-            <p className="text-zinc-600">
-              {t("Once a day Kamra tells kamrapms.com that this install exists, so we can count how many hotels run Kamra. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
-            </p>
-            <Switch
-              on={status.enabled}
-              onToggle={toggle}
-              disabled={status.disabled_by_config}
-              label="Anonymous usage heartbeat"
-            />
-          </div>
+      <Problem text={error} />
+      <SettingsCard id="card-heartbeat" icon={Activity} title="Anonymous usage heartbeat">
+        <SwitchRow
+          title="Anonymous usage heartbeat"
+          hint={t("Once a day Kamra tells kamrapms.com that this install exists, so we can count how many hotels run Kamra. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
+          on={status.enabled}
+          onToggle={toggle}
+          disabled={status.disabled_by_config}
+        />
+        <div className={cardBody}>
           {status.disabled_by_config && (
-            <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-zinc-600">
+            <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-zinc-700">
               {t("Turned off by the server's configuration (KAMRA_TELEMETRY, DO_NOT_TRACK or kamra_telemetry in site config).")}
             </p>
           )}
           <details>
             <summary className="cursor-pointer font-medium text-brand-700">{t("See exactly what we send")}</summary>
-            <p className="mt-2 text-xs text-zinc-500">{status.endpoint}</p>
-            <pre className="mt-1 overflow-x-auto rounded-lg bg-zinc-900 p-3 font-mono text-xs text-zinc-100">
+            <p className="mt-2 text-xs text-zinc-600">{status.endpoint}</p>
+            <pre dir="ltr" className="mt-1 overflow-x-auto rounded-lg bg-zinc-100 p-3 font-mono text-xs text-zinc-800">
               {JSON.stringify(status.payload, null, 2)}
             </pre>
           </details>
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsCard>
       <RegistrationCard registration={status.registration} onChanged={load} />
     </div>
   )
@@ -122,7 +121,7 @@ export function RegistrationForm({
 
   const field = (k: "property_name" | "city" | "country" | "contact_email", label: string, type = "text") => (
     <label className="block text-sm">
-      <span className="mb-1 block text-xs font-medium text-zinc-500">{t(label)}</span>
+      <span className="mb-1 block text-sm font-medium text-zinc-800">{t(label)}</span>
       <input
         type={type}
         value={reg[k]}
@@ -140,7 +139,7 @@ export function RegistrationForm({
         {field("city", "City")}
         {field("country", "Country")}
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Rooms")}</span>
+          <span className="mb-1 block text-sm font-medium text-zinc-800">{t("Rooms")}</span>
           <input
             type="number"
             min={0}
@@ -173,16 +172,10 @@ export function RegistrationForm({
 }
 
 function RegistrationCard({ registration, onChanged }: { registration: Registration | null; onChanged: () => void }) {
-  const { t } = useT()
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("Register your property (optional)")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        <p className="text-zinc-600">
-          {t("Separate from the heartbeat, and only if you want to: tell us who you are. We name your hotel on kamrapms.com only when you tick the box. You can change or remove this any time.")}
-        </p>
+    <SettingsCard id="card-register" icon={Building2} tone={1} title="Register your property (optional)"
+      tip="Separate from the heartbeat, and only if you want to: tell us who you are. We name your hotel on kamrapms.com only when you tick the box. You can change or remove this any time.">
+      <div className={cardBody}>
         <RegistrationForm
           key={registration ? "registered" : "new"}
           initial={registration ?? EMPTY}
@@ -190,8 +183,8 @@ function RegistrationCard({ registration, onChanged }: { registration: Registrat
           onSaved={onChanged}
           onRemoved={onChanged}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsCard>
   )
 }
 
