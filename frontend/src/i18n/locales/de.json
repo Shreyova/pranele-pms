@@ -6115,6 +6115,8 @@
   "standard": "Standard",
   "stayed": "geblieben",
   "staying over": "bleibt über Nacht",
+  "leaving by {time}": "reist bis {time} ab",
+  "arriving {time}": "Anreise {time}",
   "still held on cancelled stays {amount}": "noch gehalten bei stornierten Aufenthalten {amount}",
   "still open - the slots worth selling first.": "noch offen – die Zeitfenster, die sich zuerst zu verkaufen lohnen.",
   "swap room": "Einheit tauschen",

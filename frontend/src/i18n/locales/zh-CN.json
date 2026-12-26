@@ -6042,6 +6042,8 @@
   "stayed": "已住宿",
   "Staying on: use Extend stay so the stay covers tonight.": "续住：使用「延长住宿」使住宿覆盖今晚。",
   "staying over": "续住",
+  "leaving by {time}": "{time} 前离店",
+  "arriving {time}": "{time} 到店",
   "Stayover Clean": "续住清洁",
   "Stays": "住宿",
   "Stays of at least (nights)": "最短连住（晚）",

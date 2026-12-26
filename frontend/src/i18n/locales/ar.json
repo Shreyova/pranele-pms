@@ -2613,6 +2613,8 @@
   "skipped": "تم التخطي",
   "starts later": "يبدأ لاحقًا",
   "staying over": "مقيم",
+  "leaving by {time}": "يغادر قبل {time}",
+  "arriving {time}": "يصل {time}",
   "taxable {cur}{amount}": "خاضع للضريبة {cur}{amount}",
   "the Data Protection Board of India": "مجلس حماية البيانات في الهند",
   "the Saudi Data & AI Authority (SDAIA)": "الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا)",

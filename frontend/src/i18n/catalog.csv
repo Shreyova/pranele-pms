@@ -6798,6 +6798,8 @@ Stay value,Stay value,قيمة الإقامة,Importe de la estancia,Valor da es
 stayed,stayed,أقام,estancia finalizada,ficou,已住宿,screens/GuestJourney.tsx,,translated
 Staying on: use Extend stay so the stay covers tonight.,Staying on: use Extend stay so the stay covers tonight.,سيبقى الضيف: استخدم تمديد الإقامة لتشمل الإقامة الليلة.,"Si continúa alojado, utilice Extender estancia para incluir esta noche.",Permanecendo: use Prolongar estadia para que a estadia cubra esta noite.,续住：使用「延长住宿」使住宿覆盖今晚。,,,translated
 staying over,staying over,مقيم,continúa alojado,ficando,续住,screens/TapeChart.tsx,,translated
+leaving by {time},leaving by {time},يغادر قبل {time},sale antes de las {time},sai até as {time},{time} 前离店,screens/TapeChart.tsx,time,translated
+arriving {time},arriving {time},يصل {time},llega a las {time},chega às {time},{time} 到店,screens/TapeChart.tsx,time,translated
 Stayover Clean,Stayover Clean,تنظيف أثناء الإقامة,Limpieza durante la estancia,Permanência limpa,续住清洁,,,translated
 Stays,Stays,الإقامات,Estancias,Estadias,住宿,screens/GuestJourney.tsx,,translated
 Stays of at least (nights),Stays of at least (nights),إقامات لا تقل عن (ليالٍ),Estancias de al menos (noches),Estadias de pelo menos (noites),最短连住（晚）,,,translated

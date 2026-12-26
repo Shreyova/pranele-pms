@@ -5443,6 +5443,8 @@
   "stayed": "alikaa",
   "Staying on: use Extend stay so the stay covers tonight.": "Anaendelea kukaa: tumia Ongeza muda wa kukaa ili ukaaji ujumuishe usiku wa leo.",
   "staying over": "anaendelea kukaa",
+  "leaving by {time}": "anaondoka kabla ya {time}",
+  "arriving {time}": "anawasili {time}",
   "Stayover Clean": "Usafi wa mgeni anayeendelea kukaa",
   "Stays past their departure date. The audit does not post a night for a stay past its departure.": "Ukaaji uliopita tarehe ya kuondoka. Ukaguzi hauingizi usiku kwa ukaaji uliopita tarehe yake ya kuondoka.",
   "Step by step: choose the modules you want, then rooms, rates, and, if you run a restaurant, outlets, stations and tills. Each step asks only what it needs.": "Hatua kwa hatua: chagua moduli unazotaka, kisha vyumba, bei, na, kama unaendesha mgahawa, vituo vya mauzo, vituo vya jikoni na droo za pesa. Kila hatua inauliza tu kinachohitajika.",

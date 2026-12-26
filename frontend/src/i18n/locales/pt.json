@@ -5445,6 +5445,8 @@
   "stayed": "ficou",
   "Staying on: use Extend stay so the stay covers tonight.": "Permanecendo: use Prolongar estadia para que a estadia cubra esta noite.",
   "staying over": "ficando",
+  "leaving by {time}": "sai até as {time}",
+  "arriving {time}": "chega às {time}",
   "Stayover Clean": "Permanência limpa",
   "Stays past their departure date. The audit does not post a night for a stay past its departure.": "Estadias além da data de saída. A auditoria não lança diária para estadias após a data de saída.",
   "Step by step: choose the modules you want, then rooms, rates, and, if you run a restaurant, outlets, stations and tills. Each step asks only what it needs.": "Passo a passo: selecione os módulos desejados, depois quartos, tarifas e, se houver restaurante, pontos de venda, estações e caixas. Cada etapa solicita apenas o necessário.",

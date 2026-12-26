@@ -6047,6 +6047,8 @@
   "starts later": "comienza más tarde",
   "stayed": "estancia finalizada",
   "staying over": "continúa alojado",
+  "leaving by {time}": "sale antes de las {time}",
+  "arriving {time}": "llega a las {time}",
   "still held on cancelled stays {amount}": "aún retenido en estancias canceladas {amount}",
   "still open - the slots worth selling first.": "aún disponibles: horarios que conviene vender primero.",
   "swap room": "cambiar habitación",
