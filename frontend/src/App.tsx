@@ -89,6 +89,7 @@ const Enquiries = lazy(() => import("./screens/Enquiries"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const FinanceCodes = lazy(() => import("./screens/FinanceCodes"))
 const Partners = lazy(() => import("./screens/Partners"))
+const Floors = lazy(() => import("./screens/Floors"))
 const RateSettings = lazy(() => import("./screens/RateSettings"))
 const RoomBlocks = lazy(() => import("./screens/RoomBlocks"))
 const LostFound = lazy(() => import("./screens/LostFound"))
@@ -273,10 +274,7 @@ export default function App() {
           <Route path="guests" element={<Guests />} />
           <Route path="guests/:name" element={<GuestJourney />} />
           <Route path="rooms" element={<RoomsSetup />} />
-          <Route
-            path="floors"
-            element={<ConfiguredScreen config="floorsConfig" />}
-          />
+          <Route path="floors" element={<Floors />} />
           <Route
             path="room-types"
             element={<ConfiguredScreen config="roomTypesConfig" />}

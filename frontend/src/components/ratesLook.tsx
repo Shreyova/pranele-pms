@@ -14,8 +14,8 @@ import { formatWeekdays } from "../lib/weekdays"
 type Shows = (field: string) => boolean
 type Cell = ListLook["cells"][number]
 
-const text = (v: unknown) => (v == null || v === "" ? "-" : String(v))
-const num = (v: unknown) => Number(v) || 0
+export const text = (v: unknown) => (v == null || v === "" ? "-" : String(v))
+export const num = (v: unknown) => Number(v) || 0
 const on = (v: unknown) => num(v) > 0
 const nowrap = "whitespace-nowrap"
 const grey = "text-zinc-700"
@@ -39,14 +39,14 @@ const file = (v: unknown) =>
   v ? <span className="block max-w-28 truncate" title={String(v)}>{String(v).split("/").pop()}</span> : "-"
 
 /** The field that names a record: the only column that gives way when the list is narrow. */
-const named = (field: string, label: string): Cell => ({
+export const named = (field: string, label: string): Cell => ({
   key: field, label, fields: [field], sort: field, className: "min-w-40", tone: "break-words font-medium text-zinc-900",
   render: (row) => text(row[field]),
 })
-const plain = (field: string, label: string, render: Cell["render"], more: Partial<Cell> = {}): Cell => ({
+export const plain = (field: string, label: string, render: Cell["render"], more: Partial<Cell> = {}): Cell => ({
   key: field, label, fields: [field], sort: field, className: nowrap, tone: grey, render, ...more,
 })
-const price = (field: string, label: string): Cell =>
+export const price = (field: string, label: string): Cell =>
   plain(field, label, (row) => amount(row[field]), { money: true, end: true })
 const from = plain("start_date", "From", (row) => shortDay(row.start_date))
 const to = plain("end_date", "To", (row) => shortDay(row.end_date))
@@ -55,7 +55,7 @@ const weekdays = plain("days_of_week", "Days", days, { sort: undefined })
 const state = plain("disabled", "Status", status)
 
 /** One record on a phone: its name, its status, then the rest in small print. */
-const card = (title: ReactNode, side: ReactNode, rest: ReactNode[]) => (
+export const card = (title: ReactNode, side: ReactNode, rest: ReactNode[]) => (
   <>
     <div className="flex items-start justify-between gap-3">
       <span className="min-w-0 break-words font-medium text-zinc-900">{title}</span>
