@@ -6371,7 +6371,8 @@ def checkin_context(reservation: str):
 @require_perm("Reservation", "check_in_out")
 def check_in(reservation: str, room: str | None = None,
              early_arrival: int = 0, confirm_price: int = 0,
-             supervisor: str | None = None, supervisor_pin: str | None = None):
+             supervisor: str | None = None, supervisor_pin: str | None = None,
+             blacklist_override_reason: str | None = None):
 	"""Check the guest in: the last step of the guided check-in.
 
 	Hard gate: a room must be assigned (or passed here). Soft-required
@@ -6394,11 +6395,15 @@ def check_in(reservation: str, room: str | None = None,
 	While the night audit is overdue (the last business day still open
 	after the audit time) check-in is refused unless a
 	supervisor approves: the caller, or supervisor + supervisor_pin. The
-	property setting block_check_in_audit_pending turns this off."""
+	property setting block_check_in_audit_pending turns this off.
+
+	A blacklisted guest is refused unless a Hotel Admin approved this stay
+	when it was booked, or gives a reason now (`blacklist_override_reason`)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkin import (
 		after_check_in,
 		assert_audit_closed,
+		assert_blacklist_approved,
 		assert_ready,
 		early_arrival_to,
 		evaluate,
@@ -6407,6 +6412,7 @@ def check_in(reservation: str, room: str | None = None,
 	moved_from = None
 	audit_approver = None
 	if doc.status == "Confirmed":
+		assert_blacklist_approved(doc, blacklist_override_reason)
 		audit_approver = assert_audit_closed(doc, supervisor, supervisor_pin)
 		target = early_arrival_to(doc)
 		if target:
@@ -9742,7 +9748,8 @@ def _guest_for_booking(guest_name: str, phone: str | None, property: str,
 	return _guest_for_row(guest_name, phone, property)
 
 
-def _blacklist_gate(guest: str, property: str, override_reason: str | None):
+def _blacklist_gate(guest: str, property: str, override_reason: str | None,
+                    did: str = "Booked"):
 	"""A blacklisted guest is refused unless a Hotel Admin confirms with a
 	reason. The override is scoped to this guest for this request only and
 	is logged; Reservation.validate_blacklist still refuses everyone else."""
@@ -9770,9 +9777,9 @@ def _blacklist_gate(guest: str, property: str, override_reason: str | None):
 		reference_name=guest,
 		property=property,
 		rationale=(
-			f"Booked despite blacklist ({standing}): {override_reason}"
+			f"{did} despite blacklist ({standing}): {override_reason}"
 			if standing else
-			f"Booked despite blacklist: {override_reason}"
+			f"{did} despite blacklist: {override_reason}"
 		),
 	)
 

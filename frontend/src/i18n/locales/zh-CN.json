@@ -6371,6 +6371,8 @@
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "此菜品不扣减库存。这是合理选择 - 多数菜单只核算主要食材的成本。",
   "This group is cancelled.": "此团队已取消。",
   "This guest is blacklisted": "该宾客已列入黑名单",
+  "Ask a Hotel Admin to check this guest in.": "请让酒店管理员为这位客人办理入住。",
+  "Type why this blacklisted guest can check in.": "请填写允许这位黑名单客人入住的原因。",
   "this hotel": "本酒店",
   "This is a computer-generated invoice.": "本发票由系统自动生成。",
   "This is a computer-generated tax invoice under the GST Act.": "本税务发票依据 GST 法由系统自动生成。",

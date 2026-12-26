@@ -5411,6 +5411,8 @@
   "This device prints it": "Dieses Gerät druckt es",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "Dieses Gericht berührt nie den Bestand. Das ist eine gültige Wahl – die meisten Karten kalkulieren nur ihre großen Umsatzbringer.",
   "This guest is blacklisted": "Dieser Gast steht auf der Sperrliste",
+  "Ask a Hotel Admin to check this guest in.": "Bitten Sie einen Hotel-Admin, diesen Gast einzuchecken.",
+  "Type why this blacklisted guest can check in.": "Geben Sie an, warum dieser gesperrte Gast einchecken darf.",
   "This is a computer-generated tax invoice under the GST Act.": "Dies ist eine maschinell erstellte Steuerrechnung nach dem GST-Gesetz.",
   "This is a management P&L. It counts what Kamra records: guest and company bills, restaurant bills, banquets, supplier bills and petty cash. Payroll, depreciation, loans and anything paid outside Kamra are not in it. Your accountant keeps the statutory books from the Accounting Export.": "Dies ist eine Management-GuV. Sie zählt, was Kamra erfasst: Gäste- und Firmenrechnungen, Restaurantrechnungen, Bankette, Lieferantenrechnungen und Portokasse. Löhne, Abschreibungen, Kredite und alles, was außerhalb von Kamra gezahlt wurde, sind nicht enthalten. Die Steuerberatung führt die gesetzlichen Bücher aus dem Buchhaltungsexport.",
   "This module is off, so its apps are hidden for everyone. Settings are kept for when you switch it back on.": "Dieses Modul ist aus, daher sind seine Apps für alle ausgeblendet. Die Einstellungen bleiben erhalten, bis es wieder eingeschaltet wird.",

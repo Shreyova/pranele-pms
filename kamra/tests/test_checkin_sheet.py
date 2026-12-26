@@ -4,6 +4,7 @@ blacklisted, and how a rental's guest gets in."""
 import frappe
 from frappe.utils import get_datetime, now_datetime
 
+from kamra.api import check_in, create_booking, set_guest_blacklist
 from kamra.checkin import checkin_flow
 from kamra.tests.audit_fixtures import (
 	PROP_A,
@@ -12,6 +13,7 @@ from kamra.tests.audit_fixtures import (
 	d,
 	make_property,
 	make_reservation,
+	make_room,
 	make_room_type,
 )
 
@@ -29,6 +31,62 @@ class CheckinSheetTest(AuditTestCase):
 		frappe.db.set_value("Guest", self.res.guest, {"blacklisted": 1, "blacklist_reason": "Left without paying"})
 		shown = checkin_flow(self.res.name)["reservation"]
 		self.assertEqual((shown["blacklisted"], shown["blacklist_reason"]), (1, "Left without paying"))
+
+	def _blacklist(self, reason="Left without paying"):
+		frappe.db.set_value("Guest", self.res.guest, {"blacklisted": 1, "blacklist_reason": reason})
+
+	def _as(self, *roles):
+		email = f"ut-blacklist-{frappe.scrub(roles[0])}@example.com"
+		if not frappe.db.exists("User", email):
+			frappe.get_doc({"doctype": "User", "email": email, "first_name": "UT", "enabled": 1,
+				"user_type": "System User", "send_welcome_email": 0,
+				"roles": [{"role": r} for r in roles]}).insert(ignore_permissions=True)
+		frappe.set_user(email)  # nosemgrep: frappe-setuser -- the role under test
+		self.addCleanup(frappe.set_user, "Administrator")
+
+	def _room(self):
+		room = make_room(PROP_A, self.res.room_type, "901")
+		frappe.db.set_value("Reservation", self.res.name, "room", room)
+
+	def test_a_guest_not_blacklisted_needs_no_approval(self):
+		self.assertIsNone(checkin_flow(self.res.name)["blacklist_block"])
+
+	def test_front_desk_cannot_check_in_a_blacklisted_guest(self):
+		self._room()
+		self._blacklist()
+		self._as("Front Desk")
+		self.assertEqual(checkin_flow(self.res.name)["blacklist_block"],
+		                 {"approved_by": None, "can_approve": False})
+		with self.assertRaisesRegex(frappe.ValidationError, "blacklisted"):
+			check_in(self.res.name)
+		with self.assertRaises(frappe.PermissionError):
+			check_in(self.res.name, blacklist_override_reason="I say so")
+
+	def test_a_hotel_admin_checks_them_in_with_a_reason(self):
+		self._room()
+		# the fixtures' day is years ahead: not an early arrival here
+		frappe.flags.kamra_checkin_steps_off = True
+		self.addCleanup(frappe.flags.pop, "kamra_checkin_steps_off", None)
+		self._blacklist()
+		self.assertTrue(checkin_flow(self.res.name)["blacklist_block"]["can_approve"])
+		with self.assertRaisesRegex(frappe.ValidationError, "blacklisted"):
+			check_in(self.res.name, blacklist_override_reason="  ")
+		check_in(self.res.name, blacklist_override_reason="Paid the old bill")
+		self.assertEqual(frappe.db.get_value("Reservation", self.res.name, "status"), "Checked In")
+		why = frappe.get_all("Agent Action Log", filters={"action_type": "blacklist_override",
+			"reference_name": self.res.guest}, pluck="rationale")
+		self.assertEqual(len(why), 1)
+		self.assertIn("Checked in despite blacklist", why[0])
+		self.assertIn("Paid the old bill", why[0])
+
+	def test_the_approval_given_when_booking_counts_until_listed_again(self):
+		self.addCleanup(frappe.flags.pop, "kamra_blacklist_override", None)
+		self._blacklist()
+		name = create_booking(PROP_A, self.res.room_type, d(3), d(4), self.res.guest_name,
+			guest=self.res.guest, blacklist_override_reason="GM agreed")["reservation"]
+		self.assertTrue(checkin_flow(name)["blacklist_block"]["approved_by"])
+		set_guest_blacklist(self.res.guest, 1, "Did it again")
+		self.assertIsNone(checkin_flow(name)["blacklist_block"]["approved_by"])
 
 	def test_access_instructions_only_for_a_rental(self):
 		frappe.db.set_value("Property", PROP_A, "access_instructions", "Gate code 1234")

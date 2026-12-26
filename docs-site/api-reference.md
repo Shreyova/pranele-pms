@@ -1700,6 +1700,9 @@ after the audit time) check-in is refused unless a
 supervisor approves: the caller, or supervisor + supervisor_pin. The
 property setting block_check_in_audit_pending turns this off.
 
+A blacklisted guest is refused unless a Hotel Admin approved this stay
+when it was booked, or gives a reason now (`blacklist_override_reason`).
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
@@ -1708,6 +1711,7 @@ property setting block_check_in_audit_pending turns this off.
 | `confirm_price` | no | `0` |
 | `supervisor` | no | `None` |
 | `supervisor_pin` | no | `None` |
+| `blacklist_override_reason` | no | `None` |
 
 ### `kamra.api.walk_in`
 

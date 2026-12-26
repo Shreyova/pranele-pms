@@ -571,6 +571,9 @@ lock on the tape chart. Set **Status** to Released to put it back on sale.
 - A blacklisted guest can be booked only by a Hotel Admin, who must tick
   **I understand and want to book this guest anyway** and give a reason. A
   multi-room booking can't override a blacklist.
+- A blacklisted guest whose stay no Hotel Admin approved, for example one put
+  on the blacklist after booking, is checked in only by a Hotel Admin, who
+  gives a reason on the check-in screen.
 - Changing dates or room type re-prices the stay. Kamra always shows the
   new total and asks before it saves.
 - Every booking, change, move and cancellation is written to the activity

@@ -5741,6 +5741,8 @@
   "This device prints it": "यह डिवाइस इसे प्रिंट करता है",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "यह डिश कभी इन्वेंटरी को नहीं छूती। यह सही विकल्प है - ज़्यादातर मेन्यू केवल अपनी मुख्य चीज़ों की लागत गिनते हैं।",
   "This guest is blacklisted": "यह गेस्ट ब्लैकलिस्टेड है",
+  "Ask a Hotel Admin to check this guest in.": "इस गेस्ट का चेक-इन करने के लिए Hotel Admin से कहें।",
+  "Type why this blacklisted guest can check in.": "लिखें कि इस ब्लैकलिस्टेड गेस्ट का चेक-इन क्यों किया जा सकता है।",
   "this hotel": "यह होटल",
   "This is a computer-generated invoice.": "यह कंप्यूटर से बना इनवॉइस है।",
   "This is a computer-generated tax invoice under the GST Act.": "यह GST अधिनियम के तहत कंप्यूटर से बना टैक्स इनवॉइस है।",

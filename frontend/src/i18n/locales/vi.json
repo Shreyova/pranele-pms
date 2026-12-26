@@ -6469,6 +6469,8 @@
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "Món này không bao giờ trừ kho. Đó là lựa chọn hợp lệ - phần lớn thực đơn chỉ tính chi phí cho các món chủ lực.",
   "This group is cancelled.": "Đoàn này đã bị hủy.",
   "This guest is blacklisted": "Khách này nằm trong danh sách đen",
+  "Ask a Hotel Admin to check this guest in.": "Nhờ Quản trị khách sạn nhận phòng cho khách này.",
+  "Type why this blacklisted guest can check in.": "Nhập lý do cho phép khách trong danh sách đen này nhận phòng.",
   "this hotel": "khách sạn này",
   "This is a computer-generated invoice.": "Đây là hóa đơn được tạo bằng máy tính.",
   "This is a computer-generated tax invoice under the GST Act.": "Đây là hóa đơn thuế được tạo bằng máy tính theo Luật GST.",

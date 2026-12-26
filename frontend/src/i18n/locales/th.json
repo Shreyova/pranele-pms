@@ -5303,6 +5303,8 @@
   "This device prints it": "อุปกรณ์นี้เป็นผู้พิมพ์",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "เมนูนี้ไม่ตัดสต็อกเลย ซึ่งทำได้ - เมนูส่วนใหญ่คิดต้นทุนเฉพาะรายการหลักที่ขายดี",
   "This guest is blacklisted": "แขกคนนี้อยู่ในบัญชีดำ",
+  "Ask a Hotel Admin to check this guest in.": "ขอให้ผู้ดูแลโรงแรมเช็คอินแขกรายนี้",
+  "Type why this blacklisted guest can check in.": "พิมพ์เหตุผลที่ให้แขกในบัญชีดำรายนี้เช็คอินได้",
   "This is a computer-generated invoice.": "ใบแจ้งหนี้นี้สร้างโดยคอมพิวเตอร์",
   "This is a computer-generated tax invoice under the GST Act.": "นี่คือใบกำกับภาษีที่ออกโดยระบบคอมพิวเตอร์ตาม GST Act",
   "This is a management P&L. It counts what Kamra records: guest and company bills, restaurant bills, banquets, supplier bills and petty cash. Payroll, depreciation, loans and anything paid outside Kamra are not in it. Your accountant keeps the statutory books from the Accounting Export.": "นี่คืองบกำไรขาดทุน (P&L) เพื่อการบริหาร นับสิ่งที่ Kamra บันทึก: บิลแขกและบริษัท บิลห้องอาหาร งานจัดเลี้ยง บิลซัพพลายเออร์ และเงินสดย่อย ไม่รวมเงินเดือน ค่าเสื่อมราคา เงินกู้ และทุกอย่างที่ชำระนอก Kamra นักบัญชีของคุณจัดทำบัญชีตามกฎหมายจาก Accounting Export",
