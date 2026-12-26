@@ -7992,6 +7992,54 @@ Prices by date,Prices by date,الأسعار حسب التاريخ,Precios por f
 Rental,Rental,تأجير,Alquiler,Aluguel,租赁,AppShell.tsx,,translated
 Resort,Resort,منتجع,Resort,Resort,度假村,AppShell.tsx,,translated
 Room blocks,Room blocks,حجب الغرف,Bloqueos de habitaciones,Bloqueio de Quartos,封房,,,translated
+Rooms and floors,Rooms and floors,الغرف والطوابق,Habitaciones y pisos,Quartos e andares,客房与楼层,,,translated
+"Pick a floor, or add a new one.","Pick a floor, or add a new one.",اختر طابقًا أو أضف طابقًا جديدًا.,Elige un piso o añade uno nuevo.,Escolha um andar ou adicione um novo.,选择楼层，或添加新楼层。,,,translated
+Save room,Save room,حفظ الغرفة,Guardar habitación,Salvar quarto,保存客房,,,translated
+Save room and close,Save room and close,حفظ الغرفة وإغلاق,Guardar habitación y cerrar,Salvar quarto e fechar,保存客房并关闭,,,translated
+Save room and add next,Save room and add next,حفظ الغرفة وإضافة التالي,Guardar habitación y añadir otra,Salvar quarto e adicionar outro,保存客房并添加下一个,,,translated
+Save unit,Save unit,حفظ الوحدة,Guardar unidad,Salvar unidade,保存单元,,,translated
+Save unit and close,Save unit and close,حفظ الوحدة وإغلاق,Guardar unidad y cerrar,Salvar unidade e fechar,保存单元并关闭,,,translated
+Save unit and add next,Save unit and add next,حفظ الوحدة وإضافة التالي,Guardar unidad y añadir otra,Salvar unidade e adicionar outra,保存单元并添加下一个,,,translated
+Save floor,Save floor,حفظ الطابق,Guardar piso,Salvar andar,保存楼层,,,translated
+Save floor and close,Save floor and close,حفظ الطابق وإغلاق,Guardar piso y cerrar,Salvar andar e fechar,保存楼层并关闭,,,translated
+Save floor and add next,Save floor and add next,حفظ الطابق وإضافة التالي,Guardar piso y añadir otro,Salvar andar e adicionar outro,保存楼层并添加下一个,,,translated
+"One floor, or several at once","One floor, or several at once",طابق واحد أو عدة طوابق معًا,Un piso o varios a la vez,Um andar ou vários de uma vez,一层，或一次多层,,,translated
+One floor,One floor,طابق واحد,Un piso,Um andar,一层,,,translated
+Several floors,Several floors,عدة طوابق,Varios pisos,Vários andares,多层,,,translated
+Add several floors,Add several floors,إضافة عدة طوابق,Añadir varios pisos,Adicionar vários andares,添加多层,,,translated
+A name and where it sits in the order.,A name and where it sits in the order.,اسم وموقعه في الترتيب.,Un nombre y su lugar en el orden.,Um nome e sua posição na ordem.,名称及其在顺序中的位置。,,,translated
+"A name pattern, such as floors 4 to 8. You see a preview first.","A name pattern, such as floors 4 to 8. You see a preview first.",نمط للاسم، مثل الطوابق 4 إلى 8. ستظهر لك معاينة أولًا.,"Un patrón de nombre, como los pisos 4 a 8. Primero ves una vista previa.","Um padrão de nome, como andares 4 a 8. Você vê uma prévia antes.",名称格式，例如 4 至 8 层。会先显示预览。,,,translated
+How many floors,How many floors,عدد الطوابق,Cuántos pisos,Quantos andares,楼层数,,,translated
+Number of the first floor,Number of the first floor,رقم أول طابق,Número del primer piso,Número do primeiro andar,首层编号,,,translated
+Name each floor,Name each floor,اسم كل طابق,Nombre de cada piso,Nome de cada andar,每层名称,,,translated
+{n} becomes the floor number.,{n} becomes the floor number.,يحل رقم الطابق محل {n}.,{n} se convierte en el número del piso.,{n} vira o número do andar.,{n} 会替换为楼层号。,,n,translated
+"Put {n} in the name, so each floor gets its own.","Put {n} in the name, so each floor gets its own.",ضع {n} في الاسم ليحصل كل طابق على اسمه.,Pon {n} en el nombre para que cada piso tenga el suyo.,Coloque {n} no nome para cada andar ter o seu.,请在名称中加入 {n}，使每层名称不同。,,n,translated
+Order starts at,Order starts at,يبدأ الترتيب من,El orden empieza en,A ordem começa em,起始顺序,,,translated
+Step between floors,Step between floors,الفرق بين الطوابق,Salto entre pisos,Intervalo entre andares,楼层间隔,,,translated
+Already exists,Already exists,موجود بالفعل,Ya existe,Já existe,已存在,,,translated
+Create {n} floor,Create {n} floor,إنشاء {n} طابق,Crear {n} piso,Criar {n} andar,创建 {n} 层,,n,translated
+Create {n} floors,Create {n} floors,إنشاء {n} طوابق,Crear {n} pisos,Criar {n} andares,创建 {n} 层,,n,translated
+Search floor,Search floor,ابحث عن طابق,Buscar piso,Buscar andar,搜索楼层,,,translated
+Search unit number,Search unit number,ابحث برقم الوحدة,Buscar número de unidad,Buscar número da unidade,搜索单元号,,,translated
+Sort: {name},Sort: {name},الترتيب: {name},Orden: {name},Ordem: {name},排序：{name},,name,translated
+Ascending,Ascending,تصاعدي,Ascendente,Crescente,升序,,,translated
+Descending,Descending,تنازلي,Descendente,Decrescente,降序,,,translated
+"One room, or several at once","One room, or several at once",غرفة واحدة أو عدة غرف معًا,Una habitación o varias a la vez,Um quarto ou vários de uma vez,一间，或一次多间,,,translated
+One room,One room,غرفة واحدة,Una habitación,Um quarto,一间客房,,,translated
+One unit,One unit,وحدة واحدة,Una unidad,Uma unidade,一个单元,,,translated
+Several rooms,Several rooms,عدة غرف,Varias habitaciones,Vários quartos,多间客房,,,translated
+Several units,Several units,عدة وحدات,Varias unidades,Várias unidades,多个单元,,,translated
+From a file,From a file,من ملف,Desde un archivo,De um arquivo,从文件,,,translated
+Fill in the details of a single room.,Fill in the details of a single room.,أدخل تفاصيل غرفة واحدة.,Completa los datos de una sola habitación.,Preencha os dados de um único quarto.,填写一间客房的详细信息。,,,translated
+Fill in the details of a single unit.,Fill in the details of a single unit.,أدخل تفاصيل وحدة واحدة.,Completa los datos de una sola unidad.,Preencha os dados de uma única unidade.,填写一个单元的详细信息。,,,translated
+"Enter a range of numbers, such as 401 to 410. You see a preview first.","Enter a range of numbers, such as 401 to 410. You see a preview first.",أدخل نطاق أرقام، مثل 401 إلى 410. ستظهر لك معاينة أولًا.,"Escribe un rango de números, como 401 a 410. Primero ves una vista previa.","Informe um intervalo de números, como 401 a 410. Você vê uma prévia antes.",输入号码范围，例如 401 到 410。会先显示预览。,,,translated
+Upload or paste a list of rooms. You see a preview first.,Upload or paste a list of rooms. You see a preview first.,ارفع قائمة غرف أو الصقها. ستظهر لك معاينة أولًا.,Sube o pega una lista de habitaciones. Primero ves una vista previa.,Envie ou cole uma lista de quartos. Você vê uma prévia antes.,上传或粘贴客房列表。会先显示预览。,,,translated
+Upload or paste a list of units. You see a preview first.,Upload or paste a list of units. You see a preview first.,ارفع قائمة وحدات أو الصقها. ستظهر لك معاينة أولًا.,Sube o pega una lista de unidades. Primero ves una vista previa.,Envie ou cole uma lista de unidades. Você vê uma prévia antes.,上传或粘贴单元列表。会先显示预览。,,,translated
+Add a room,Add a room,إضافة غرفة,Añadir una habitación,Adicionar um quarto,添加客房,,,translated
+Add a unit,Add a unit,إضافة وحدة,Añadir una unidad,Adicionar uma unidade,添加单元,,,translated
+How many do you want to add?,How many do you want to add?,كم تريد أن تضيف؟,¿Cuántas quieres añadir?,Quantos você quer adicionar?,要添加多少？,,,translated
+Accessible,Accessible,مهيأة لذوي الإعاقة,Accesible,Acessível,无障碍,,,translated
+Accessible rooms,Accessible rooms,غرف مهيأة لذوي الإعاقة,Habitaciones accesibles,Quartos acessíveis,无障碍客房,,,translated
 Room plan,Room plan,مخطط الغرف,Plano de habitaciones,Mapa de quartos,房态图,screens/TapeChart.tsx,,translated
 Not confirmed,Not confirmed,غير مؤكد,Sin confirmar,Não confirmada,未确认,,,translated
 VIP or group,VIP or group,VIP أو مجموعة,VIP o grupo,VIP ou grupo,贵宾或团队,,,translated

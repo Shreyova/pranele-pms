@@ -1,7 +1,10 @@
-import { useMemo, useRef, useState } from "react"
-import { Check, Download, Plus, Upload } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Check, Download, Upload } from "lucide-react"
+import { useNavigate, useSearchParams } from "react-router-dom"
+
+import { ListSwitch } from "../components/ListControls"
 import { ResourceScreen, type ScreenConfig } from "../components/ResourceScreen"
-import { roomsLook } from "../components/roomsLook"
+import { floorsLook, roomsLook } from "../components/roomsLook"
 import { Sheet } from "../components/ui/sheet"
 import { Button } from "../components/ui/button"
 import { Badge } from "../components/ui/badge"
@@ -9,9 +12,11 @@ import { call, getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { useLinkNames, type LinkSpecs } from "../lib/linkNames"
 import { useRental } from "../lib/rental"
-import { serverError } from "../lib/resource"
+import { countResource, serverError } from "../lib/resource"
 import { t as translate, useUILanguage } from "../lib/i18n"
-import { roomsConfig } from "./configs"
+import { cn } from "../lib/utils"
+import { floorsConfig, roomsConfig } from "./configs"
+import AddFloors from "./AddFloors"
 import { AddRooms } from "./AdminRooms"
 
 /** Admin → Rooms: the generic room list, a numbered run on one floor
@@ -40,61 +45,172 @@ const LINKS: LinkSpecs = {
 /** What a rental calls the columns and fields. */
 const RENTAL_LABELS: Record<string, string> = { Room: "Unit", "Room number": "Unit number", "Room type": "Unit type" }
 
+type Tab = "rooms" | "floors"
+
+/** How many rooms and floors the property has; null until they are read. */
+function useCounts(stamp: number) {
+  const [counts, setCounts] = useState<Record<Tab, number | null>>({ rooms: null, floors: null })
+  useEffect(() => {
+    const filters = [["property", "=", getCurrentProperty()]]
+    for (const [tab, doctype] of [["rooms", "Room"], ["floors", "Floor"]] as const)
+      countResource(doctype, { filters })
+        .then((n) => setCounts((was) => ({ ...was, [tab]: n })))
+        .catch(() => {})
+  }, [stamp])
+  return counts
+}
+
+/** Settings > Rooms and floors: the rooms and the floors of a hotel on one
+ *  page. A rental has units only. */
 export default function RoomsSetup() {
   useUILanguage()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
   const { roles, allowed } = useAuth()
   const rental = useRental()
+  const tab: Tab = !rental && params.get("tab") === "floors" ? "floors" : "rooms"
   const names = useLinkNames(LINKS)
-  const canEdit = allowed("Room", "write", ["Front Desk", "Housekeeping", ...ADMINS])
-  const canCreate = allowed("Room", "create", ["Front Desk", ...ADMINS])
-  const canDelete = allowed("Room", "delete", ADMINS)
+  const doctype = tab === "floors" ? "Floor" : "Room"
+  const canEdit = allowed(doctype, "write", tab === "floors" ? ADMINS : ["Front Desk", "Housekeeping", ...ADMINS])
+  const canDelete = allowed(doctype, "delete", ADMINS)
+  const canAddRoom = allowed("Room", "create", ["Front Desk", ...ADMINS])
+  const canAddFloor = !rental && allowed("Floor", "create", ADMINS)
+  // many rooms at once, by number or from a file: an admin's job on the server too
+  const canAddMany = roles.some((r) => [...ADMINS, "Administrator"].includes(r))
+  const [step, setStep] = useState<"ask" | "ask-floor" | "range" | "file" | "floors" | null>(null)
+  const [stamp, setStamp] = useState(0)
+  const changed = () => setStamp((n) => n + 1)
+  const counts = useCounts(stamp)
   const config = useMemo<ScreenConfig>(() => {
     const label = (s: string) => (rental && RENTAL_LABELS[s]) || s
+    const rights = { allowCreate: tab === "floors" ? canAddFloor : canAddRoom, allowDelete: canDelete }
+    const title = rental ? "Units" : "Rooms and floors"
+    if (tab === "floors") return { ...floorsConfig, ...rights, title }
     return {
       ...roomsConfig,
-      title: rental ? "Units" : roomsConfig.title,
+      ...rights,
+      title,
       recordName: rental ? "Unit" : roomsConfig.recordName,
-      allowCreate: canCreate,
-      allowDelete: canDelete,
+      ...(rental ? {
+        words: { ...roomsConfig.words, search: "Search unit number" },
+        saveWords: { save: "Save unit", close: "Save unit and close", next: "Save unit and add next" },
+      } : {}),
       columns: roomsConfig.columns.map((c) => ({ ...c, label: label(c.label), labels: names[c.field] })),
       filters: roomsConfig.filters?.map((f) => ({ ...f, label: label(f.label) })),
       form: roomsConfig.form.map((f) => ({
         ...f, label: label(f.label), labels: names[f.field], linkPropertyScoped: f.type === "link" || undefined,
       })),
     }
-  }, [rental, canCreate, canDelete, names])
-  // many rooms at once, by number or from a file: an admin's job on the server too
-  const canAddMany = roles.some((r) => [...ADMINS, "Administrator"].includes(r))
-  const [importing, setImporting] = useState(false)
-  const [adding, setAdding] = useState(false)
-  const [reloadKey, setReloadKey] = useState(0)
-  const reload = () => setReloadKey((k) => k + 1)
+  }, [tab, rental, canAddRoom, canAddFloor, canDelete, names])
+
+  const addRoom = () => (canAddMany ? setStep("ask") : navigate("/rooms?new=1"))
+  const choices = [
+    ...(canAddRoom ? [{ label: translate("Room"), hint: canAddMany ? translate("One room, or several at once") : undefined, onClick: addRoom }] : []),
+    ...(canAddFloor ? [{ label: translate("Floor"), hint: translate("One floor, or several at once"), onClick: () => setStep("ask-floor") }] : []),
+  ]
   return (
     <>
       <ResourceScreen
-        key={reloadKey}
+        key={tab}
         config={config}
-        look={roomsLook}
+        look={tab === "floors" ? floorsLook : roomsLook}
         rental={rental}
         readOnly={!canEdit}
-        headerAction={canAddMany && (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setAdding(true)}>
-              <Plus className="mr-1 size-4" aria-hidden />{translate(rental ? "Add units" : "Add rooms")}
-            </Button>
-            <Button variant="outline" onClick={() => setImporting(true)}>
-              <Upload className="mr-1 size-4" aria-hidden />{translate(rental ? "Import units" : "Import rooms")}
-            </Button>
-          </div>
+        refreshKey={stamp}
+        onSaved={changed}
+        add={choices.length > 1 ? { label: translate("Add"), choices }
+          : rental && canAddRoom ? { label: translate("Add {thing}", { thing: translate("Unit") }), short: translate("Add"), onClick: addRoom }
+            : undefined}
+        switcher={rental ? <span /> : (
+          <ListSwitch label={translate("Rooms and floors")} lists={[
+            { to: "/rooms", label: translate("Rooms"), count: counts.rooms, current: tab === "rooms" },
+            { to: "/rooms?tab=floors", label: translate("Floors"), count: counts.floors, current: tab === "floors" },
+          ]} />
         )}
       />
-      {adding && (
-        <AddRooms onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload() }} />
+      {step === "ask" && (
+        <HowMany title={rental ? "Add a unit" : "Add a room"} choices={rental ? UNIT_WAYS : ROOM_WAYS}
+          onClose={() => setStep(null)} onPick={(way) => {
+            setStep(way === "one" ? null : way)
+            if (way === "one") navigate("/rooms?new=1")
+          }} />
       )}
-      {importing && (
-        <RoomImport onClose={() => setImporting(false)} onDone={() => setReloadKey((k) => k + 1)} />
+      {step === "ask-floor" && (
+        <HowMany title="Add a floor" choices={FLOOR_WAYS} onClose={() => setStep(null)} onPick={(way) => {
+          setStep(way === "one" ? null : way)
+          if (way === "one") navigate("/rooms?tab=floors&new=1")
+        }} />
       )}
+      {step === "floors" && (
+        <AddFloors onClose={() => setStep(null)} onDone={() => {
+          setStep(null)
+          changed()
+          navigate("/rooms?tab=floors")
+        }} />
+      )}
+      {step === "range" && (
+        <AddRooms onClose={() => setStep(null)} onDone={() => { setStep(null); changed() }} />
+      )}
+      {step === "file" && <RoomImport onClose={() => setStep(null)} onDone={changed} />}
     </>
+  )
+}
+
+/** One way of adding: what it is called, and what it asks for. */
+type Way<K extends string> = [key: K, name: string, hint: string]
+const RANGE_HINT = "Enter a range of numbers, such as 401 to 410. You see a preview first."
+const ROOM_WAYS: Way<"one" | "range" | "file">[] = [
+  ["one", "One room", "Fill in the details of a single room."],
+  ["range", "Several rooms", RANGE_HINT],
+  ["file", "From a file", "Upload or paste a list of rooms. You see a preview first."],
+]
+const UNIT_WAYS: typeof ROOM_WAYS = [
+  ["one", "One unit", "Fill in the details of a single unit."],
+  ["range", "Several units", RANGE_HINT],
+  ["file", "From a file", "Upload or paste a list of units. You see a preview first."],
+]
+const FLOOR_WAYS: Way<"one" | "floors">[] = [
+  ["one", "One floor", "A name and where it sits in the order."],
+  ["floors", "Several floors", "A name pattern, such as floors 4 to 8. You see a preview first."],
+]
+
+/** The first question of adding: one, or several at once. */
+function HowMany<K extends string>({ title, choices, onClose, onPick }: {
+  title: string
+  choices: Way<K>[]
+  onClose: () => void
+  onPick: (way: K) => void
+}) {
+  const [pick, setPick] = useState<K>(choices[0][0])
+  return (
+    <Sheet
+      centered
+      title={translate(title)}
+      onClose={onClose}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>{translate("Cancel")}</Button>
+          <Button onClick={() => onPick(pick)}>{translate("Continue")}</Button>
+        </div>
+      }
+    >
+      <fieldset>
+        <legend className="mb-3 text-sm font-medium text-zinc-700">{translate("How many do you want to add?")}</legend>
+        <div className="grid gap-2.5">
+          {choices.map(([value, name, hint]) => (
+            <label key={value} className={cn("flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-4",
+              pick === value ? "border-brand-600" : "border-zinc-200 hover:border-zinc-300")}>
+              <input type="radio" name="how-many" className="mt-0.5 size-4 accent-brand-600" checked={pick === value}
+                onChange={() => setPick(value)} />
+              <span>
+                <span className="block text-sm font-medium text-zinc-900">{translate(name)}</span>
+                <span className="block text-sm text-zinc-500">{translate(hint)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </Sheet>
   )
 }
 

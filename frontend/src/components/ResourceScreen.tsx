@@ -11,6 +11,7 @@ import {
 } from "react"
 import { useSearchParams } from "react-router-dom"
 import { ArrowDown, ArrowUp, ChevronDown, Columns3, Download, Eye, EyeOff, PencilLine, Search, Trash2, Check } from "lucide-react"
+import { FilterDrop, SortDrop } from "./ListControls"
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
@@ -62,6 +63,7 @@ import {
   exportSelectedAction,
   runEach,
   useRowSelection,
+  type AddChoices,
   type BulkAction,
   type BulkOutcome,
 } from "./ui/row-selection"
@@ -725,6 +727,7 @@ export function ResourceScreen({
   onOpen,
   openRow = null,
   refreshKey = 0,
+  switcher,
   viewActions,
   rental = false,
   readOnly = false,
@@ -738,7 +741,7 @@ export function ResourceScreen({
   bulkActions?: BulkAction<Row>[] | ((reload: () => void) => BulkAction<Row>[])
   /** The primary "+ Add" button's own label and action, in place of the
    *  generic form (e.g. a booking dialog). */
-  add?: { label: string; short?: string; onClick: () => void }
+  add?: { label: string; short?: string; onClick: () => void } | AddChoices
   /** Draws the rows its own way instead of one plain cell per column. */
   look?: ListLook
   /** Shows a record in a panel of its own instead of the drawer here; the
@@ -747,12 +750,15 @@ export function ResourceScreen({
   openRow?: string | null
   /** a new number reads the list again */
   refreshKey?: number
+  /** With a look: the lists that share this page. One Filter and one Sort
+   *  button then stand for the row of filters. */
+  switcher?: ReactNode
   /** Buttons for the rows in view, before Export. */
   viewActions?: (rows: Row[]) => ReactNode
   rental?: boolean
   /** Records open to be read: no Save, no Delete, and nothing to type in. */
   readOnly?: boolean
-  /** Called after the form saved a record. */
+  /** Called after records were saved, changed together or deleted. */
   onSaved?: () => void
 }) {
   const { t, tn, lang } = useT()
@@ -918,6 +924,20 @@ export function ResourceScreen({
   // ?open=<name> - a link from another record opens that row's panel
   const [searchParams, setSearchParams] = useSearchParams()
   const openParam = searchParams.get("open")
+  // ?new=1 - a link that adds a record
+  const newParam = searchParams.get("new")
+  useEffect(() => {
+    if (!newParam || config.allowCreate === false) return
+    openEdit("new")
+    setSearchParams(
+      (p) => {
+        p.delete("new")
+        return p
+      },
+      { replace: true },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newParam])
   useEffect(() => {
     if (!openParam || onOpen) return
     openEdit({ name: openParam })
@@ -995,6 +1015,7 @@ export function ResourceScreen({
   const eachRow = async (list: Row[], act: (r: Row) => Promise<unknown>) => {
     const out = await runEach(list, describe, act, serverError)
     load()
+    onSaved?.()
     return out
   }
   const toggleField = config.bulk?.toggle
@@ -1196,6 +1217,7 @@ export function ResourceScreen({
       await deleteResource(config.doctype, editing.name)
       setEditing(null)
       load()
+      onSaved?.()
     } catch (e) {
       setError(serverError(e))
     } finally {
@@ -1246,8 +1268,9 @@ export function ResourceScreen({
       <CardHeader className={cn("flex-wrap gap-x-4 gap-y-2", look && "!px-0 !pt-0")}>
         {/* the title and description take the room the buttons leave and wrap inside it, so a long description
             never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below */}
-        <div className={cn("min-w-0 flex-1", !look && "basis-56")}>
+        <div className={cn("min-w-0 flex-1", !look && "basis-56", !!switcher && "flex items-center gap-2 max-sm:basis-full")}>
           {look ? null : <CardTitle>{t(config.title)}</CardTitle>}
+          {switcher}
           {config.description && (look ? <InfoTip label={config.title}>{t(config.description)}</InfoTip> : (
             <p className="mt-0.5 text-xs text-zinc-400">{t(config.description)}</p>
           ))}
@@ -1333,7 +1356,25 @@ export function ResourceScreen({
                 />
               </div>
             ) : null}
-            {config.filters?.map((f) => f.multi && f.options ? (
+            {look && switcher ? (
+              <FilterDrop
+                filters={(config.filters ?? []).map((f) => ({
+                  field: f.field,
+                  label: f.label,
+                  options: f.options
+                    ? f.options.map((o) => ({ value: o, label: t(f.optionLabels?.[o] ?? o) }))
+                    : filterOpts[f.field] ?? [],
+                }))}
+                value={filterVals}
+                onChange={setFilterVals}
+              >
+                <SortDrop
+                  choices={lookCells.filter((c) => c.sort).map((c) => ({ field: c.sort!, label: heading(c) }))}
+                  value={sort}
+                  onChange={setSort}
+                />
+              </FilterDrop>
+            ) : config.filters?.map((f) => f.multi && f.options ? (
               <MultiFilter
                 key={f.field}
                 label={t(f.label)}
@@ -1564,7 +1605,7 @@ export function ResourceScreen({
                         className="ms-2 font-medium text-brand-700 hover:underline">
                         {t("Clear filters")}
                       </button>
-                    ) : words.add && addButton ? (
+                    ) : words.add && addButton && "onClick" in addButton ? (
                       <button type="button" onClick={addButton.onClick}
                         className="ms-2 font-medium text-brand-700 hover:underline">
                         {addButton.label}
@@ -1848,7 +1889,7 @@ export function ResourceScreen({
                   <div className="p-4">{fields}</div>
                 </section>
               ) : (
-                <Fragment key="fields">{fields}</Fragment>
+                <div key="fields" className={config.formDialog ? "rounded-[14px] border border-zinc-200 bg-white p-4" : undefined}>{fields}</div>
               )
               })}
               {!look && problem}

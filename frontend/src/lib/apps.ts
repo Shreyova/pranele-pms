@@ -41,7 +41,6 @@ import {
   Dumbbell,
   Home,
   Landmark,
-  Layers,
   LayoutGrid,
   ListChecks,
   FileX2,
@@ -617,7 +616,7 @@ export const APPS: AppDef[] = [
     // came from; every settings page belongs here
     claims: true,
     home: "/settings",
-    extraPrefixes: ["/settings", "/booking-settings", "/menu"],
+    extraPrefixes: ["/settings", "/booking-settings", "/menu", "/floors"],
     items: [
       // Property
       { to: "/settings/general", label: "General settings", icon: SettingsIcon, group: "Property", card: "property" },
@@ -630,12 +629,10 @@ export const APPS: AppDef[] = [
       { to: "/finish-setup", label: "Finish setup", icon: ListChecks, group: "Property", card: "property",
         keywords: ["onboarding", "checklist", "getting started", "setup wizard"] },
       // Rooms and rates
-      { to: "/floors", label: "Floors", icon: Layers, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
-        keywords: ["Floor order", "Storeys", "Levels"] },
+      { to: "/rooms", label: "Rooms and floors", icon: BedDouble, group: "Rooms and housekeeping", card: "rooms",
+        keywords: ["Add rooms", "Room setup", "Floors", "Room numbers", "Floor order", "Storeys", "Levels"] },
       { to: "/room-types", label: "Room Types", icon: LayoutGrid, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
         also: [{ app: "revenue" }] },
-      { to: "/rooms", label: "Rooms", icon: BedDouble, group: "Rooms and housekeeping", card: "rooms",
-        keywords: ["Add rooms", "Room setup", "Floors", "Room numbers"] },
       { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
         perm: ["Property", "configure"],
         keywords: ["Room inventory", "Room items", "Asset count", "Missing items", "Checklist"] },

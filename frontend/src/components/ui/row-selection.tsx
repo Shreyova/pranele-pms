@@ -161,9 +161,9 @@ interface AddButton {
 }
 
 /** A page that adds several kinds of record: one button, a menu of kinds. */
-interface AddChoices {
+export interface AddChoices {
   label: string
-  choices: { label: string; onClick: () => void }[]
+  choices: { label: string; hint?: string; onClick: () => void }[]
 }
 
 /**
@@ -314,13 +314,14 @@ function AddMenu({ label, choices }: AddChoices) {
       </Button>
       {open ? (
         <div role="menu" aria-label={label} onKeyDown={(e) => menuKeys(e, items.current, close)}
-          className="absolute end-0 top-full z-30 mt-1 w-48 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl">
+          className="absolute end-0 top-full z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl">
           {choices.map((c, i) => (
             <button key={c.label} type="button" role="menuitem" tabIndex={-1}
               ref={(el) => { items.current[i] = el }}
-              className="flex w-full items-center rounded-lg px-2.5 py-2 text-start text-sm text-zinc-700 hover:bg-zinc-50 focus:bg-zinc-100 focus:outline-none"
+              className="block w-full rounded-lg px-2.5 py-2 text-start text-sm text-zinc-700 hover:bg-zinc-50 focus:bg-zinc-100 focus:outline-none"
               onClick={() => { close(true); c.onClick() }}>
               {c.label}
+              {c.hint ? <span className="block text-xs text-zinc-500">{c.hint}</span> : null}
             </button>
           ))}
         </div>
