@@ -801,6 +801,9 @@ Add request,Add request,إضافة الطلب,Agregar solicitud,Adicionar solici
 Add room,Add room,,Añadir habitación,Adicionar quarto,,screens/PublicBooking.tsx,,needs_translation
 Add room type,Add room type,إضافة نوع غرفة,Agregar tipo de habitación,Adicionar tipo de quarto,添加房型,components/GroupBookingDialog.tsx; components/GroupControl.tsx; screens/Setup.tsx,,translated
 Add rooms,Add rooms,إضافة غرف,Añadir habitaciones,Adicionar quartos,添加客房,screens/AdminRooms.tsx; screens/RoomsSetup.tsx,,translated
+Add units,Add units,إضافة وحدات,Añadir unidades,Adicionar unidades,添加单元,,,translated
+Import units,Import units,استيراد الوحدات,Importar unidades,Importar unidades,导入单元,,,translated
+Unit number,Unit number,رقم الوحدة,Número de unidad,Número da unidade,单元号,,,translated
 Add round & fire KOT,Add round & fire KOT,إضافة جولة وإرسال أمر المطبخ,Agregar ronda y enviar comanda a preparación,Adicione rodada e fogo KOT,加单并发送厨房单,,,translated
 Add staff,Add staff,إضافة موظف,Agregar personal,Adicionar equipe,添加员工,screens/settings/AccessPages.tsx,,translated
 Add terminal,Add terminal,إضافة جهاز,Agregar terminal,Adicionar terminal,添加终端,screens/CashierBoard.tsx,,translated

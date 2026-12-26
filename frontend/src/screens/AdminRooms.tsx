@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button"
 import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
+import { useRental } from "../lib/rental"
 import { roomsConfig } from "./configs"
 
 const inputCls =
@@ -19,6 +20,7 @@ type Opt = { value: string; label: string }
 /** Add rooms: a floor, a number range and a room type, previewed first. */
 export function AddRooms({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const { t } = useT()
+  const rental = useRental()
   const [floors, setFloors] = useState<string[]>([])
   const [types, setTypes] = useState<Opt[]>([])
   const [f, setF] = useState({ floor: "", start: "", end: "", prefix: "", room_type: "" })
@@ -56,7 +58,7 @@ export function AddRooms({ onClose, onDone }: { onClose: () => void; onDone: () 
   }
   return (
     <Sheet
-      title={t("Add rooms")}
+      title={t(rental ? "Add units" : "Add rooms")}
       description={t("Create a run of rooms on one floor. Numbers that already exist are skipped.")}
       onClose={onClose}
       footer={
