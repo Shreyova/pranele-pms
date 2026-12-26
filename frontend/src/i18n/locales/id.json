@@ -5423,6 +5423,8 @@
   "This device prints it": "Dicetak perangkat ini",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "Hidangan ini tidak memengaruhi inventaris. Itu tidak masalah - sebagian besar menu hanya menghitung biaya aktual untuk hidangan yang paling laris.",
   "This guest is blacklisted": "Tamu ini masuk blacklist",
+  "Ask a Hotel Admin to check this guest in.": "Minta Admin Hotel untuk melakukan check-in tamu ini.",
+  "Type why this blacklisted guest can check in.": "Tulis alasan tamu yang masuk daftar hitam ini boleh check-in.",
   "This is a computer-generated tax invoice under the GST Act.": "Ini adalah tax invoice buatan komputer berdasarkan GST Act.",
   "This is a management P&L. It counts what Kamra records: guest and company bills, restaurant bills, banquets, supplier bills and petty cash. Payroll, depreciation, loans and anything paid outside Kamra are not in it. Your accountant keeps the statutory books from the Accounting Export.": "Ini laba rugi untuk keperluan manajemen. Yang dihitung adalah yang dicatat Kamra: bill tamu dan perusahaan, bill restoran, banquet, bill pemasok, dan kas kecil. Gaji, penyusutan, pinjaman, dan apa pun yang dibayar di luar Kamra tidak termasuk. Akuntan Anda menyusun pembukuan resmi dari Ekspor Akuntansi.",
   "This module is off, so its apps are hidden for everyone. Settings are kept for when you switch it back on.": "Modul ini nonaktif, jadi aplikasinya disembunyikan dari semua orang. Pengaturan tetap disimpan untuk saat Anda mengaktifkannya kembali.",

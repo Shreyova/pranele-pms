@@ -5738,6 +5738,8 @@
   "This device prints it": "ಈ ಡಿವೈಸ್ ಪ್ರಿಂಟ್ ಮಾಡುತ್ತದೆ",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "ಈ ಖಾದ್ಯ ಇನ್ವೆಂಟರಿಗೆ ಸಂಬಂಧಿಸುವುದಿಲ್ಲ. ಅದು ಸರಿಯಾದ ಆಯ್ಕೆಯೇ - ಹೆಚ್ಚಿನ ಮೆನುಗಳು ಹೆಚ್ಚು ಮಾರಾಟವಾಗುವವುಗಳ ವೆಚ್ಚ ಮಾತ್ರ ಲೆಕ್ಕ ಹಾಕುತ್ತವೆ.",
   "This guest is blacklisted": "ಈ ಅತಿಥಿ ಬ್ಲ್ಯಾಕ್‌ಲಿಸ್ಟ್‌ನಲ್ಲಿದ್ದಾರೆ",
+  "Ask a Hotel Admin to check this guest in.": "ಈ ಅತಿಥಿಯನ್ನು ಚೆಕ್-ಇನ್ ಮಾಡಲು ಹೋಟೆಲ್ ಅಡ್ಮಿನ್‌ಗೆ ಕೇಳಿ.",
+  "Type why this blacklisted guest can check in.": "ಕಪ್ಪುಪಟ್ಟಿಯಲ್ಲಿರುವ ಈ ಅತಿಥಿ ಏಕೆ ಚೆಕ್-ಇನ್ ಮಾಡಬಹುದು ಎಂದು ಬರೆಯಿರಿ.",
   "this hotel": "ಈ ಹೋಟೆಲ್",
   "This is a computer-generated invoice.": "ಇದು ಕಂಪ್ಯೂಟರ್‌ನಿಂದ ರಚಿಸಿದ ಇನ್‌ವಾಯ್ಸ್.",
   "This is a computer-generated tax invoice under the GST Act.": "ಇದು GST ಕಾಯ್ದೆಯಡಿ ಕಂಪ್ಯೂಟರ್‌ನಿಂದ ರಚಿಸಿದ ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್.",

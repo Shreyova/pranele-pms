@@ -2298,6 +2298,8 @@
   "This checks out {name} only. Check out the others one at a time when they leave.": "هذا يسجل مغادرة {name} فقط. سجّل مغادرة الآخرين واحداً تلو الآخر عند مغادرتهم.",
   "This closes the bag without billing. Tell us why - it's recorded on the order.": "يغلق هذا الحقيبة دون فوترة. أخبرنا لماذا - يُسجَّل على الطلب.",
   "This guest is blacklisted": "هذا النزيل في القائمة السوداء",
+  "Ask a Hotel Admin to check this guest in.": "اطلب من مدير الفندق تسجيل وصول هذا النزيل.",
+  "Type why this blacklisted guest can check in.": "اكتب سبب السماح لهذا النزيل المدرج في القائمة السوداء بتسجيل الوصول.",
   "This is a computer-generated invoice.": "هذه فاتورة صادرة إلكترونيًا.",
   "This is a computer-generated tax invoice under the GST Act.": "هذه فاتورة ضريبية مولّدة حاسوبياً بموجب قانون GST.",
   "This is a management P&L. It counts what Kamra records: guest and company bills, restaurant bills, banquets, supplier bills and petty cash. Payroll, depreciation, loans and anything paid outside Kamra are not in it. Your accountant keeps the statutory books from the Accounting Export.": "هذا بيان أرباح وخسائر إداري. يحتسب ما يسجله Kamra: فواتير النزلاء والشركات وفواتير المطعم والحفلات وفواتير الموردين والمصروفات النثرية. لا يشمل الرواتب والإهلاك والقروض وأي مدفوعات خارج Kamra. يحتفظ محاسبك بالدفاتر النظامية من خلال التصدير المحاسبي.",

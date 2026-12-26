@@ -5299,6 +5299,8 @@
   "This device prints it": "Este dispositivo lo imprime",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "Este plato no descuenta inventario. Es una opción válida; muchos menús solo calculan los costos de sus platos de mayor venta.",
   "This guest is blacklisted": "Este huésped está en la lista negra",
+  "Ask a Hotel Admin to check this guest in.": "Pida a un administrador del hotel que haga el check-in de este huésped.",
+  "Type why this blacklisted guest can check in.": "Escriba por qué este huésped de la lista negra puede hacer el check-in.",
   "This is a computer-generated invoice.": "Esta es una factura generada por computadora.",
   "This is a computer-generated tax invoice under the GST Act.": "Esta factura fiscal se generó electrónicamente conforme a la ley del GST.",
   "This is a management P&L. It counts what Kamra records: guest and company bills, restaurant bills, banquets, supplier bills and petty cash. Payroll, depreciation, loans and anything paid outside Kamra are not in it. Your accountant keeps the statutory books from the Accounting Export.": "Este es un estado de resultados de gestión. Cuenta lo que registra Kamra: facturas de huéspedes y empresas, cuentas del restaurante, banquetes, facturas de proveedores y caja chica. No incluye nómina, depreciación, préstamos ni nada pagado fuera de Kamra. Tu contador lleva los libros oficiales con la Exportación contable.",

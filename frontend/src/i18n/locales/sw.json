@@ -5742,6 +5742,8 @@
   "This device prints it": "Kifaa hiki kinaichapisha",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "Mlo huu haugusi stoo kamwe. Hilo ni chaguo halali - menyu nyingi hukokotoa gharama ya bidhaa zinazotoka sana tu.",
   "This guest is blacklisted": "Mgeni huyu yuko kwenye orodha ya marufuku",
+  "Ask a Hotel Admin to check this guest in.": "Mwombe Msimamizi wa Hoteli amwingize mgeni huyu.",
+  "Type why this blacklisted guest can check in.": "Andika kwa nini mgeni huyu aliye kwenye orodha nyeusi anaweza kuingia.",
   "this hotel": "hoteli hii",
   "This is a computer-generated invoice.": "Hii ni ankara iliyotengenezwa na kompyuta.",
   "This is a computer-generated tax invoice under the GST Act.": "Hii ni ankara ya kodi iliyotengenezwa na kompyuta chini ya Sheria ya GST.",

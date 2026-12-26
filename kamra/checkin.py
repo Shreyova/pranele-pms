@@ -26,7 +26,7 @@ from contextlib import nullcontext
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, now_datetime, nowdate
+from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime, nowdate
 
 from kamra.authz import require_perm
 from kamra.day_use import hhmm
@@ -586,6 +586,43 @@ def assert_audit_closed(res, supervisor: str | None = None,
 	return verify_supervisor(res.property, supervisor, supervisor_pin)
 
 
+def blacklist_block(res) -> dict | None:
+	"""What the check-in screen shows for a blacklisted guest who is not in
+	yet: who approved this stay (when it was booked, or here before a check-in
+	that was undone), and whether the user can approve it. An approval from
+	before the guest was last put on the blacklist does not count."""
+	if res.status != "Confirmed" or not res.guest or \
+			not frappe.db.get_value("Guest", res.guest, "blacklisted"):
+		return None
+	from kamra.api import _is_admin
+	about = {"reference_doctype": "Guest", "reference_name": res.guest}
+	# the booking's own approval is logged just before the booking is saved
+	since = add_to_date(get_datetime(res.creation), minutes=-1)
+	listed = frappe.get_all("Agent Action Log", filters={
+		**about, "action_type": "guest_blacklisted"},
+		pluck="creation", order_by="creation desc", limit=1)
+	approved = frappe.get_all("Agent Action Log", filters={
+		**about, "action_type": "blacklist_override", "property": res.property,
+		"creation": (">=", max([since, *listed]))},
+		pluck="actor", order_by="creation desc", limit=1)
+	return {"approved_by": frappe.utils.get_fullname(approved[0]) if approved else None,
+	        "can_approve": _is_admin()}
+
+
+def assert_blacklist_approved(res, reason: str | None = None) -> None:
+	"""Refuse a blacklisted guest's check-in unless a Hotel Admin approved
+	this stay when it was booked, or gives a reason now. The reason is logged."""
+	block = blacklist_block(res)
+	if not block or block["approved_by"]:
+		return
+	if not (reason or "").strip():
+		frappe.throw(_("{0} is blacklisted. Only a Hotel Admin can check them in, "
+		               "with a reason.").format(res.guest_name or res.guest),
+		             title=_("Blacklisted guest"))
+	from kamra.api import _blacklist_gate
+	_blacklist_gate(res.guest, res.property, reason, did="Checked in")
+
+
 def after_check_in(res) -> dict | None:
 	"""Called by check_in once the guest is in: a connected lock system
 	makes the keys the desk recorded in the Keys step. The manual adapter
@@ -761,6 +798,8 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 		# the night audit is overdue: check_in needs a supervisor (or the
 		# property turned the block off)
 		"audit_block": audit_block(res),
+		# the guest is blacklisted: check_in needs a Hotel Admin's reason
+		"blacklist_block": blacklist_block(res),
 		"request_presets": [{"key": k, "label": v[0], "priced": bool(v[3])}
 		                    for k, v in REQUEST_PRESETS.items()],
 		# the deposit step takes money: is the operator's till open, or can

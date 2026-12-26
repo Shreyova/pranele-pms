@@ -5744,6 +5744,8 @@
   "This device prints it": "Este dispositivo imprime",
   "This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.": "Este prato nunca toca no inventário. Essa é uma escolha válida - a maioria dos menus custa apenas seus grandes impulsionadores.",
   "This guest is blacklisted": "Este hóspede está na lista restrita (blacklist)",
+  "Ask a Hotel Admin to check this guest in.": "Peça a um administrador do hotel que faça o check-in deste hóspede.",
+  "Type why this blacklisted guest can check in.": "Escreva por que este hóspede da lista negra pode fazer o check-in.",
   "this hotel": "este hotel",
   "This is a computer-generated invoice.": "Esta é uma fatura gerada por computador.",
   "This is a computer-generated tax invoice under the GST Act.": "Esta é uma fatura fiscal gerada por computador de acordo com a Lei GST.",

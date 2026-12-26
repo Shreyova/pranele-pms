@@ -141,6 +141,8 @@ interface Flow {
     can_approve: boolean
     approvers: { user: string; full_name: string }[]
   } | null
+  /** a blacklisted guest: a Hotel Admin approves the stay, with a reason */
+  blacklist_block: { approved_by: string | null; can_approve: boolean } | null
   request_presets: { key: string; label: string; priced?: boolean }[]
   ids: {
     ok: boolean
@@ -468,6 +470,8 @@ export default function CheckInDialog(props: {
   const [early, setEarly] = useState<RepricePreview | null>(null)
   const [sup, setSup] = useState("")
   const [supPin, setSupPin] = useState("")
+  // a Hotel Admin's reason for letting a blacklisted guest in
+  const [blReason, setBlReason] = useState("")
 
   // a reload (an ID photo, a deposit taken) must not wipe what was typed
   const started = useRef(false)
@@ -719,6 +723,7 @@ export default function CheckInDialog(props: {
           reservation: props.reservation,
           ...(early ? { early_arrival: 1, confirm_price: early.needs_confirmation ? 1 : 0 } : {}),
           ...(auditBlock && !auditBlock.can_approve ? { supervisor: sup, supervisor_pin: supPin } : {}),
+          ...(blacklistBlock && !blacklistBlock.approved_by ? { blacklist_override_reason: blReason.trim() } : {}),
         },
       )
       const at = roomNumber ?? out.room
@@ -775,6 +780,7 @@ export default function CheckInDialog(props: {
     (p === "Group" && flow?.billing.group_booking) ||
     (p.startsWith("OTA") && (flow?.billing.source === "OTA" || flow?.billing.ota_ref)))
   const auditBlock = flow?.audit_block ?? null
+  const blacklistBlock = flow?.blacklist_block ?? null
   const picked = flow?.rooms.find((x) => x.name === room)
   const roomNumber = picked?.room_number ?? flow?.room.room_number ?? null
   const r = flow?.reservation
@@ -834,6 +840,7 @@ export default function CheckInDialog(props: {
   }
 
   const needsSupervisor = !!auditBlock && !auditBlock.can_approve && !(sup && supPin.trim())
+  const needsBlacklistReason = !!blacklistBlock && !blacklistBlock.approved_by && !(blacklistBlock.can_approve && blReason.trim())
   // what stays open after this check-in, as the sheet stands now
   const draft = {
     idTyped: !!details.id_type && !!details.id_number,
@@ -842,7 +849,7 @@ export default function CheckInDialog(props: {
   }
   const waiting = flow && !inHouse ? sections.filter((s) => holdsCheckIn(flow, s, draft)) : []
   // what stops a check-in whichever button is pressed
-  const stopped = !hasRoom || (!!earlyTo && !early) || needsSupervisor || !!payBlocked
+  const stopped = !hasRoom || (!!earlyTo && !early) || needsSupervisor || needsBlacklistReason || !!payBlocked
 
   function statusOf(s: Step): ReactNode {
     if (!flow) return null
@@ -960,6 +967,8 @@ export default function CheckInDialog(props: {
           continueDisabled={!inHouse && (stopped || waiting.length > 0)}
           disabledReason={!hasRoom
             ? rental ? t("Assign a unit before check-in.") : t("Assign a room before check-in.")
+            : needsBlacklistReason
+              ? blacklistBlock?.can_approve ? t("Type why this blacklisted guest can check in.") : t("Ask a Hotel Admin to check this guest in.")
             : needsSupervisor
               ? t("A supervisor approves this check-in first.")
               : earlyTo && !early
@@ -996,7 +1005,21 @@ export default function CheckInDialog(props: {
             <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
               <p className="font-semibold">{t("This guest is blacklisted")}</p>
               {r.blacklist_reason && <p>{r.blacklist_reason}</p>}
-              <p>{t("Only a Hotel Admin can book a blacklisted guest.")}</p>
+              {blacklistBlock?.approved_by ? (
+                <p>{t("Approved by {who}", { who: blacklistBlock.approved_by })}</p>
+              ) : blacklistBlock && (
+                <>
+                  <p>{t("Only a Hotel Admin can book a blacklisted guest.")}</p>
+                  {blacklistBlock.can_approve ? (
+                    <label className="mt-2 block">
+                      <span className="mb-1 block text-xs font-medium">{t("Reason for overriding the blacklist")}</span>
+                      <input className={inputCls} value={blReason} onChange={(e) => setBlReason(e.target.value)} />
+                    </label>
+                  ) : (
+                    <p>{t("Ask a Hotel Admin to check this guest in.")}</p>
+                  )}
+                </>
+              )}
             </div>
           ) : null}
           {r.vip ? (
