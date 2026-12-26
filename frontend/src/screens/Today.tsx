@@ -713,7 +713,7 @@ export default function Today() {
             "w-full cursor-pointer rounded-lg border px-2 pb-1.5 pt-2 text-start transition-transform",
             "hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
             occupied
-              ? "border-brand-700 bg-brand-700 dark:bg-blue-700 text-white"
+              ? "border-brand-700 bg-brand-700 dark:bg-brand-600 text-white"
               : blocked
                 ? hkTone["Out of Order"]
                 : hkTone[room.housekeeping_status],
@@ -761,7 +761,7 @@ export default function Today() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-zinc-900">{t("Room {n}", { n: room.room_number })}</span>
                     <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium",
-                      occupied ? "border-brand-700 bg-brand-700 dark:bg-blue-700 text-white"
+                      occupied ? "border-brand-700 bg-brand-700 dark:bg-brand-600 text-white"
                         : blocked ? hkTone["Out of Order"] : hkTone[room.housekeeping_status])}>
                       {occupied ? t("Occupied") : blocked ? t("Out of service") : t(room.housekeeping_status)}
                     </span>

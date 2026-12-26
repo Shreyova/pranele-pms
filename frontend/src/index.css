@@ -9,17 +9,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Kamra brand: restrained 10-shade blue scale */
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
+  /* Brand blue from the Pranele design tokens: 50 is accent-soft, 600 is
+     primary, 700 is accent-text. */
+  --color-brand-50: #edf1fe;
+  --color-brand-100: #dde5fd;
+  --color-brand-200: #c4d1fb;
+  --color-brand-300: #a5b8f7;
+  --color-brand-400: #7f98ee;
+  --color-brand-500: #5b7be6;
+  --color-brand-600: #3e63dd;
+  --color-brand-700: #2f4eb8;
+  --color-brand-800: #263f96;
+  --color-brand-900: #1f3377;
 
   /* Geist first; it has Latin, Cyrillic and Vietnamese letters and ₹. Other
      scripts (Kannada, Hindi, Arabic...) fall through to the system's fonts.
@@ -71,16 +72,16 @@ html {
   --color-canvas: #0e0e10;
   --color-rail: #1c1c1f;
   --color-panel: #1c1c1f;
-  --color-brand-50: #172554;
-  --color-brand-100: #1e3a8a;
-  --color-brand-200: #1e3a8a;
-  --color-brand-300: #1e40af;
-  --color-brand-400: #2563eb;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #60a5fa;
-  --color-brand-800: #93c5fd;
-  --color-brand-900: #dbeafe;
+  --color-brand-50: #18203f;
+  --color-brand-100: #212c57;
+  --color-brand-200: #293872;
+  --color-brand-300: #33478f;
+  --color-brand-400: #4a6ce6;
+  --color-brand-500: #6e8dfa;
+  --color-brand-600: #3f62e0;
+  --color-brand-700: #9cb1ff;
+  --color-brand-800: #b9c8ff;
+  --color-brand-900: #dbe3ff;
   --color-rose-50: #391521;
   --color-rose-200: #5c2537;
   --color-rose-500: #fb7185;
@@ -129,16 +130,16 @@ html {
     --color-canvas: #ffffff;
     --color-rail: #ffffff;
     --color-panel: #ffffff;
-    --color-brand-50: #eff6ff;
-    --color-brand-100: #dbeafe;
-    --color-brand-200: #bfdbfe;
-    --color-brand-300: #93c5fd;
-    --color-brand-400: #60a5fa;
-    --color-brand-500: #3b82f6;
-    --color-brand-600: #2563eb;
-    --color-brand-700: #1d4ed8;
-    --color-brand-800: #1e40af;
-    --color-brand-900: #1e3a8a;
+    --color-brand-50: #edf1fe;
+    --color-brand-100: #dde5fd;
+    --color-brand-200: #c4d1fb;
+    --color-brand-300: #a5b8f7;
+    --color-brand-400: #7f98ee;
+    --color-brand-500: #5b7be6;
+    --color-brand-600: #3e63dd;
+    --color-brand-700: #2f4eb8;
+    --color-brand-800: #263f96;
+    --color-brand-900: #1f3377;
     --color-rose-50: #fff1f2;
     --color-rose-200: #fecdd3;
     --color-rose-500: #f43f5e;
