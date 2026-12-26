@@ -1,11 +1,14 @@
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Check, Download, Plus, Upload } from "lucide-react"
-import { ResourceScreen } from "../components/ResourceScreen"
+import { ResourceScreen, type ScreenConfig } from "../components/ResourceScreen"
+import { roomsLook } from "../components/roomsLook"
 import { Sheet } from "../components/ui/sheet"
 import { Button } from "../components/ui/button"
 import { Badge } from "../components/ui/badge"
 import { call, getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
+import { useLinkNames, type LinkSpecs } from "../lib/linkNames"
+import { useRental } from "../lib/rental"
 import { serverError } from "../lib/resource"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { roomsConfig } from "./configs"
@@ -15,6 +18,8 @@ import { AddRooms } from "./AdminRooms"
  *  (kamra.floors.add_rooms), and a spreadsheet import for a property that
  *  already has its rooms in a file (kamra.golive.*_rooms). Room types come
  *  first: they carry rates and capacity. */
+
+const ADMINS = ["Hotel Admin", "System Manager"]
 
 interface Issue { row: number; room: string; error: string }
 interface Preview {
@@ -28,10 +33,38 @@ const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
   "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
+const LINKS: LinkSpecs = {
+  room_type: { doctype: "Room Type", name: "room_type_name" },
+  connects_to: { doctype: "Room", name: "room_number" },
+}
+/** What a rental calls the columns and fields. */
+const RENTAL_LABELS: Record<string, string> = { Room: "Unit", "Room number": "Unit number", "Room type": "Unit type" }
+
 export default function RoomsSetup() {
   useUILanguage()
-  const { roles } = useAuth()
-  const canImport = roles.some((r) => ["Hotel Admin", "System Manager", "Administrator"].includes(r))
+  const { roles, allowed } = useAuth()
+  const rental = useRental()
+  const names = useLinkNames(LINKS)
+  const canEdit = allowed("Room", "write", ["Front Desk", "Housekeeping", ...ADMINS])
+  const canCreate = allowed("Room", "create", ["Front Desk", ...ADMINS])
+  const canDelete = allowed("Room", "delete", ADMINS)
+  const config = useMemo<ScreenConfig>(() => {
+    const label = (s: string) => (rental && RENTAL_LABELS[s]) || s
+    return {
+      ...roomsConfig,
+      title: rental ? "Units" : roomsConfig.title,
+      recordName: rental ? "Unit" : roomsConfig.recordName,
+      allowCreate: canCreate,
+      allowDelete: canDelete,
+      columns: roomsConfig.columns.map((c) => ({ ...c, label: label(c.label), labels: names[c.field] })),
+      filters: roomsConfig.filters?.map((f) => ({ ...f, label: label(f.label) })),
+      form: roomsConfig.form.map((f) => ({
+        ...f, label: label(f.label), labels: names[f.field], linkPropertyScoped: f.type === "link" || undefined,
+      })),
+    }
+  }, [rental, canCreate, canDelete, names])
+  // many rooms at once, by number or from a file: an admin's job on the server too
+  const canAddMany = roles.some((r) => [...ADMINS, "Administrator"].includes(r))
   const [importing, setImporting] = useState(false)
   const [adding, setAdding] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -40,19 +73,20 @@ export default function RoomsSetup() {
     <>
       <ResourceScreen
         key={reloadKey}
-        config={roomsConfig}
-        headerAction={
+        config={config}
+        look={roomsLook}
+        rental={rental}
+        readOnly={!canEdit}
+        headerAction={canAddMany && (
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setAdding(true)}>
-              <Plus className="mr-1 size-4" aria-hidden />{translate("Add rooms")}
+              <Plus className="mr-1 size-4" aria-hidden />{translate(rental ? "Add units" : "Add rooms")}
             </Button>
-            {canImport && (
-              <Button variant="outline" onClick={() => setImporting(true)}>
-                <Upload className="mr-1 size-4" aria-hidden />{translate("Import rooms")}
-              </Button>
-            )}
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <Upload className="mr-1 size-4" aria-hidden />{translate(rental ? "Import units" : "Import rooms")}
+            </Button>
           </div>
-        }
+        )}
       />
       {adding && (
         <AddRooms onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload() }} />
@@ -66,6 +100,7 @@ export default function RoomsSetup() {
 
 function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const property = getCurrentProperty()
+  const rental = useRental()
   const fileRef = useRef<HTMLInputElement>(null)
   const [csv, setCsv] = useState("")
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -103,7 +138,7 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
 
   return (
     <Sheet
-      title={translate("Import rooms")}
+      title={translate(rental ? "Import units" : "Import rooms")}
       description={translate("One row per room: room number, room type (code or name), floor and notes. Set up the room types first. Rooms that already exist are updated, never duplicated.")}
       onClose={onClose}
       wide

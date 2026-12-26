@@ -946,14 +946,14 @@ export function ResourceScreen({
     downloadCsv(
       `${config.doctype.toLowerCase().replace(/ /g, "-")}-${new Date().toISOString().slice(0, 10)}`,
       cols.map((c) => fileHead(c)),
-      all.map((r) => cols.map((c) => r[c.field] as string | number | null)),
+      all.map((r) => cols.map((c) => c.labels?.[String(r[c.field])] ?? (r[c.field] as string | number | null))),
     )
   }
 
   // the ticked rows as the table shows them, for Copy to clipboard
   const asTable = (list: Row[]) => ({
     header: visibleCols.map((c) => t(fileHead(c))),
-    rows: list.map((r) => visibleCols.map((c) => cellValue(r[c.field], t))),
+    rows: list.map((r) => visibleCols.map((c) => c.labels?.[String(r[c.field])] ?? cellValue(r[c.field], t))),
   })
 
   // -- bulk actions on the ticked rows (config.bulk) ----------------------
