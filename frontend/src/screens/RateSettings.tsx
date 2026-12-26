@@ -6,7 +6,6 @@ import {
   longStayLook,
   mealPlansLook,
   packagesLook,
-  ratePlansLook,
   seasonsLook,
 } from "../components/ratesLook"
 import { ResourceScreen, type ListLook, type ScreenConfig } from "../components/ResourceScreen"
@@ -18,7 +17,6 @@ import {
   holidayPackagesConfig,
   longStayConfig,
   mealPlansConfig,
-  ratePlansConfig,
   seasonsConfig,
 } from "./configs"
 
@@ -29,7 +27,6 @@ const NONE: LinkSpecs = {}
 const ROOM_TYPES: LinkSpecs = { room_type: { doctype: "Room Type", name: "room_type_name" } }
 
 const LISTS = {
-  "rate-plans": { config: ratePlansConfig, look: ratePlansLook, edits: REVENUE, deletes: REVENUE },
   seasons: { config: seasonsConfig, look: seasonsLook, edits: REVENUE, deletes: REVENUE },
   // the owner's limits: a revenue manager reads them
   guardrails: { config: guardrailsConfig, look: guardrailsLook, edits: ADMINS, deletes: ADMINS },
