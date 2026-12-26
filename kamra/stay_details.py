@@ -2,9 +2,12 @@
 room and what has happened on it so far. Read from fields already stored."""
 
 import frappe
+from frappe.utils import now_datetime
 
 # a room the next guest can walk into
 READY = ("Clean", "Inspected", "Ready")
+# the tasks that make a room ready
+CLEANING = ("Checkout Clean", "Stayover Clean", "Deep Clean", "Inspection")
 
 
 def room_state(room: str | None) -> dict | None:
@@ -24,6 +27,26 @@ def room_state(room: str | None) -> dict | None:
 		             if task and task.assigned_to_user else None),
 		"due_by": str(task.due_by) if task and task.due_by else None,
 	}
+
+
+def ready_times(rooms: list[str]) -> dict[str, str]:
+	"""{room: when its open cleaning is due}, for the rooms that are not ready
+	yet. A room with an inspection after the clean is ready at the later of the
+	two. A due time that has passed is left out: it promises nothing any more."""
+	waiting = frappe.get_all(
+		"Room", filters={"name": ("in", rooms), "housekeeping_status": ("not in", READY)},
+		pluck="name") if rooms else []
+	if not waiting:
+		return {}
+	due = {}
+	for task in frappe.get_all(
+			"Housekeeping Task",
+			filters={"room": ("in", waiting), "status": ("in", ("Pending", "In Progress")),
+			         "task_type": ("in", CLEANING), "due_by": ("is", "set")},
+			fields=["room", "due_by"]):
+		due[task.room] = max(due.get(task.room, task.due_by), task.due_by)
+	now = now_datetime()
+	return {room: str(at) for room, at in due.items() if at > now}
 
 
 def activity(res) -> list[dict]:

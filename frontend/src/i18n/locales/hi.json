@@ -4624,6 +4624,7 @@
   "Ready / unpaid": "तैयार / पेमेंट बाकी",
   "Ready at the pass": "पास पर तैयार",
   "Ready by": "तैयार होने का समय",
+  "Ready by {time}": "{time} तक तैयार",
   "Ready by:": "तैयार होने का समय:",
   "Ready for go-live": "गो-लाइव के लिए तैयार",
   "Ready to check out": "चेक-आउट के लिए तैयार",

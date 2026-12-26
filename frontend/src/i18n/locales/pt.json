@@ -4627,6 +4627,7 @@
   "Ready / unpaid": "Pronto/não pago",
   "Ready at the pass": "Pronto no passe",
   "Ready by": "Preparado por",
+  "Ready by {time}": "Pronto até {time}",
   "Ready by:": "Preparado por:",
   "Ready for go-live": "Pronto para entrar em operação",
   "Ready to check out": "Pronto para conferir",

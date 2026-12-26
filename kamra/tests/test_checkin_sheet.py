@@ -2,7 +2,7 @@
 blacklisted, and how a rental's guest gets in."""
 
 import frappe
-from frappe.utils import get_datetime, now_datetime
+from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from kamra.api import check_in, create_booking, set_guest_blacklist
 from kamra.checkin import checkin_flow
@@ -47,6 +47,29 @@ class CheckinSheetTest(AuditTestCase):
 	def _room(self):
 		room = make_room(PROP_A, self.res.room_type, "901")
 		frappe.db.set_value("Reservation", self.res.name, "room", room)
+
+	def _clean(self, room, minutes, **values):
+		due = add_to_date(now_datetime(), minutes=minutes).replace(microsecond=0)
+		frappe.get_doc({"doctype": "Housekeeping Task", "property": PROP_A, "room": room,
+			"task_type": "Checkout Clean", "status": "Pending", "due_by": due, **values,
+		}).insert(ignore_permissions=True)
+		return str(due)
+
+	def test_a_room_being_cleaned_says_when_it_is_ready(self):
+		self.addCleanup(frappe.db.delete, "Housekeeping Task", {"property": PROP_A})
+		clean, dirty, late = (make_room(PROP_A, self.res.room_type, n) for n in ("901", "902", "903"))
+		frappe.db.set_value("Room", clean, "housekeeping_status", "Clean")
+		for room in (dirty, late):
+			frappe.db.set_value("Room", room, "housekeeping_status", "Dirty")
+		self._clean(clean, 30)
+		self._clean(dirty, 30)
+		due = self._clean(dirty, 60, task_type="Inspection")
+		self._clean(dirty, 90, task_type="Maintenance")
+		self._clean(late, -30)
+		free = {r["name"]: r["ready_by"] for r in checkin_flow(self.res.name)["rooms"]}
+		self.assertEqual(free, {clean: None, dirty: due, late: None})
+		frappe.db.set_value("Reservation", self.res.name, "room", dirty)
+		self.assertEqual(checkin_flow(self.res.name)["room"]["ready_by"], due)
 
 	def test_a_guest_not_blacklisted_needs_no_approval(self):
 		self.assertIsNone(checkin_flow(self.res.name)["blacklist_block"])

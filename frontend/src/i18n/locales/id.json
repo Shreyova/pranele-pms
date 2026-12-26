@@ -4437,6 +4437,7 @@
   "Ready / unpaid": "Siap / belum dibayar",
   "Ready at the pass": "Siap di pass",
   "Ready by": "Siap paling lambat",
+  "Ready by {time}": "Siap pukul {time}",
   "Ready by:": "Siap paling lambat:",
   "Ready for go-live": "Siap go-live",
   "Ready to check out": "Siap check-out",
