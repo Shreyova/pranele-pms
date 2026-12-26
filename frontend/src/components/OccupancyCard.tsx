@@ -18,10 +18,10 @@ export interface ForecastDay {
   occupancy_with_holds_pct: number
 }
 
-const RANGES = [14, 90]
+const RANGES = [14, 30, 90]
 
-/** How full the nights ahead are: a bar a night for two weeks, or 90 days
- *  with a table by week. Rooms only: the desk sees it, so no money. */
+/** How full the nights ahead are: a bar a night for two weeks, a month
+ *  or 90 days, with a table by week. Rooms only: the desk sees it, so no money. */
 export default function OccupancyCard({ days }: { days: ForecastDay[] }) {
   const { t } = useT()
   const [range, setRange] = useState(RANGES[0])
@@ -102,7 +102,9 @@ export default function OccupancyCard({ days }: { days: ForecastDay[] }) {
             <div key={d.date} className={cn("whitespace-nowrap", range === 14 && "text-center")}>
               {range === 14
                 ? fmt(d.date, { weekday: "narrow" })
-                : i === 0 || d.date.endsWith("-01") ? fmt(d.date, { month: "short" }) : ""}
+                : range === 30
+                  ? i % 7 === 0 && i < 28 ? fmt(d.date, { day: "numeric", month: "short" }) : ""
+                  : i === 0 || d.date.endsWith("-01") ? fmt(d.date, { month: "short" }) : ""}
             </div>
           ))}
         </div>
