@@ -264,8 +264,10 @@ export default function SettingsHub() {
     for (const p of settingsPages ?? [])
       if (p.to && !out.some((h) => h.to === p.to && !h.key) && has(p.label, ...(p.keywords ?? [])))
         out.push({ to: p.to, pageTitle: p.group ?? "Settings", label: p.label })
-    // what is called what you typed comes first
-    const named = (h: SearchHit) => [h.label, t(h.label)].some((x) => x.toLowerCase().startsWith(q.trim().toLowerCase()))
+    // what is called what you typed comes first, by its name now or an old one
+    const old = (h: SearchHit) => (h.key ? [] : (settingsPages ?? []).find((p) => p.to === h.to)?.keywords ?? [])
+    const named = (h: SearchHit) =>
+      [h.label, t(h.label), ...old(h)].some((x) => x.toLowerCase().startsWith(q.trim().toLowerCase()))
     return [...out.filter(named), ...out.filter((h) => !named(h))]
   }, [q, schema, nav, t, settingsPages])
 
@@ -347,6 +349,7 @@ export default function SettingsHub() {
         <SettingsHome
           pages={settingsPages}
           mode={mode}
+          modulesOn={schema.modules.filter((m) => m.toggle && m.enabled).length}
           canSetType={schema.is_admin}
           filterBox={searchBox}
           q={q.trim()}

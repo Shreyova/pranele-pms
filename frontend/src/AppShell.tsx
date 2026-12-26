@@ -11,7 +11,6 @@ import {
   IndianRupee,
   KeyRound,
   LayoutGrid,
-  ChevronRight,
   LockKeyhole,
   LogOut,
   Menu,
@@ -39,7 +38,6 @@ import {
   itemForPath,
   useConnectedApps,
   itemVisible,
-  pathOf,
   railTone,
   SETTINGS_APP,
   visibleApps,
@@ -1103,47 +1101,6 @@ export default function AppShell() {
     : undefined
   const cardPages = openCard?.pages.filter((i) => i.to) ?? []
 
-  // Module > Group > Page, straight from the registry (pageItem, above)
-  const crumbs = (() => {
-    if (!currentApp) return []
-    const out: { label: string; to?: string }[] = [
-      { label: t(currentApp.name), to: firstPage(currentApp) },
-    ]
-    if (pageItem) {
-      const page = t(pageItem.label)
-      if (openCard && t(openCard.name) !== page) out.push({ label: t(openCard.name), to: cardLink(openCard.id) })
-      const group = pageItem.group ? t(pageItem.group) : null
-      if (group && group !== page && !out.some((c) => c.label === group)) out.push({ label: group })
-      if (page !== out[out.length - 1].label) out.push({ label: page, to: pageItem.to })
-    }
-    return out
-  })()
-  const breadcrumb =
-    crumbs.length > 1 ? (
-      <nav aria-label={t("Breadcrumb")} className="hidden min-w-0 sm:block">
-        <ol className="flex flex-wrap items-center gap-1 text-xs text-zinc-500">
-          {crumbs.map((c, i) => {
-            const last = i === crumbs.length - 1
-            const here = last && !!c.to && pathOf(c.to) === location.pathname
-            return (
-              <li key={i} className="flex items-center gap-1">
-                {c.to && !here ? (
-                  <NavLink to={c.to} className="hover:text-brand-700 hover:underline">
-                    {c.label}
-                  </NavLink>
-                ) : (
-                  <span aria-current={here ? "page" : undefined} className={last ? "text-zinc-700" : undefined}>
-                    {c.label}
-                  </span>
-                )}
-                {!last ? <ChevronRight aria-hidden className="size-3 rtl:rotate-180" /> : null}
-              </li>
-            )
-          })}
-        </ol>
-      </nav>
-    ) : null
-
   // a long name takes a second line, so the menu can stay narrow
   const renderItem = (item: AppNavItem, plain = false) =>
     item.href ? (
@@ -1483,9 +1440,8 @@ export default function AppShell() {
                 <PanelLeftOpen className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden />
               </button>
             ) : null}
-            {/* the page's own title lands here; without one, the breadcrumb */}
-            <div id={PAGE_TITLE_SLOT} className="peer min-w-0 empty:hidden" />
-            <div className="min-w-0 peer-[:not(:empty)]:hidden">{breadcrumb}</div>
+            {/* the page's own title lands here; the few without one have it at the top of the page */}
+            <div id={PAGE_TITLE_SLOT} className="min-w-0 empty:hidden" />
             <div className="ms-auto flex shrink-0 items-center gap-2">
               {/* the open list's primary button (+ Add / Actions) lands here, beside New booking */}
               <div id={PAGE_ACTION_SLOT} className="flex shrink-0 items-center gap-2 empty:hidden" />
