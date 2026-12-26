@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react"
 import { useSearchParams } from "react-router-dom"
-import { ArrowDown, ArrowUp, Columns3, Download, Eye, EyeOff, PencilLine, Search, Trash2, Check } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronDown, Columns3, Download, Eye, EyeOff, PencilLine, Search, Trash2, Check } from "lucide-react"
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
@@ -181,6 +181,8 @@ export interface FieldSpec {
   ownRow?: boolean
   /** with the screen's `formGroups`: the id of the card this field sits in (the first card when blank) */
   group?: string
+  /** the whole width of its card, not half of it */
+  fullRow?: boolean
   /** what a NEW row starts with, when the doctype's own default is not empty/off */
   defaultValue?: unknown
   hint?: string // for image: recommended size/format
@@ -244,6 +246,12 @@ export interface ScreenConfig {
     /** the faint band behind the card's name */
     band: string
   }[]
+  /** Open the add and edit form as a popup in the middle of the screen, over white cards on a
+   *  light grey body, instead of the side drawer. */
+  formDialog?: boolean
+  /** With `formDialog`: adding gets one Save button with an arrow that offers to save and
+   *  close, or to save and clear the form for the next record. Editing keeps Save as it is. */
+  saveWords?: { save: string; close: string; next: string }
   propertyScoped?: boolean
   /** Stamp the current property on a new record without filtering the
    *  list by it (companies and travel agents: site-wide for a chain, one
@@ -762,6 +770,18 @@ export function ResourceScreen({
   const [loaded, setLoaded] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // the arrow beside Save, and a count that sends the form back to its top after "add next"
+  const [saveMenu, setSaveMenu] = useState(false)
+  const [formResets, setFormResets] = useState(0)
+  const saveMenuRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!saveMenu) return
+    const away = (e: MouseEvent) => {
+      if (!saveMenuRef.current?.contains(e.target as Node)) setSaveMenu(false)
+    }
+    document.addEventListener("mousedown", away)
+    return () => document.removeEventListener("mousedown", away)
+  }, [saveMenu])
   const [linkOptions, setLinkOptions] = useState<Record<string, string[]>>({})
   const [masterOptions, setMasterOptions] = useState<
     Partial<Record<MenuMasterKey, string[]>>
@@ -1078,6 +1098,7 @@ export function ResourceScreen({
   function openEdit(row: Row | "new") {
     setEditing(row)
     setError(null)
+    setSaveMenu(false)
     if (row === "new") {
       // ponytail: transaction dates default to today when notPast is set
       const defaults: Record<string, unknown> = {}
@@ -1130,10 +1151,13 @@ export function ResourceScreen({
     }
   }
 
-  async function save() {
+  async function save(addNext = false) {
+    setSaveMenu(false)
     const empty = config.form.find((f) =>
       f.required && f.missing && !draft[f.field] && (f.dependsOn ? f.dependsOn(draft) : true))
     if (empty) return setError(empty.missing!)
+    // a refusal said again comes back into view
+    setError(null)
     setBusy(true)
     try {
       const payload = formPayload(config.form, draft, editing === "new" ? null : loaded)
@@ -1149,9 +1173,15 @@ export function ResourceScreen({
         setSavedRow(editing.name)
       }
       if (words.saved) pushDone(t(words.saved))
-      setEditing(null)
       load()
       onSaved?.()
+      if (addNext && editing === "new") {
+        // keep the popup, with a clean form for the next one
+        openEdit("new")
+        setFormResets((n) => n + 1)
+      } else {
+        setEditing(null)
+      }
     } catch (e) {
       setError(serverError(e))
     } finally {
@@ -1582,7 +1612,9 @@ export function ResourceScreen({
         )
         return (
         <Sheet
-          wide
+          wide={!config.formDialog}
+          centered={config.formDialog}
+          scrollKey={formResets}
           title={
             editing === "new"
               ? (lang !== "en") ? t("New record in {section}", { section: t(config.title) }) : t("New {thing}", {
@@ -1612,8 +1644,51 @@ export function ResourceScreen({
                 <Button variant="outline" onClick={() => setEditing(null)}>
                   {t(readOnly ? "Close" : "Cancel")}
                 </Button>
-                {!readOnly && (
-                  <Button disabled={busy} onClick={save}>
+                {readOnly ? null : config.formDialog && config.saveWords && editing === "new" ? (
+                  <span ref={saveMenuRef} className="relative inline-flex"
+                    // Escape shuts the menu first, not the form with it
+                    onKeyDown={(e) => {
+                      if (e.key !== "Escape" || !saveMenu) return
+                      e.stopPropagation()
+                      setSaveMenu(false)
+                    }}>
+                    <Button disabled={busy} className="rounded-e-none" onClick={() => save()}>
+                      {busy ? t("Saving…") : t(config.saveWords.save)}
+                    </Button>
+                    <Button
+                      disabled={busy}
+                      className="rounded-s-none border-s border-white/35 px-2"
+                      aria-label={t("More save options")}
+                      aria-haspopup="menu"
+                      aria-expanded={saveMenu}
+                      onClick={() => setSaveMenu((o) => !o)}
+                    >
+                      <ChevronDown className="size-4" aria-hidden />
+                    </Button>
+                    {saveMenu && (
+                      <div
+                        role="menu"
+                        className="absolute bottom-full end-0 z-10 mb-1 w-max min-w-full overflow-hidden rounded-lg border border-zinc-200 bg-white py-1 shadow-lg"
+                      >
+                        {[
+                          [config.saveWords.close, false],
+                          [config.saveWords.next, true],
+                        ].map(([label, next]) => (
+                          <button
+                            key={String(label)}
+                            type="button"
+                            role="menuitem"
+                            className="block w-full px-3 py-2 text-start text-sm text-zinc-800 hover:bg-zinc-100"
+                            onClick={() => save(next as boolean)}
+                          >
+                            {t(label as string)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </span>
+                ) : (
+                  <Button disabled={busy} onClick={() => save()}>
                     {busy ? t("Saving…") : t("Save")}
                   </Button>
                 )}
@@ -1720,7 +1795,7 @@ export function ResourceScreen({
                       as={spec.type === "recipe" ? "div" : "label"}
                       className={
                         "block" +
-                        (spec.type === "check" || spec.type === "tags" || spec.type === "recipe"
+                        (spec.type === "check" || spec.type === "tags" || spec.type === "recipe" || spec.fullRow
                           ? " sm:col-span-2"
                           : "")
                       }
@@ -1763,7 +1838,7 @@ export function ResourceScreen({
               </div>
               )
               return group ? (
-                <section key={group.id} className="overflow-hidden rounded-xl border border-zinc-200">
+                <section key={group.id} className="overflow-hidden rounded-[14px] border border-zinc-200 bg-white">
                   <header className={"flex items-center gap-2.5 border-b border-zinc-200 px-4 py-2.5 " + group.band}>
                     <span className={"grid size-7 shrink-0 place-items-center rounded-lg " + group.tone}>
                       <group.icon className="size-4" />

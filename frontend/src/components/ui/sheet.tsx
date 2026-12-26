@@ -17,11 +17,20 @@ export function Sheet(props: {
   wide?: boolean
   /** One readable column (~768px): a form with a few sections. */
   medium?: boolean
+  /** A popup in the middle of the screen (~720px) instead of a drawer, over a light grey body
+   *  so white cards stand out. */
+  centered?: boolean
+  /** Changing it scrolls the body back to the top (a form that was cleared for the next record). */
+  scrollKey?: number
 }) {
   useUILanguage()
   // Escape does what the X does now, not what it did when the sheet opened
   const close = useRef(props.onClose)
   close.current = props.onClose
+  const body = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    body.current?.scrollTo(0, 0)
+  }, [props.scrollKey])
   // the keyboard starts in the sheet, and goes back to what opened it
   const panel = useRef<HTMLDivElement>(null)
   const opener = useRef(document.activeElement)
@@ -58,7 +67,9 @@ export function Sheet(props: {
         ref={panel}
         tabIndex={-1}
         className={"outline-none " + (
-          props.wide
+          props.centered
+            ? "absolute left-1/2 top-1/2 flex max-h-[90vh] w-[min(720px,94%)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl animate-fade-in"
+            : props.wide
             ? "absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
             : props.medium
               ? "absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col bg-white shadow-2xl animate-sheet-in"
@@ -79,7 +90,16 @@ export function Sheet(props: {
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">{props.children}</div>
+        <div
+          ref={body}
+          className={
+            props.centered
+              ? "flex-1 overflow-y-auto bg-zinc-50 px-5 py-4"
+              : "flex-1 overflow-y-auto px-6 py-5"
+          }
+        >
+          {props.children}
+        </div>
 
         {props.footer && (
           <div className="border-t border-zinc-100 bg-zinc-50 px-6 py-4">

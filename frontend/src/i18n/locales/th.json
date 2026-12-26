@@ -8494,5 +8494,9 @@
   "Lost & found": "ของหาย-ได้คืน",
   "Room blocks": "การกันห้อง",
   "Basics": "ข้อมูลพื้นฐาน",
-  "Small group": "กลุ่มเล็ก"
+  "Small group": "กลุ่มเล็ก",
+  "Save room type": "บันทึกประเภทห้อง",
+  "Save room type and close": "บันทึกประเภทห้องและปิด",
+  "Save room type and add next": "บันทึกประเภทห้องและเพิ่มรายการถัดไป",
+  "More save options": "ตัวเลือกการบันทึกเพิ่มเติม"
 }

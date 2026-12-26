@@ -1839,5 +1839,9 @@
   "Guest's email": "Email ng bisita",
   "Leave empty to use the email on file": "Iwanang blangko para gamitin ang naka-file na email",
   "Basics": "Mga batayan",
-  "Small group": "Maliit na grupo"
+  "Small group": "Maliit na grupo",
+  "Save room type": "I-save ang uri ng kuwarto",
+  "Save room type and close": "I-save ang uri ng kuwarto at isara",
+  "Save room type and add next": "I-save ang uri ng kuwarto at magdagdag ng susunod",
+  "More save options": "Iba pang opsyon sa pag-save"
 }

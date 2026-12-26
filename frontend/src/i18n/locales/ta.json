@@ -8535,5 +8535,9 @@
   "Lost & found": "தொலைந்தவை & கண்டெடுத்தவை",
   "Room blocks": "அறை பிளாக்குகள்",
   "Basics": "அடிப்படை",
-  "Small group": "சிறு குழு"
+  "Small group": "சிறு குழு",
+  "Save room type": "அறை வகையைச் சேமி",
+  "Save room type and close": "அறை வகையைச் சேமித்து மூடு",
+  "Save room type and add next": "அறை வகையைச் சேமித்து அடுத்ததைச் சேர்",
+  "More save options": "மேலும் சேமிப்பு விருப்பங்கள்"
 }
