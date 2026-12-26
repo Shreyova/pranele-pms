@@ -6051,6 +6051,8 @@
   "starts later": "เริ่มภายหลัง",
   "stayed": "เคยพัก",
   "staying over": "พักต่อ",
+  "leaving by {time}": "ออกก่อน {time}",
+  "arriving {time}": "เข้าพัก {time}",
   "still held on cancelled stays {amount}": "ยังถือไว้ในการเข้าพักที่ยกเลิก {amount}",
   "still open - the slots worth selling first.": "ยังว่างอยู่ - ช่องที่ควรขายก่อน",
   "swap room": "สลับห้อง",

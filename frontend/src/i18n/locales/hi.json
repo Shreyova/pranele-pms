@@ -5442,6 +5442,8 @@
   "stayed": "ठहरे",
   "Staying on: use Extend stay so the stay covers tonight.": "रुक रहे हैं: स्टे बढ़ाएँ का उपयोग करें ताकि स्टे में आज की रात शामिल हो।",
   "staying over": "रुक रहे हैं",
+  "leaving by {time}": "{time} तक जा रहे हैं",
+  "arriving {time}": "{time} पर आ रहे हैं",
   "Stayover Clean": "स्टेओवर सफ़ाई",
   "Stays past their departure date. The audit does not post a night for a stay past its departure.": "डिपार्चर तारीख से आगे के स्टे। ऑडिट डिपार्चर के बाद के स्टे के लिए रात पोस्ट नहीं करता।",
   "Step by step: choose the modules you want, then rooms, rates, and, if you run a restaurant, outlets, stations and tills. Each step asks only what it needs.": "चरण दर चरण: अपने मॉड्यूल चुनें, फिर कमरे, दरें, और अगर रेस्टोरेंट चलाते हैं तो आउटलेट, स्टेशन और कैश काउंटर। हर चरण केवल ज़रूरी जानकारी माँगता है।",

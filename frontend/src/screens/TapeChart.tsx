@@ -27,7 +27,7 @@ import { Avatar } from "../components/ui/avatar"
 import { PageTitle } from "../components/ui/page-title"
 import { HK_DOT, HK_TEXT } from "../lib/hkTone"
 import type { HkStatus } from "../lib/rooms"
-import { dayWidth, planHome, ROOM_COL, STAY_BAR, stayTone } from "../lib/roomPlan"
+import { dayWidth, hhmmToNum, nightSpan, planHome, ROOM_COL, STAY_BAR, stayTone, type PlanDay } from "../lib/roomPlan"
 import HoldCountdown, { holdLeftText } from "../components/HoldCountdown"
 
 
@@ -157,6 +157,7 @@ interface TapeData {
 
 interface HourlyBooking extends TapeBooking {
   overnight: 0 | 1
+  checked_in_at?: string | null
   from_hour?: string
   to_hour?: string
 }
@@ -169,18 +170,9 @@ interface HourlyRoom {
   occupancy_status?: string
   bookings: HourlyBooking[]
 }
-interface HourlyData {
-  date: string
-  start_hour: number
-  end_hour: number
+interface HourlyData extends PlanDay {
   rooms: HourlyRoom[]
 }
-const hhmmToNum = (t?: string) => {
-  if (!t) return 0
-  const [h, m] = t.split(":").map(Number)
-  return h + (m || 0) / 60
-}
-
 interface AllocProposal {
   reservation: string
   guest_name: string
@@ -1393,7 +1385,8 @@ export default function TapeChart() {
 }
 
 /** Single-day, rooms x hours. Day-use bookings sit at their planned times;
- *  overnight stays crossing the day show as a full-width occupied band.
+ *  an overnight stay shows as an occupied band, up to its check-out on the day
+ *  it leaves and from its check-in on the day it arrives.
  *
  *  With a mouse, drag a day-use bar sideways to move its hours, drag its
  *  ends to make it shorter or longer (in half hours), or drop it on another
@@ -1543,16 +1536,19 @@ function TapeHourly({
             ))}
             {room.bookings.map((b) => {
               if (b.overnight) {
+                const n = nightSpan(b, data)
+                const says = n.doing === "leaving" ? t("leaving by {time}", { time: n.at })
+                  : n.doing === "arriving" ? t("arriving {time}", { time: n.at }) : t("staying over")
                 return (
                   <button
                     key={b.name}
                     onClick={() => onOpen(b)}
-                    style={{ insetInlineStart: ROOM_COL, width: gridW }}
+                    style={{ insetInlineStart: ROOM_COL + left(n.from), width: width(n.from, n.to) }}
                     className="absolute top-2 flex h-9 items-center gap-1 rounded-lg bg-zinc-100 px-2 text-start text-xs font-medium text-zinc-600 hover:bg-zinc-200"
-                    title={(`${b.guest_name} · ${t("overnight stay")}`)}
+                    title={`${b.guest_name} · ${says}`}
                   >
                     {!!b.vip && <Star className="size-3 fill-violet-500 text-violet-500" aria-hidden />}
-                    <span className="truncate">{b.guest_name} · {t("staying over")}</span>
+                    <span className="truncate">{b.guest_name} · {says}</span>
                   </button>
                 )
               }

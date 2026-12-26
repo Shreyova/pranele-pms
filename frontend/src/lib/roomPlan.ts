@@ -42,3 +42,54 @@ export function dayWidth(space: number, days: number): number {
  *  that starts today has nothing for the guests leaving today: start a day
  *  earlier, except where the view is one day long. */
 export const planHome = (today: string, days: number) => (days === 1 ? today : shiftDate(today, -1) || today)
+
+/** "10:30" (or "10:30:00") → 10.5 */
+export const hhmmToNum = (t?: string | null): number => {
+  if (!t) return 0
+  const [h, m] = t.split(":").map(Number)
+  return h + (m || 0) / 60
+}
+
+/** What the hourly view reads of an overnight stay. */
+export interface NightStay {
+  status: string
+  check_in_date: string
+  check_out_date: string
+  planned_check_in_time?: string | null
+  planned_check_out_time?: string | null
+  /** "2026-12-26 13:05:00", once checked in */
+  checked_in_at?: string | null
+}
+export interface PlanDay {
+  date: string
+  start_hour: number
+  end_hour: number
+  checkin_time: string
+  checkout_time: string
+}
+export interface NightSpan {
+  from: number
+  to: number
+  /** what the guest does that day, and by when */
+  doing: "leaving" | "arriving" | "staying"
+  at: string
+}
+
+/** An overnight stay on one day of the hourly view: until its check-out on the
+ *  day it leaves, from its check-in on the day it arrives, else all day. A
+ *  guest already in the room shows from the time they came. */
+export function nightSpan(b: NightStay, day: PlanDay): NightSpan {
+  const first = day.start_hour
+  const last = day.end_hour + 1 // the last column runs to the next hour
+  const leaves = b.check_out_date === day.date
+  const arrives = !leaves && b.check_in_date === day.date
+  const inHouse = b.status === "Checked In"
+  const out = (b.planned_check_out_time || day.checkout_time).slice(0, 5)
+  const came = b.checked_in_at?.startsWith(day.date) ? b.checked_in_at.slice(11, 16) : null
+  const into = came || (b.planned_check_in_time || day.checkin_time).slice(0, 5)
+  // half an hour at least, inside the hours shown
+  const from = arrives ? Math.min(Math.max(first, hhmmToNum(into)), last - 0.5) : first
+  const to = leaves ? Math.max(Math.min(last, hhmmToNum(out)), first + 0.5) : last
+  if (leaves) return { from, to, doing: "leaving", at: out }
+  return arrives && !inHouse ? { from, to, doing: "arriving", at: into } : { from, to, doing: "staying", at: "" }
+}

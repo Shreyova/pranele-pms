@@ -5439,6 +5439,8 @@
   "stayed": "ಉಳಿದಿದ್ದರು",
   "Staying on: use Extend stay so the stay covers tonight.": "ಉಳಿಯುತ್ತಿದ್ದರೆ: ಇಂದು ರಾತ್ರಿಯೂ ಸೇರುವಂತೆ Extend stay ಬಳಸಿ.",
   "staying over": "ಮುಂದುವರಿದು ಉಳಿಯುತ್ತಿದ್ದಾರೆ",
+  "leaving by {time}": "{time} ರೊಳಗೆ ಹೊರಡುತ್ತಾರೆ",
+  "arriving {time}": "{time} ಕ್ಕೆ ಬರುತ್ತಾರೆ",
   "Stayover Clean": "ಸ್ಟೇಓವರ್ ಕ್ಲೀನ್",
   "Stays past their departure date. The audit does not post a night for a stay past its departure.": "ನಿರ್ಗಮನ ದಿನಾಂಕ ದಾಟಿದ ವಾಸ್ತವ್ಯಗಳು. ನಿರ್ಗಮನ ದಾಟಿದ ವಾಸ್ತವ್ಯಕ್ಕೆ ಆಡಿಟ್ ರಾತ್ರಿ ಪೋಸ್ಟ್ ಮಾಡುವುದಿಲ್ಲ.",
   "Step by step: choose the modules you want, then rooms, rates, and, if you run a restaurant, outlets, stations and tills. Each step asks only what it needs.": "ಹಂತ ಹಂತವಾಗಿ: ಬೇಕಾದ ಮಾಡ್ಯೂಲ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ, ನಂತರ ರೂಮ್‌ಗಳು, ದರಗಳು, ಮತ್ತು ರೆಸ್ಟೋರೆಂಟ್ ಇದ್ದರೆ ಔಟ್‌ಲೆಟ್, ಸ್ಟೇಷನ್ ಮತ್ತು ಟಿಲ್‌ಗಳು. ಪ್ರತಿ ಹಂತ ಬೇಕಾದ್ದನ್ನು ಮಾತ್ರ ಕೇಳುತ್ತದೆ.",

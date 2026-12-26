@@ -6127,6 +6127,8 @@
   "standard": "standar",
   "stayed": "pernah menginap",
   "staying over": "lanjut menginap",
+  "leaving by {time}": "check-out sebelum {time}",
+  "arriving {time}": "tiba {time}",
   "still held on cancelled stays {amount}": "masih ditahan pada masa menginap yang dibatalkan {amount}",
   "still open - the slots worth selling first.": "masih kosong - slot yang paling layak dijual lebih dulu.",
   "swap room": "tukar kamar",

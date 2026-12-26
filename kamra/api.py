@@ -8293,8 +8293,12 @@ def _add_tape_balances(bookings: list) -> None:
 @require_perm("Room", "view_tape")
 def tape_chart_hourly(property: str, date: str | None = None):
 	"""Single-day, rooms x hours. Day-use bookings sit at their planned times;
-	an overnight stay covering this day shows as a full-width occupied band."""
+	an overnight stay covering this day shows as an occupied band, up to its
+	check-out on the day it leaves and from its check-in on the day it arrives
+	(its own planned times, else checkin_time / checkout_time)."""
 	from frappe.utils import getdate
+
+	from kamra.day_use import hhmm
 
 	d = getdate(date or nowdate())
 	prop = frappe.get_cached_doc("Property", property)
@@ -8330,15 +8334,17 @@ def tape_chart_hourly(property: str, date: str | None = None):
 		         "check_out_date": (">=", str(d))},
 		fields=["name", "room", "guest", "guest_name", "status", "is_day_use",
 		        "check_in_date", "check_out_date", "planned_check_in_time",
-		        "planned_check_out_time", "source", "booking_type", "company",
-		        "group_booking", "travel_agent"])
+		        "planned_check_out_time", "checked_in_at", "source", "booking_type",
+		        "company", "group_booking", "travel_agent"])
 	vipset = set(frappe.get_all(
 		"Guest", filters={"name": ("in", [r.guest for r in rows if r.guest] or [""]),
 		                  "vip": 1}, pluck="name"))
 	by_room = {}
 	for b in rows:
 		b["vip"] = 1 if b.guest in vipset else 0
-		# overnight (multi-day) stay that includes today -> full band, no times
+		b["planned_check_in_time"] = hhmm(b.planned_check_in_time)
+		b["planned_check_out_time"] = hhmm(b.planned_check_out_time)
+		# overnight (multi-day) stay that includes today -> a band, no hours
 		b["overnight"] = 0 if b.is_day_use else 1
 		if b.is_day_use:
 			def _hhmm(t, fallback):
@@ -8353,6 +8359,8 @@ def tape_chart_hourly(property: str, date: str | None = None):
 	for r in rooms:
 		r["bookings"] = by_room.get(r.name, [])
 	return {"date": str(d), "start_hour": start_h, "end_hour": end_h,
+	        "checkin_time": hhmm(prop.get("checkin_time")) or "14:00",
+	        "checkout_time": hhmm(prop.get("checkout_time")) or "11:00",
 	        "rooms": rooms}
 
 

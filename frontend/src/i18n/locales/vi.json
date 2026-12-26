@@ -6136,6 +6136,8 @@
   "stayed": "đã lưu trú",
   "Staying on: use Extend stay so the stay covers tonight.": "Ở thêm: dùng Gia hạn lưu trú để kỳ lưu trú bao gồm đêm nay.",
   "staying over": "ở qua đêm",
+  "leaving by {time}": "rời đi trước {time}",
+  "arriving {time}": "đến lúc {time}",
   "Stayover Clean": "Dọn phòng khách đang ở",
   "Stays": "Kỳ lưu trú",
   "Stays of at least (nights)": "Kỳ lưu trú tối thiểu (đêm)",

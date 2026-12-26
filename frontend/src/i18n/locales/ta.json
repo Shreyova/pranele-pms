@@ -5442,6 +5442,8 @@
   "stayed": "தங்கினார்",
   "Staying on: use Extend stay so the stay covers tonight.": "தொடர்ந்து தங்குகிறார்: இன்றிரவையும் உள்ளடக்க தங்கலை நீட்டி என்பதைப் பயன்படுத்தவும்.",
   "staying over": "தொடர்ந்து தங்குபவர்",
+  "leaving by {time}": "{time} மணிக்குள் புறப்படுகிறார்",
+  "arriving {time}": "{time} மணிக்கு வருகிறார்",
   "Stayover Clean": "தங்குபவர் அறைச் சுத்தம்",
   "Stays past their departure date. The audit does not post a night for a stay past its departure.": "புறப்பாட்டுத் தேதியைக் கடந்த தங்கல்கள். புறப்பாட்டைக் கடந்த தங்கலுக்கு ஆடிட் இரவைப் பதிவிடாது.",
   "Step by step: choose the modules you want, then rooms, rates, and, if you run a restaurant, outlets, stations and tills. Each step asks only what it needs.": "படிப்படியாக: உங்களுக்குத் தேவையான தொகுதிகளைத் தேர்ந்தெடுக்கவும், பின் அறைகள், கட்டணங்கள், மற்றும் உணவகம் நடத்தினால், விற்பனை நிலையங்கள், நிலையங்கள் மற்றும் பணப்பெட்டிகள். ஒவ்வொரு படியும் தனக்குத் தேவையானதை மட்டுமே கேட்கும்.",
