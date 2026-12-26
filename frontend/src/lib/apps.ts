@@ -631,7 +631,7 @@ export const APPS: AppDef[] = [
       { to: "/rooms", label: "Rooms and floors", icon: BedDouble, group: "Rooms and housekeeping", card: "rooms",
         keywords: ["Add rooms", "Room setup", "Floors", "Room numbers", "Floor order", "Storeys", "Levels"] },
       { to: "/room-types", label: "Room types and rates", icon: LayoutGrid, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
-        also: [{ app: "revenue" }], keywords: ["Room Types", "Rate Plans", "BAR", "Base price"] },
+        also: [{ app: "revenue" }], keywords: ["Room Types", "Rate Plans", "BAR", "Best available rate", "Rack rate", "Tariff", "Base price"] },
       { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and housekeeping", card: "rooms", modes: NOT_RENTAL,
         perm: ["Property", "configure"],
         keywords: ["Room inventory", "Room items", "Asset count", "Missing items", "Checklist"] },

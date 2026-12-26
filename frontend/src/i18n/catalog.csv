@@ -330,6 +330,7 @@ Same problem in other rooms,Same problem in other rooms,نفس المشكلة ف
 {n} listings,{n} listings,{n} إدراجات,{n} opciones,{n} listagens,{n} 个房源页面,screens/PublicBooking.tsx; screens/PublicListing.tsx,n,translated
 {n} min,{n} min,{n} دقيقة,{n} min,{n} min,{n} 分钟,components/HkQuality.tsx; components/RoomDrawer.tsx; components/RoomInsights.tsx,n,translated
 {n} modules,{n} modules,{n} وحدات,Módulos: {n},Módulos {n},{n} 个模块,screens/Setup.tsx,n,translated
+{n} modules on,{n} modules on,{n} وحدات مفعّلة,{n} módulos activos,{n} módulos ativos,已启用 {n} 个模块,,n,translated
 "{n} new, {e} existing (updated), {c} on credit","{n} new, {e} existing (updated), {c} on credit",{n} جديد، {e} موجود (محدّث)، {c} بالآجل,Nuevos: {n}; existentes actualizados: {e}; a crédito: {c},"{n} novo, {e} existente (atualizado), {c} a crédito",新增 {n}，已有 {e}（已更新），{c} 家赊账,screens/GoLiveImport.tsx,n e c,translated
 {n} night,{n} night,ليلة {n},{n} noche,{n} noite,{n} 间夜,components/BookingDialog.tsx; components/BookingRequests.tsx; components/RoomDrawer.tsx; screens/Billing.tsx; screens/CRS.tsx; screens/FolioView.tsx; screens/InHouse.tsx; screens/PublicBooking.tsx; screens/PublicCheckin.tsx; screens/PublicListing.tsx; screens/Today.tsx,n,translated
 {n} night · taxes included,{n} night · taxes included,{n} ليلة · شاملة الضرائب,{n} noche · impuestos incluidos,{n} noite · taxas incluídas,{n} 晚 · 含税,screens/PublicListing.tsx,n,translated

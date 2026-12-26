@@ -24,10 +24,12 @@ export interface Found {
  *  eight cards - only the ones this person has pages in, each listing its
  *  pages. The filter box narrows the lists to what it finds. */
 export function SettingsHome({
-  pages, mode, canSetType, filterBox, q, found, onClear, picked,
+  pages, mode, modulesOn, canSetType, filterBox, q, found, onClear, picked,
 }: {
   pages: AppNavItem[]
   mode: PropertyMode
+  /** how many of the modules a property can switch are on */
+  modulesOn: number
   /** may change the property kind and its modules */
   canSetType: boolean
   filterBox: ReactNode
@@ -63,6 +65,8 @@ export function SettingsHome({
           <div className="min-w-0 flex-1 basis-56">
             <h2 className="text-[15px] font-semibold text-zinc-900">
               {t("Property type: {type}", { type: t(TYPE_NAME[mode]) })}
+              {" · "}
+              {t("{n} modules on", { n: modulesOn })}
             </h2>
             <p className="text-sm text-zinc-600">
               {t("Decides which menu your team sees. It follows the property kind and the modules you run.")}
