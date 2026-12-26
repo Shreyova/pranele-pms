@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Bot, CheckCircle2, CircleX, CreditCard, FileCheck2, PlugZap, TriangleAlert, type LucideIcon } from "lucide-react"
+import { Bot, CheckCircle2, CircleX, CreditCard, FileCheck2, Palette, PlugZap, TriangleAlert, type LucideIcon } from "lucide-react"
 import { call } from "../../lib/api"
 import {
   createResource,
@@ -13,7 +13,6 @@ import { getLang, setLang, langDef, type Lang } from "../../lib/dir"
 import { useOfferedLanguages, useT, t as translateUI } from "../../lib/i18n"
 import { Button } from "../../components/ui/button"
 import ImageField from "../../components/ImageField"
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { Problem } from "../../components/ui/section-card"
 import { useLocale } from "../../lib/money"
 import { cn } from "../../lib/utils"
@@ -846,58 +845,51 @@ export function AppearanceCard() {
   const langs = useOfferedLanguages()
   const [theme, setThemeState] = useState<Theme>(getTheme())
   const [lang, setLangState] = useState<Lang>(getLang())
-  const selectCls =
-    "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+  const row = "grid items-center gap-x-8 gap-y-2 px-5 py-4 md:grid-cols-2"
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <CardTitle>{t("Appearance")}</CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-400">{t("applies to this browser only")}</p>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <label className="flex flex-wrap items-center gap-3">
-          <span className="w-24 text-sm font-medium text-zinc-600">{t("Theme")}</span>
-          <select
-            className={selectCls}
-            value={theme}
-            onChange={(e) => {
-              const next = e.target.value as Theme
-              setTheme(next)
-              setThemeState(next)
-            }}
-          >
-            <option value="light">{t("Light")}</option>
-            <option value="dark">{t("Dark")}</option>
-            <option value="system">{t("System")}</option>
-          </select>
-        </label>
-        <label className="flex flex-wrap items-center gap-3">
-          <span className="w-24 text-sm font-medium text-zinc-600">{t("Language")}</span>
-          <select
-            className={selectCls}
-            value={lang}
-            onChange={(e) => {
-              const l = e.target.value as Lang
-              setLang(l)
-              setLangState(l)
-            }}
-          >
-            {langs.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.nativeLabel}
-                {l.code !== "en" ? ` (${l.englishLabel})` : ""}
-              </option>
-            ))}
-          </select>
-          <span className="text-xs text-zinc-400">
+    <SettingsCard id="card-appearance" icon={Palette} title="Appearance" tip="applies to this browser only">
+      <label className={row}>
+        <span className="text-sm font-medium text-zinc-800">{t("Theme")}</span>
+        <select
+          className={inputCls}
+          value={theme}
+          onChange={(e) => {
+            const next = e.target.value as Theme
+            setTheme(next)
+            setThemeState(next)
+          }}
+        >
+          <option value="light">{t("Light")}</option>
+          <option value="dark">{t("Dark")}</option>
+          <option value="system">{t("System")}</option>
+        </select>
+      </label>
+      <label className={row}>
+        <span>
+          <span className="block text-sm font-medium text-zinc-800">{t("Language")}</span>
+          <span className="mt-0.5 block text-xs text-zinc-600">
             {langDef(lang).dir === "rtl"
               ? t("This language switches the interface to right-to-left.")
               : t("Language applies to this browser only")}
           </span>
-        </label>
-      </CardContent>
-    </Card>
+        </span>
+        <select
+          className={inputCls}
+          value={lang}
+          onChange={(e) => {
+            const l = e.target.value as Lang
+            setLang(l)
+            setLangState(l)
+          }}
+        >
+          {langs.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.nativeLabel}
+              {l.code !== "en" ? ` (${l.englishLabel})` : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+    </SettingsCard>
   )
 }
