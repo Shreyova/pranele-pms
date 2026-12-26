@@ -27,7 +27,7 @@ import { Avatar } from "../components/ui/avatar"
 import { PageTitle } from "../components/ui/page-title"
 import { HK_DOT, HK_TEXT } from "../lib/hkTone"
 import type { HkStatus } from "../lib/rooms"
-import { dayWidth, ROOM_COL, STAY_BAR, stayTone } from "../lib/roomPlan"
+import { dayWidth, planHome, ROOM_COL, STAY_BAR, stayTone } from "../lib/roomPlan"
 import HoldCountdown, { holdLeftText } from "../components/HoldCountdown"
 
 
@@ -256,7 +256,8 @@ const isWeekend = (d: string) => [0, 6].includes(new Date(d).getDay())
 
 export default function TapeChart() {
   const { t, tn } = useT()
-  const [start, setStart] = useState(todayIso())
+  // the first day someone picked; none = where the plan opens (planHome)
+  const [picked, setPicked] = useState<string | null>(null)
   const [data, setData] = useState<TapeData | null>(null)
   const [sel, setSel] = useState<TapeBooking | null>(null)
   const [checkingOut, setCheckingOut] = useState<string | null>(null)
@@ -294,6 +295,9 @@ export default function TapeChart() {
   }
   const mode = view === "hour" ? "hour" : "day"
   const DAYS = view === "hour" ? 1 : Number(view)
+  const home = planHome(todayIso(), DAYS)
+  const start = picked ?? home
+  const setStart = (d: string) => setPicked(d === home ? null : d)
   const canBlock = allowed("Room Block", "manage_blocks", ["Front Desk", "Kamra Agent", "Hotel Admin", "System Manager", "Administrator"])
   // a click on a free night: choose New booking or Block room
   const [cellMenu, setCellMenu] = useState<{ x: number; y: number; room: TapeRoom; date: string } | null>(null)
@@ -432,7 +436,7 @@ export default function TapeChart() {
     setAllocBusy(true)
     try {
       const d = await call<AllocData>("kamra.allocation.suggest_allocation", {
-        property: getCurrentProperty(), date: start,
+        property: getCurrentProperty(), date: picked ?? todayIso(),
       })
       setAlloc(d)
       setLoadError(null)
@@ -665,17 +669,17 @@ export default function TapeChart() {
           </Button>
         )}
         <div className="ms-auto flex items-center gap-1">
-          {start !== todayIso() && (
-            <Button variant="outline" onClick={() => setStart(todayIso())}>{t("Today")}</Button>
+          {picked !== null && (
+            <Button variant="outline" onClick={() => setPicked(null)}>{t("Today")}</Button>
           )}
           <Button variant="outline" aria-label={t("Previous")} className="px-2"
-            onClick={() => setStart(shiftDate(start, -Math.min(DAYS, 7)) || todayIso())}>
+            onClick={() => setStart(shiftDate(start, -Math.min(DAYS, 7)) || home)}>
             <ChevronLeft className="size-4 rtl:rotate-180" />
           </Button>
           <input type="date" className={cn(inputCls, "h-9 w-36! py-1.5")} value={start}
             onChange={(e) => setStart(e.target.value)} />
           <Button variant="outline" aria-label={t("Next")} className="px-2"
-            onClick={() => setStart(shiftDate(start, Math.min(DAYS, 7)) || todayIso())}>
+            onClick={() => setStart(shiftDate(start, Math.min(DAYS, 7)) || home)}>
             <ChevronRight className="size-4 rtl:rotate-180" />
           </Button>
         </div>

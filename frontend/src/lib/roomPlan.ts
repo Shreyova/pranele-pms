@@ -1,3 +1,5 @@
+import { shiftDate } from "./stay"
+
 /** What the room plan reads of a stay to colour its bar. */
 export interface PlanStay {
   status: string
@@ -35,3 +37,8 @@ export function dayWidth(space: number, days: number): number {
   const least = days === 1 ? 240 : days <= 7 ? 96 : days <= 10 ? 76 : 60
   return Math.max(least, (space - ROOM_COL) / days)
 }
+
+/** The day the plan opens on. A bar ends on the guest's last night, so a plan
+ *  that starts today has nothing for the guests leaving today: start a day
+ *  earlier, except where the view is one day long. */
+export const planHome = (today: string, days: number) => (days === 1 ? today : shiftDate(today, -1) || today)

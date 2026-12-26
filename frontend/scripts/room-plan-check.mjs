@@ -5,13 +5,15 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import ts from "typescript"
 
-const filename = new URL("../src/lib/roomPlan.ts", import.meta.url)
-const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText
-const mod = {}
-new Function("exports", code)(mod)
-const { stayTone, dayWidth, ROOM_COL } = mod
+const load = (name) => {
+  const code = ts.transpileModule(fs.readFileSync(new URL(`../src/lib/${name}.ts`, import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+  const mod = {}
+  new Function("exports", "require", code)(mod, (path) => load(path.replace("./", "")))
+  return mod
+}
+const { stayTone, dayWidth, planHome, ROOM_COL } = load("roomPlan")
 
 assert.equal(stayTone({ status: "Confirmed" }), "confirmed")
 assert.equal(stayTone({ status: "Checked In" }), "in_house")
@@ -28,5 +30,10 @@ for (const [space, days] of [[1090, 14], [1090, 7], [1090, 1]])
 assert.ok(dayWidth(1090, 14) > 60, "wide screens give days more room")
 assert.equal(dayWidth(350, 14), 60, "a phone scrolls sideways instead of squeezing")
 assert.equal(dayWidth(1090, 30), 60, "so does a month")
+
+// the guests leaving today show: the plan opens on their last night
+assert.equal(planHome("2026-12-26", 14), "2026-12-25")
+assert.equal(planHome("2027-01-01", 30), "2026-12-31")
+assert.equal(planHome("2026-12-26", 1), "2026-12-26", "a one-day view opens on today")
 
 console.log("room-plan: ok")
