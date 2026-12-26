@@ -186,8 +186,10 @@ export default function RefundDialog({ order, onClose, onDone }: {
                           <td className="py-1.5 pr-3 text-right tabular-nums">{share === undefined ? "-" : money(share)}</td>
                           <td className="py-1.5">
                             {l.can_restock && left > 0 && (
-                              <input type="checkbox" checked={!!back[l.row]} aria-label={`${label} · ${t("Back to stock")}`}
-                                onChange={(e) => setBack({ ...back, [l.row]: e.target.checked })} />
+                              <label className="flex w-11 items-center justify-center">
+                                <input type="checkbox" checked={!!back[l.row]} aria-label={`${label} · ${t("Back to stock")}`}
+                                  onChange={(e) => setBack({ ...back, [l.row]: e.target.checked })} />
+                              </label>
                             )}
                           </td>
                         </tr>

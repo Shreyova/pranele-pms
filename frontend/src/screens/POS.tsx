@@ -1246,7 +1246,7 @@ export default function POS() {
                 <h2 className="text-sm font-semibold text-zinc-800">{t("Tables")}</h2>
                 {tables.length > 0 && (
                   <button onClick={() => setReserveOpen((v) => !v)}
-                    className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">
+                    className="min-h-11 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">
                     <Plus className="me-0.5 inline size-3.5" />{t("Reserve")}
                   </button>
                 )}
@@ -1289,7 +1289,7 @@ export default function POS() {
                        ["occupied", t("Occupied ({n})", { n: tables.length - availableCount })]] as const).map(([k, l]) => (
                       <button key={k} onClick={() => setTableFilter(k)}
                         aria-pressed={tableFilter === k}
-                        className={"min-h-9 rounded-full px-2 text-xs font-medium " +
+                        className={"min-h-11 rounded-full px-2 text-xs font-medium " +
                           (tableFilter === k ? "bg-brand-600 text-white" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200")}>
                         {l}
                       </button>
@@ -1300,7 +1300,7 @@ export default function POS() {
                       {["All", ...areas].map((a) => (
                         <button key={a} onClick={() => setAreaFilter(a)}
                           aria-pressed={areaFilter === a}
-                          className={"min-h-9 rounded-full px-2.5 text-xs " +
+                          className={"min-h-11 rounded-full px-2.5 text-xs " +
                             (areaFilter === a ? "bg-zinc-800 font-medium text-white" : "bg-white text-zinc-500 ring-1 ring-zinc-200 hover:ring-zinc-400")}>
                           {a === "All" ? t("All") : a}
                         </button>
@@ -1447,7 +1447,7 @@ export default function POS() {
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-zinc-800">{t("Recent")}</h2>
                 <button onClick={() => { setTablesOpen(false); setPanel("orders") }}
-                  className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">
+                  className="min-h-11 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">
                   {t("All orders")}
                 </button>
               </div>
@@ -1943,8 +1943,10 @@ export default function POS() {
                           )}>
                           <div className="flex min-w-0 items-start gap-2">
                             {splitMode && !it.voided && (
-                              <input type="checkbox" className="mt-1 accent-brand-600"
-                                checked={splitSel.has(it.row)} onChange={() => toggleSplitSel(it.row)} />
+                              <label className="-my-2 -ms-2 flex w-11 shrink-0 items-center justify-center">
+                                <input type="checkbox" className="accent-brand-600" aria-label={it.item_name}
+                                  checked={splitSel.has(it.row)} onChange={() => toggleSplitSel(it.row)} />
+                              </label>
                             )}
                             <div className="min-w-0">
                               <div className={cn("text-[15px] font-bold text-zinc-900", !!it.voided && "line-through")}>
