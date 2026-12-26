@@ -8004,6 +8004,13 @@ Save unit and add next,Save unit and add next,حفظ الوحدة وإضافة �
 Save floor,Save floor,حفظ الطابق,Guardar piso,Salvar andar,保存楼层,,,translated
 Save floor and close,Save floor and close,حفظ الطابق وإغلاق,Guardar piso y cerrar,Salvar andar e fechar,保存楼层并关闭,,,translated
 Save floor and add next,Save floor and add next,حفظ الطابق وإضافة التالي,Guardar piso y añadir otro,Salvar andar e adicionar outro,保存楼层并添加下一个,,,translated
+Save rate plan,Save rate plan,حفظ خطة السعر,Guardar plan de tarifas,Salvar plano tarifário,保存价格方案,,,translated
+Save rate plan and close,Save rate plan and close,حفظ خطة السعر وإغلاق,Guardar plan de tarifas y cerrar,Salvar plano tarifário e fechar,保存价格方案并关闭,,,translated
+Save rate plan and add next,Save rate plan and add next,حفظ خطة السعر وإضافة التالي,Guardar plan de tarifas y añadir otro,Salvar plano tarifário e adicionar outro,保存价格方案并添加下一个,,,translated
+Search room type or code,Search room type or code,ابحث عن نوع غرفة أو رمز,Buscar tipo de habitación o código,Buscar tipo de quarto ou código,搜索房型或代码,,,translated
+Search rate plan or code,Search rate plan or code,ابحث عن خطة سعر أو رمز,Buscar plan de tarifas o código,Buscar plano tarifário ou código,搜索价格方案或代码,,,translated
+"Name, prices and capacity","Name, prices and capacity",الاسم والأسعار والسعة,"Nombre, precios y capacidad","Nome, preços e capacidade",名称、价格和容量,,,translated
+"A sellable plan, such as non-refundable","A sellable plan, such as non-refundable",خطة قابلة للبيع، مثل غير قابلة للاسترداد,"Un plan vendible, como no reembolsable","Um plano vendável, como não reembolsável",可售方案，例如不可退款,,,translated
 "One floor, or several at once","One floor, or several at once",طابق واحد أو عدة طوابق معًا,Un piso o varios a la vez,Um andar ou vários de uma vez,一层，或一次多层,,,translated
 One floor,One floor,طابق واحد,Un piso,Um andar,一层,,,translated
 Several floors,Several floors,عدة طوابق,Varios pisos,Vários andares,多层,,,translated

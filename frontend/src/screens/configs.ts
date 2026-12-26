@@ -86,7 +86,9 @@ export const roomTypesConfig: ScreenConfig = {
   recordName: "Room Type",
   bulk: { edit: true, delete: true },
   description: "Room types with occupancy-based pricing.",
-  words: { saved: "Saved" },
+  searchFields: ["room_type_name", "room_type_code"],
+  words: { search: "Search room type or code", saved: "Saved" },
+  filters: [{ field: "room_category", label: "Unit kind", options: ["Villa", "Private", "Shared"] }],
   formDialog: true,
   saveWords: { save: "Save room type", close: "Save room type and close", next: "Save room type and add next" },
   propertyScoped: true,
@@ -166,7 +168,15 @@ export const ratePlansConfig: ScreenConfig = {
   bulk: { toggle: "disabled", edit: true, delete: true },
   description:
     "Sellable plans (BAR, non-refundable, corporate, hourly day-use). Clear Disabled to publish a plan at booking; tick it to unpublish.",
+  words: { search: "Search rate plan or code", saved: "Saved" },
+  filters: [
+    { field: "billing_basis", label: "Day-use billing", options: ["Nightly", "Hourly", "Block"] },
+    { field: "disabled", label: "Status", options: ["0", "1"], optionLabels: { "0": "Active", "1": "Disabled" } },
+  ],
+  formDialog: true,
+  saveWords: { save: "Save rate plan", close: "Save rate plan and close", next: "Save rate plan and add next" },
   searchFields: ["rate_plan_name", "code"],
+  orderBy: "rate_plan_name asc",
   pageSize: 25,
   propertyScoped: true,
   columns: [

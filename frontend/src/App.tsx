@@ -199,12 +199,12 @@ function CalendarScreen() {
   )
 }
 
-/** Floors is a tab of Rooms and floors; the old address, with what follows
- *  it, still opens it. */
-function ToFloors() {
+/** A list that became a tab of another page: the old address, with what
+ *  follows it, still opens it. */
+function ToTab({ page, tab }: { page: string; tab: string }) {
   const params = new URLSearchParams(useLocation().search)
-  params.set("tab", "floors")
-  return <Navigate to={`/rooms?${params}`} replace />
+  params.set("tab", tab)
+  return <Navigate to={`${page}?${params}`} replace />
 }
 
 export default function App() {
@@ -282,13 +282,10 @@ export default function App() {
           <Route path="guests" element={<Guests />} />
           <Route path="guests/:name" element={<GuestJourney />} />
           <Route path="rooms" element={<RoomsSetup />} />
-          <Route path="floors" element={<ToFloors />} />
+          <Route path="floors" element={<ToTab page="/rooms" tab="floors" />} />
           <Route path="room-types" element={<RoomTypes />} />
           <Route path="room-blocks" element={<RoomBlocks />} />
-          <Route
-            path="rate-plans"
-            element={<RateSettings list="rate-plans" />}
-          />
+          <Route path="rate-plans" element={<ToTab page="/room-types" tab="plans" />} />
           <Route
             path="guardrails"
             element={<RateSettings list="guardrails" />}
