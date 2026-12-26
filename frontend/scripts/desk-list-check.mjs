@@ -31,6 +31,18 @@ assert.deepEqual(desk.deskCountsOf(rows, rows.slice(0, 1), []), {
   arrivals: 4, "in-house": 1, departures: 0, "arrivals&view=vip": 2, "arrivals&view=late": 2,
 })
 
+// Arrivals keeps the guests who came today, after the ones still to come
+const inHouse = [
+  stay("E", { status: "Checked In", check_in_date: "2026-12-26", vip: 1 }),
+  stay("F", { status: "Checked In", check_in_date: "2026-12-24" }),
+  stay("G", { status: "Checked In", check_in_date: "2026-12-26", late_arrival: 1 }),
+]
+const day = (view, until = "") => names(desk.arrivalsOf(rows, inHouse, "2026-12-26", until, view))
+assert.equal(day(null), "ABCDEG")
+assert.equal(day("vip"), "ACE")
+assert.equal(day("late"), "BC", "a late guest who is here is not late any more")
+assert.equal(names(desk.arrivalsOf([], inHouse, "2026-12-24", "2026-12-26", null)), "EFG")
+
 // filters offer what the list holds; a single value is not a choice
 const choices = desk.filterChoices(rows, {})
 assert.deepEqual(choices.source, ["Booking.com", "OTA", "Phone"])

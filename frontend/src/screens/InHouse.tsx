@@ -17,7 +17,7 @@ import CheckOutDialog from "../components/CheckOutDialog"
 import type { ShellContext } from "../AppShell"
 import { cn } from "../lib/utils"
 import {
-  COLUMNS, deskCountsOf, filterRows, inView, readHidden, sourceOf, stepRow, VIEW_LABEL,
+  arrivalsOf, COLUMNS, deskCountsOf, filterRows, readHidden, sourceOf, stepRow, VIEW_LABEL,
   type ColumnKey, type DeskFilters, type DeskTab as Tab, type DeskView,
 } from "../lib/deskList"
 import { roomLabel, roomNumber } from "../lib/roomLabel"
@@ -177,7 +177,9 @@ export default function InHouse() {
     "in-house": snap?.in_house ?? [],
     departures: snap?.departures ?? [],
   }
-  const listed = rows[tab].filter((r) => inView(r, view))
+  const listed = tab === "arrivals"
+    ? arrivalsOf(rows.arrivals, rows["in-house"], date, until, view)
+    : rows[tab]
   const shown = filterRows(listed, filters)
   const counts = TABS.map((x) => rows[x.id].length).join()
   useEffect(() => {
@@ -227,7 +229,7 @@ export default function InHouse() {
       label: t("Check in"),
       icon: <LogIn className="size-4" aria-hidden />,
       kind: "change",
-      hidden: !mayHandle || tab !== "arrivals" || date !== today,
+      hidden: !mayHandle || tab !== "arrivals" || date !== today || selection.selected.some((r) => r.status !== "Confirmed"),
       confirm: (list) => t("Check in {n} guests? Each gets the room on the booking, or a free clean room of its type.", { n: list.length }),
       run: (list) => bulkStays("check_in", list),
     },
@@ -264,7 +266,7 @@ export default function InHouse() {
   const primary = (row: ReservationRow) => {
     if (tab === "in-house") void openFolio(row.name)
     else if (tab === "departures") setCheckingOut(row.name)
-    else if (date === today) setCheckingIn(row.name)
+    else if (date === today && row.status === "Confirmed") setCheckingIn(row.name)
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -289,7 +291,7 @@ export default function InHouse() {
   // the desk's buttons for one row, shared by the cards and the table
   const rowActions = (row: ReservationRow) => (
     <div className="flex justify-end gap-1.5">
-      {tab === "arrivals" && date === today && (
+      {tab === "arrivals" && date === today && row.status === "Confirmed" && (
         <Button className="whitespace-nowrap px-2.5 py-1 text-xs" onClick={() => setCheckingIn(row.name)}>
           {t("Check in")}
         </Button>

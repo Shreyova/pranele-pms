@@ -12,6 +12,14 @@ export const VIEW_LABEL: Record<DeskView, string> = { vip: "VIP arrivals", late:
 export const inView = (row: ReservationRow, view: DeskView | null) =>
   view === "vip" ? !!row.vip : view === "late" ? !!row.late_arrival : true
 
+/** Arrivals keeps the guests who are already in, after the ones still to come:
+ *  the desk sees the whole day. Late arrivals are only those not here yet. */
+export const arrivalsOf = (due: ReservationRow[], inHouse: ReservationRow[], from: string, until: string, view: DeskView | null) =>
+  [
+    ...due,
+    ...inHouse.filter((r) => view !== "late" && r.check_in_date >= from && r.check_in_date <= (until || from)),
+  ].filter((r) => inView(r, view))
+
 /** Where the booking came from: the OTA by name. */
 export const sourceOf = (row: Pick<ReservationRow, "source" | "channel">) =>
   row.source === "OTA" ? row.channel || "OTA" : row.source
